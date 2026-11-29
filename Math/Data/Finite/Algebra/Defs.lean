@@ -54,6 +54,8 @@ public theorem sum_succ (f: Fin (n + 1) -> α) : ∑i: Fin (n + 1), f i = f 0 + 
 public theorem sum_succ_last (f: Fin (n + 1) -> α) : ∑i: Fin (n + 1), f i = f (.last _) + ∑i: Fin n, f i.castSucc := by
   unfold sum; rw [Fintype.fold_succ_last]
 
+public theorem sum_eq_prod_mul_of_add {ft: Fintype ι} (f: ι -> α) : ∑i, f i = ∏i, MulOfAdd.mk (f i) := by rfl
+
 end Sum
 
 section Prod
@@ -75,4 +77,27 @@ public theorem prod_succ (f: Fin (n + 1) -> α) : ∏i: Fin (n + 1), f i = f 0 *
 public theorem prod_succ_last (f: Fin (n + 1) -> α) : ∏i: Fin (n + 1), f i = f (.last _) * ∏i: Fin n, f i.castSucc :=
   sum_succ_last (α := AddOfMul α) f
 
+public theorem prod_eq_sum_add_of_mul {ft: Fintype ι} (f: ι -> α) : ∏i, f i = ∑i, AddOfMul.mk (f i) := by rfl
+
 end Prod
+
+theorem fin_sum_const [AddMonoidOps α] [IsAddMonoid α] [IsAddComm α] (a: α) : ∑_: Fin n, a = n • a := by
+  induction n with
+  | zero => rw [sum_empty, zero_nsmul]
+  | succ n ih => rw [sum_succ, succ_nsmul_left, ih]
+
+public theorem sum_const {ft: Fintype ι} [AddMonoidOps α] [IsAddMonoid α] [IsAddComm α] (a: α) : ∑_: ι, a = Fintype.card ι • a := by
+  induction Fintype.toBijection ι using Squash.ind with | _ bij =>
+  rw [sum_bij (bij := bij)]; apply fin_sum_const
+
+public theorem sum_const' [AddMonoidOps α] [IsAddMonoid α] [IsAddComm α] {ft: Fintype ι} (f: ι -> α) (a: α) (hf: ∀i, f i = a) : ∑i, f i = Fintype.card ι • a := by
+  rw [←sum_const a]
+  congr; ext; apply hf
+
+public theorem prod_const {ft: Fintype ι} [MonoidOps α] [IsMonoid α] [IsComm α] (a: α) : ∏_: ι, a = a ^ Fintype.card ι := by
+  rw [prod_eq_sum_add_of_mul (f := fun _ => a)]
+  apply sum_const (α := AddOfMul α)
+
+public theorem prod_const' [MonoidOps α] [IsMonoid α] [IsComm α] {ft: Fintype ι} (f: ι -> α) (a: α) (hf: ∀i, f i = a) : ∏i, f i = a ^ Fintype.card ι := by
+  rw [←prod_const a]
+  congr; ext; apply hf
