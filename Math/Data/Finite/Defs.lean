@@ -1,19 +1,16 @@
 module
 
-public import Math.Data.Bijection.Defs
-public import Math.Data.Equiv.Defs
+public import Math.Data.Bijection.Basic
+public import Math.Data.Equiv.Basic
+public import Math.Data.Equiv.Ext
+public import Math.Data.Equiv.Fin.Basic
 public import Math.Tactic.Basic
-public import Math.Logic.IsEmpty
 
 namespace Math
 
 public inductive Fintype.Pre (α: Type*) (card: ℕ) where
-| noInv
-  (toBijection: Bijection (Fin card) α)
-| hasInv
-  (toBijection: Bijection (Fin card) α)
-  (invFun: α -> Fin card)
-  (h: Function.LeftInverse toBijection invFun)
+| noInv (bij: Bijection (Fin card) α)
+| hasInv (eqv: (Fin card) ≃ α)
 
 public class Fintype (α: Type*) where
   card: ℕ
@@ -26,7 +23,7 @@ namespace Fintype
 
 @[expose] public def Pre.toBijection : Pre α c -> Bijection (Fin c) α
 | .noInv f => f
-| .hasInv f _ _ => f
+| .hasInv f => f.toBijection
 
 public instance [h: Fintype α] : Finite α :=
   h.toPre.recOnSubsingleton fun p => ⟨_, p.toBijection⟩
@@ -115,11 +112,7 @@ public instance : Subsingleton (Fintype α) where
 
 @[expose, instance_reducible] public def ofEquivFin (f: Fin n ≃ β) : Fintype β where
   card := n
-  toPre := .mk <| .hasInv {
-    toFun := f.toFun
-    injective := f.rightInv.injective
-    surjective x := ⟨f.invFun x, f.leftInv _⟩
-  } f.invFun f.leftInv
+  toPre := .mk <| .hasInv f
 @[expose, instance_reducible] public def ofBijectionFin (f: Bijection (Fin n) β) : Fintype β where
   card := n
   toPre := .mk <| .noInv f
@@ -172,10 +165,8 @@ public instance : Fintype Bool := ofEquivFin (n := 2) {
     })
     .mk <| match p with
       | .noInv g => .noInv (bij g)
-      | .hasInv g inv hinv => .hasInv (bij g) (fun b => inv (f.symm b)) <| by
-        intro b; dsimp
-        show f (g (inv (f.symm _))) = _
-        rw [hinv, f.symm_apply]
+      | .hasInv g => .hasInv (f.comp g)
+
 @[expose, instance_reducible] public def ofBijection [ft: Fintype α] (f: Bijection α β) : Fintype β where
   card := ft.card
   toPre := ft.toPre.recOnSubsingleton fun p =>
@@ -193,11 +184,33 @@ public instance : Fintype Prop :=
 
 public instance [IsEmpty α] : Fintype α where
   card := 0
-  toPre := .mk (.hasInv ({
-    toFun := nofun
-    injective := nofun
-    surjective := rec_elim_empty
-  }) rec_elim_empty rec_elim_empty)
+  toPre := .mk (.hasInv (Equiv.empty _ _))
+
+public instance [fα: Fintype α] [fβ: Fintype β] : Fintype (α ⊕ β) where
+  card := card α + card β
+  toPre :=
+    fα.toPre.recOnSubsingleton fun ra =>
+    fβ.toPre.recOnSubsingleton fun rb =>
+    Squash.mk <| match ra, rb with
+      | .hasInv ra, .hasInv rb =>
+        .hasInv <| (Equiv.congr_sum ra rb).comp (Equiv.finSum _ _)
+      | _, _ =>
+        let ra := ra.toBijection
+        let rb := rb.toBijection
+        .noInv <| (Bijection.congr_sum ra rb).comp (Equiv.finSum _ _).toBijection
+
+public instance [fα: Fintype α] [fβ: Fintype β] : Fintype (α × β) where
+  card := card α * card β
+  toPre :=
+    fα.toPre.recOnSubsingleton fun ra =>
+    fβ.toPre.recOnSubsingleton fun rb =>
+    Squash.mk <| match ra, rb with
+      | .hasInv ra, .hasInv rb =>
+        .hasInv <| (Equiv.congr_prod ra rb).comp (Equiv.finProd _ _)
+      | _, _ =>
+        let ra := ra.toBijection
+        let rb := rb.toBijection
+        .noInv <| (Bijection.congr_prod ra rb).comp (Equiv.finProd _ _).toBijection
 
 def fin_succ (n: ℕ) : Fin n ↪ Fin (n + 1) where
   toFun := Fin.succ

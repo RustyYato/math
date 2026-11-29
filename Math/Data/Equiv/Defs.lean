@@ -3,6 +3,8 @@ module
 public import Math.Data.Hom.Defs
 import Math.Tactic.Basic
 
+namespace Math
+
 public structure Equiv (α β: Sort*) extends Hom α β where
   invFun: β -> α
   leftInv: Function.LeftInverse toFun invFun
