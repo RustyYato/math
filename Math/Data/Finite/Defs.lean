@@ -5,6 +5,7 @@ public import Math.Data.Equiv.Basic
 public import Math.Data.Equiv.Ext
 public import Math.Data.Equiv.Fin.Basic
 public import Math.Tactic.Basic
+public import Math.Data.Nat.Find
 
 namespace Math
 
@@ -24,6 +25,31 @@ namespace Fintype
 @[expose] public def Pre.toBijection : Pre α c -> Bijection (Fin c) α
 | .noInv f => f
 | .hasInv f => f.toBijection
+
+public def Pre.toEquiv [DecidableEq α] : Pre α c -> Fin c ≃ α
+| .hasInv f => f
+| .noInv f =>
+  let inv (a: α) : { x: Fin c // f x = a } :=
+  have h : ∃i, ∃h: i < c, f ⟨i, h⟩ = a := by
+    have ⟨i, hi⟩  := f.surj a
+    exists i.val
+    exists i.isLt
+  {
+    val := {
+      val := Nat.findP h
+      isLt := (Nat.findP_spec h).1
+    }
+    property := (Nat.findP_spec h).2
+  }
+  {
+    toFun := f
+    invFun a := inv a
+    leftInv a := by
+      dsimp; rw [(inv _).property]
+    rightInv a := by
+      dsimp; apply f.inj
+      rw [(inv _).property]
+  }
 
 public instance [h: Fintype α] : Finite α :=
   h.toPre.recOnSubsingleton fun p => ⟨_, p.toBijection⟩
@@ -109,6 +135,11 @@ public instance : Subsingleton (Fintype α) where
     induction pb using Quotient.ind with | _ pb =>
     cases pa.card_eq pb
     congr 1; apply Subsingleton.allEq
+
+public def toBijection (α: Type*) [f: Fintype α] : Squash (Bijection (Fin (card α)) α) :=
+  f.toPre.recOnSubsingleton fun r => Squash.mk r.toBijection
+public def toEquiv (α: Type*) [DecidableEq α] [f: Fintype α] : Squash (Fin (card α) ≃ α) :=
+  f.toPre.recOnSubsingleton fun r => Squash.mk r.toEquiv
 
 @[expose, instance_reducible] public def ofEquivFin (f: Fin n ≃ β) : Fintype β where
   card := n
