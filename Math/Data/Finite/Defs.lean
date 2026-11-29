@@ -3,6 +3,7 @@ module
 public import Math.Data.Bijection.Defs
 public import Math.Data.Equiv.Defs
 public import Math.Tactic.Basic
+public import Math.Logic.IsEmpty
 
 namespace Math
 
@@ -189,6 +190,164 @@ public instance : Fintype Prop :=
       exists decide P
       simp
   }
+
+public instance [IsEmpty α] : Fintype α where
+  card := 0
+  toPre := .mk (.hasInv ({
+    toFun := nofun
+    injective := nofun
+    surjective := rec_elim_empty
+  }) rec_elim_empty rec_elim_empty)
+
+def fin_succ (n: ℕ) : Fin n ↪ Fin (n + 1) where
+  toFun := Fin.succ
+  injective {_ _} := Fin.succ_inj.mp
+
+def fin_erase {n: ℕ} (i: Fin (n + 1)) : Fin n ↪ Fin (n + 1) where
+  toFun j := if j.val < i.val then
+    j.castSucc
+  else
+    j.succ
+  injective {x y} h := by
+    dsimp at h; split at h <;> split at h <;> rename_i h₀ h₁
+    · exact Fin.castSucc_inj.mp h
+    · have := congrArg Fin.val h
+      dsimp at this
+      rw [this] at h₀
+      nomatch Nat.lt_asymm (Nat.lt_of_lt_of_le h₀ (Nat.le_of_not_lt h₁)) (Nat.lt_succ_self _)
+    · have := congrArg Fin.val h
+      dsimp at this
+      rw [←this] at h₁
+      nomatch Nat.lt_asymm (Nat.lt_of_lt_of_le h₁ (Nat.le_of_not_lt h₀)) (Nat.lt_succ_self _)
+    · exact Fin.succ_inj.mp h
+
+theorem apply_fin_erase (i: Fin (n + 1)) (j: Fin n) :
+  fin_erase i j = (if j.val < i.val then
+    j.castSucc
+  else
+    j.succ) := rfl
+
+theorem extract
+  (f: ι -> α -> α)
+  (g: Fin (n + 1) -> ι)
+  (hf: ∀(i j: ι) (a: α), f i (f j a) = f j (f i a))
+  (i: Fin (n + 1))
+  (a: α) : Fin.foldr _ (fun j => f (g j)) a = f (g i) (Fin.foldr _ (fun j => f (g.comp (fin_erase i) j)) a) := by
+  induction n with
+  | zero =>
+    rw [Fin.foldr_succ, Fin.foldr_zero, Fin.foldr_zero]
+    match i with
+    | ⟨0, _⟩ => rfl
+  | succ n ih =>
+    cases i using Fin.cases with
+    | zero => rw [Fin.foldr_succ]; rfl
+    | succ i =>
+      rw [Fin.foldr_succ, ih _ i]; clear ih
+      rw [hf]; congr 1
+      rw [Fin.foldr_succ]; dsimp
+      rw [apply_fin_erase, ite_eq_left]; dsimp; congr
+      ext j a
+      rw [apply_fin_erase, apply_fin_erase]
+      dsimp; simp [Nat.succ_lt_succ_iff]
+      split; rfl; rfl
+      apply Nat.zero_lt_succ
+
+public def fold {ι α: Type*} [ft: Fintype ι] (f: ι -> α -> α) (hf: ∀(i j: ι) (a: α), f i (f j a) = f j (f i a)) : α -> α :=
+  fun a => ft.toPre.liftOn (fun p => Fin.foldr _ (fun i => f (p.toBijection i)) a) <| by
+    obtain ⟨card, ft⟩ := ft
+    dsimp
+    intro g₀ g₁ h; clear h
+    obtain ⟨f₀, hf₀⟩ := g₀.toBijection
+    obtain ⟨f₁, hf₁⟩ := g₁.toBijection
+    show Fin.foldr _ (fun i => f (f₀ i)) a = Fin.foldr _ (fun i => f (f₁ i)) a
+    clear g₀ g₁
+    have h : ∀x, (∃i, f₀ i = x) ↔ (∃i, f₁ i = x) := by
+      intro x; apply Iff.intro <;> intro
+      apply hf₁
+      apply hf₀
+    clear hf₀ hf₁ ft
+    induction card with
+    | zero => rw [Fin.foldr_zero, Fin.foldr_zero]
+    | succ card ih =>
+      rw [Fin.foldr_succ]
+      have ⟨i, hi⟩ := (h (f₀ 0)).mp ⟨0, rfl⟩
+      replace ih := ih (f₀.comp (fin_succ _)) (f₁.comp (fin_erase i))
+      rw [extract f f₁ hf i]
+      rw [hi]; congr 1
+      apply ih
+      intro x; clear ih
+      apply Iff.intro
+      · intro ⟨j, hj⟩
+        have ⟨k, hk⟩ := (h x).mp ⟨_, hj⟩
+        subst x
+        dsimp at hk
+        by_cases hk':k.val < i
+        exists ⟨k, ?_⟩
+        apply Nat.lt_of_lt_of_le hk'
+        apply Nat.le_of_lt_succ i.isLt
+        dsimp; rw [apply_fin_erase, ite_eq_left]
+        assumption
+        assumption
+        replace hk'' := Nat.le_of_not_lt hk'
+        replace hk'' := Nat.lt_of_le_of_ne hk'' <| by
+          intro h
+          cases Fin.val_inj.mp h
+          rw [hk] at hi
+          nomatch (f₀.inj hi)
+        exists k.pred (by intro rfl; contradiction)
+        dsimp; rw [apply_fin_erase, ite_eq_right]
+        rw [Fin.succ_pred]
+        assumption
+        apply Nat.not_lt_of_le
+        dsimp
+        apply Nat.le_pred_of_lt
+        assumption
+      · intro ⟨j, hj⟩
+        have ⟨k, hk⟩ := (h x).mpr ⟨fin_erase i j, hj⟩
+        subst hk
+        cases k using Fin.cases with
+        | zero =>
+          rw [←hj] at hi
+          replace hi := f₁.inj hi
+          rw [apply_fin_erase] at hi
+          split at hi <;> rename_i h
+          subst i; nomatch Nat.lt_irrefl _ h
+          subst i; nomatch h (Nat.lt_succ_self _)
+        | succ k => exists k
+
+public theorem fold_eqv {ι ι' α: Type*} [ft: Fintype ι] [ft': Fintype ι'] (f: ι -> α -> α) (hf: ∀(i j: ι) (a: α), f i (f j a) = f j (f i a)) (eqv: ι ≃ ι') (a: α) :
+  fold f hf a = fold (fun i => f (eqv.symm i)) (by
+  intro i j a; rw [hf]) a := by
+  let bij : Bijection ι ι' := {
+    toFun := eqv
+    injective := eqv.inj
+    surjective := eqv.surj
+  }
+  rw [Subsingleton.allEq ft' (ofBijection bij)]
+  clear ft'; obtain ⟨card, ft⟩ := ft
+  induction ft using Squash.ind with
+  | _ ft =>
+  show Fin.foldr _ _ _ = Fin.foldr _ (fun i => f (eqv.symm (eqv (ft.toBijection i)))) a
+  dsimp; simp only [Equiv.apply_symm]
+
+public theorem fold_zero (f: Fin 0 -> α -> α) (a: α) :
+  fold f nofun a = a := by rfl
+public theorem fold_succ (f: Fin (n + 1) -> α -> α) (hf: ∀(i j: Fin (n + 1)) (a: α), f i (f j a) = f j (f i a)) (a: α) :
+  fold f hf a = f 0 (fold (fun i: Fin n => f i.succ) (by intros; rw [hf]) a) := by
+  show Fin.foldr (n + 1) _ _ = _
+  rw [Fin.foldr_succ]; rfl
+public theorem fold_succ_last (f: Fin (n + 1) -> α -> α) (hf: ∀(i j: Fin (n + 1)) (a: α), f i (f j a) = f j (f i a)) (a: α) :
+  fold f hf a = f (Fin.last _) (fold (fun i: Fin n => f i.castSucc) (by intros; rw [hf]) a) := by
+  let eqv {n: ℕ} : Fin n ≃ Fin n := {
+    toFun := Fin.rev
+    invFun := Fin.rev
+    leftInv := Fin.rev_rev
+    rightInv := Fin.rev_rev
+  }
+  rw  [fold_eqv (eqv := eqv), fold_succ]
+  congr 1; rw [fold_eqv (eqv := eqv)]
+  congr; ext i; iterate 2 rw [show (eqv.symm: Fin _ -> Fin _) = Fin.rev from rfl]
+  congr; rw [Fin.rev_succ, Fin.rev_rev]
 
 end Fintype
 
