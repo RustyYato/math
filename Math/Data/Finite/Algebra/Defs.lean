@@ -5,6 +5,8 @@ public import Math.Algebra.Monoid.Defs.Basic
 import Math.Data.Equiv.Basic
 
 import Math.Algebra.Monoid.Defs.Lemmas
+import Math.Data.Bijection.Basic
+import Math.Data.Equiv.Fin.Basic
 
 namespace Math
 
@@ -48,6 +50,9 @@ public theorem sum_eqv {ft: Fintype ι} {ft': Fintype ι'} (f: ι -> α) (eqv: �
 public theorem sum_empty {ft: Fintype ι} [IsEmpty ι] (f: ι -> α) : ∑i: ι, f i = 0 := by
   unfold sum; rw [Fintype.fold_eqv (eqv := Equiv.empty _ (Fin 0)), Fintype.fold_zero]
 
+public theorem sum_zero (f: Fin 0 -> α) : ∑i, f i = 0 := by
+  apply sum_empty
+
 public theorem sum_succ (f: Fin (n + 1) -> α) : ∑i: Fin (n + 1), f i = f 0 + ∑i: Fin n, f i.succ := by
   unfold sum; rw [Fintype.fold_succ]
 
@@ -55,6 +60,56 @@ public theorem sum_succ_last (f: Fin (n + 1) -> α) : ∑i: Fin (n + 1), f i = f
   unfold sum; rw [Fintype.fold_succ_last]
 
 public theorem sum_eq_prod_mul_of_add {ft: Fintype ι} (f: ι -> α) : ∑i, f i = ∏i, MulOfAdd.mk (f i) := by rfl
+
+public theorem sum_option [ft: Fintype ι] (f: Option ι -> α) :
+  ∑i, f i = f .none + ∑i, f (.some i) := by
+  induction ft.toBijection using Squash.ind with | _ bij =>
+  rw [sum_bij (bij := bij),
+    sum_bij (bij := Bijection.congr_option bij),
+    sum_eqv (eqv := Equiv.fin_succ)
+  ]
+  unfold sum
+  rw [Fintype.fold_succ]; rfl
+  infer_instance
+
+theorem sum_finsum
+  [IsLawfulZero α]
+  (n m: ℕ) (f: Fin n ⊕ Fin m -> α) :
+  ∑i, f (Equiv.finSum n m i) = (∑i, f (.inl i)) + ∑i, f (.inr i) := by
+  induction m with
+  | zero =>
+    rw [sum_zero, add_zero (α := α)]
+    congr; ext i; dsimp
+    rw [Equiv.apply_finSum, dite_eq_left]; rfl
+  | succ m ih =>
+    let eqv : Fin (n + (m + 1)) ≃ Option (Fin (n + m)) :=
+      Equiv.fin_castSucc
+    rw [sum_succ_last, add_comm (f _), ←add_assoc (α := α), sum_eqv (eqv := eqv.symm)]
+    rw [sum_option, add_comm]
+    congr
+    let f' : Fin n ⊕ Fin m -> α
+    | .inl x => f (.inl x)
+    | .inr x => f (.inr x.castSucc)
+    change _ = (∑i, f' (.inl i)) + ∑i, f' (.inr i)
+    rw [←ih]
+    congr; ext i; simp [eqv]
+    simp [Equiv.apply_finSum]
+    split <;> simp [f']
+    simp [eqv, Equiv.apply_finSum]
+    rw [dite_eq_right]; rfl
+    apply Nat.not_lt_of_le
+    apply Nat.le_add_right
+
+public theorem sum_tsum
+  [IsLawfulZero α] {ft: Fintype (ι₀ ⊕ ι₁)} {ft₀: Fintype ι₀} {ft₁: Fintype ι₁} (f: ι₀ ⊕ ι₁ -> α) : ∑i, f i = (∑i, f (.inl i)) + ∑i, f (.inr i) := by
+  induction Fintype.toBijection ι₀ using Squash.ind with | _ f₀ =>
+  induction Fintype.toBijection ι₁ using Squash.ind with | _ f₁ =>
+  let bij := (Bijection.congr_sum f₀ f₁)
+    |>.comp (Equiv.finSum (Fintype.card ι₀) (Fintype.card ι₁)).toBijection
+  rw [sum_bij (bij := bij), sum_bij (bij := f₀), sum_bij (bij := f₁)]
+  apply sum_finsum
+    (n := Fintype.card ι₀) (m := Fintype.card ι₁)
+    (fun i => f (Bijection.congr_sum f₀ f₁ i))
 
 end Sum
 
@@ -71,6 +126,9 @@ public theorem prod_eqv {ft: Fintype ι} {ft': Fintype ι'} (f: ι -> α) (eqv: 
 public theorem prod_empty {ft: Fintype ι} [IsEmpty ι] (f: ι -> α) : ∏i: ι, f i = 1 :=
   sum_empty (α := AddOfMul α) f
 
+public theorem prod_zero (f: Fin 0 -> α) : ∏i, f i = 1 :=
+  sum_zero (α := AddOfMul α) f
+
 public theorem prod_succ (f: Fin (n + 1) -> α) : ∏i: Fin (n + 1), f i = f 0 * ∏i: Fin n, f i.succ :=
   sum_succ (α := AddOfMul α) f
 
@@ -78,6 +136,14 @@ public theorem prod_succ_last (f: Fin (n + 1) -> α) : ∏i: Fin (n + 1), f i = 
   sum_succ_last (α := AddOfMul α) f
 
 public theorem prod_eq_sum_add_of_mul {ft: Fintype ι} (f: ι -> α) : ∏i, f i = ∑i, AddOfMul.mk (f i) := by rfl
+
+public theorem prod_option [ft: Fintype ι] (f: Option ι -> α) :
+  ∏i, f i = f .none * ∏i, f (.some i) :=
+  sum_option (α := AddOfMul α) _
+
+public theorem prod_tsum
+  [IsLawfulOne α] {ft: Fintype (ι₀ ⊕ ι₁)} {ft₀: Fintype ι₀} {ft₁: Fintype ι₁} (f: ι₀ ⊕ ι₁ -> α) : ∏i, f i = (∏i, f (.inl i)) * ∏i, f (.inr i) :=
+  sum_tsum (α := AddOfMul α) _
 
 end Prod
 

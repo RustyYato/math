@@ -217,6 +217,16 @@ public instance [IsEmpty α] : Fintype α where
   card := 0
   toPre := .mk (.hasInv (Equiv.empty _ _))
 
+public instance [fα: Fintype α] : Fintype (Option α) where
+  card := card α + 1
+  toPre :=
+    fα.toPre.recOnSubsingleton fun ra =>
+    Squash.mk <| match ra with
+      | .hasInv ra =>
+        .hasInv <| (Equiv.congr_option ra).comp Equiv.fin_succ
+      | .noInv ra =>
+        .noInv <| (Bijection.congr_option ra).comp Equiv.fin_succ.toBijection
+
 public instance [fα: Fintype α] [fβ: Fintype β] : Fintype (α ⊕ β) where
   card := card α + card β
   toPre :=

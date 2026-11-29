@@ -83,6 +83,7 @@ variable {α β γ: Sort*}
   ext a; dsimp; rw [symm_apply]
 @[simp] public theorem trans_symm (f: α ≃ β) : f.trans f.symm = Equiv.id _ := by
   ext a; dsimp; rw [apply_symm]
+@[simp] public theorem trans_symm' (f: α ≃ β) (g: β ≃ γ) : (f.trans g).symm = g.symm.trans f.symm := rfl
 
 public theorem inj (f: α ≃ β) : Function.Injective f := f.rightInv.injective
 public theorem surj (f: α ≃ β) : Function.Surjective f := f.symm.rightInv.surjective

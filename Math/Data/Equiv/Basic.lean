@@ -70,7 +70,7 @@ public def erase_none (f: Option α ≃ Option β) : α ≃ β where
       rename_i h; simp [←h]
     · rw [dite_eq_right] <;> simp
 
-public def congr_option (f: α ≃ β) : (Option α ≃ Option β) where
+@[expose] public def congr_option (f: α ≃ β) : (Option α ≃ Option β) where
   toFun x := x.map f
   invFun x := x.map f.symm
   leftInv x := by
@@ -80,11 +80,19 @@ public def congr_option (f: α ≃ β) : (Option α ≃ Option β) where
     cases x <;> dsimp
     rw [f.apply_symm]
 
+@[simp] public theorem congr_option_symm (f: α ≃ β) : (congr_option f).symm = congr_option f.symm := rfl
+@[simp] public theorem congr_option_none (f: α ≃ β) : congr_option f .none = .none := rfl
+@[simp] public theorem congr_option_some (f: α ≃ β) {a} : congr_option f (.some a) = .some (f a) := rfl
+
 @[expose] public def congr_sum (f: α₀ ≃ α₁) (g: β₀ ≃ β₁) : (α₀ ⊕ β₀) ≃ (α₁ ⊕ β₁) where
   toFun x := x.map f g
   invFun x := x.map f.symm g.symm
   leftInv x := by cases x <;> simp
   rightInv x := by cases x <;> simp
+
+@[simp] public theorem congr_sum_symm (f: α₀ ≃ α₁) (g: β₀ ≃ β₁) : (congr_sum f g).symm = congr_sum f.symm g.symm := rfl
+@[simp] public theorem congr_sum_none (f: α₀ ≃ α₁) (g: β₀ ≃ β₁) : congr_sum f g (.inl a) = .inl (f a) := rfl
+@[simp] public theorem congr_sum_some (f: α₀ ≃ α₁) (g: β₀ ≃ β₁) {a} : congr_sum f g (.inr a) = .inr (g a) := rfl
 
 @[expose] public def congr_prod (f: α₀ ≃ α₁) (g: β₀ ≃ β₁) : (α₀ × β₀) ≃ (α₁ × β₁) where
   toFun x := x.map f g
@@ -98,6 +106,10 @@ public def congr_option (f: α ≃ β) : (Option α ≃ Option β) where
   leftInv _ := rfl
   rightInv _ := rfl
 
+@[simp] public theorem apply_fin_cast (h: n = m) : Equiv.fin_cast h i = i.cast h := rfl
+
+@[simp] public theorem fin_cast_symm (h: n = m) : (Equiv.fin_cast h).symm = Equiv.fin_cast h.symm := rfl
+
 @[expose] public def fin_castSucc : Fin (n + 1) ≃ Option (Fin n) where
   toFun x := if h:x.val < n then .some ⟨x, h⟩ else .none
   invFun
@@ -107,6 +119,9 @@ public def congr_option (f: α ≃ β) : (Option α ≃ Option β) where
   rightInv x := by
     cases x using Fin.lastCases <;> simp
     rfl
+
+@[simp] public theorem fin_castSucc_symm_none : (Equiv.fin_castSucc (n := n)).symm .none = Fin.last _ := rfl
+@[simp] public theorem fin_castSucc_symm_some (i: Fin n) : (Equiv.fin_castSucc (n := n)).symm i = i.castSucc := rfl
 
 @[expose] public def fin_succ : Fin (n + 1) ≃ Option (Fin n) where
   toFun
@@ -120,6 +135,9 @@ public def congr_option (f: α ≃ β) : (Option α ≃ Option β) where
     cases n <;>
     cases x using Fin.cases <;> simp [Fin.succ]
     rfl
+
+@[simp] public theorem fin_succ_symm_none : (fin_succ (n := n)).symm .none = 0 := rfl
+@[simp] public theorem fin_succ_symm_some (i: Fin n) : (fin_succ (n := n)).symm i = i.succ := rfl
 
 @[expose] public def congr_pi {β₀: α₀ -> Sort*} {β₁: α₁ -> Sort*}
   (f: α₀ ≃ α₁) (g: ∀a, β₀ a ≃ β₁ (f a)) : (∀a, β₀ a) ≃ (∀a, β₁ a) where
@@ -265,3 +283,55 @@ public def congr_option (f: α ≃ β) : (Option α ≃ Option β) where
   | f, .none => f.2
   leftInv _ := rfl
   rightInv f := by ext i; cases i <;> rfl
+
+@[expose] public def option_sum : (Option α ⊕ β) ≃ Option (α ⊕ β) where
+  toFun
+  | .inl .none => .none
+  | .inl (.some a) => .some (.inl a)
+  | .inr a => .some (.inr a)
+  invFun
+  | .none => .inl .none
+  | .some (.inl a) => .inl (.some a)
+  | .some (.inr a) => .inr a
+  leftInv
+  | .none
+  | .some (.inl _)
+  | .some (.inr _) => rfl
+  rightInv
+  | .inl .none
+  | .inl (.some _)
+  | .inr _ => rfl
+
+@[simp] public theorem option_sum_inl_none : option_sum (α := α) (β := β) (.inl .none) = .none := rfl
+@[simp] public theorem option_sum_inl_some : option_sum (α := α) (β := β) (.inl (.some a)) = .some (.inl a) := rfl
+@[simp] public theorem option_sum_inr : option_sum (α := α) (β := β) (.inr a) = .some (.inr a) := rfl
+
+@[simp] public theorem option_sum_symm_none : (option_sum (α := α) (β := β)).symm .none = .inl .none := rfl
+@[simp] public theorem option_sum_symm_inl : (option_sum (α := α) (β := β)).symm (.some (.inl a)) = .inl (.some a) := rfl
+@[simp] public theorem option_sum_symm_inr : (option_sum (α := α) (β := β)).symm (.some (.inr a)) = .inr a := rfl
+
+@[expose] public def sum_option : (α ⊕ Option β) ≃ Option (α ⊕ β) where
+  toFun
+  | .inr .none => .none
+  | .inr (.some a) => .some (.inr a)
+  | .inl a => .some (.inl a)
+  invFun
+  | .none => .inr .none
+  | .some (.inr a) => .inr (.some a)
+  | .some (.inl a) => .inl a
+  leftInv
+  | .none
+  | .some (.inl _)
+  | .some (.inr _) => rfl
+  rightInv
+  | .inr .none
+  | .inr (.some _)
+  | .inl _ => rfl
+
+@[simp] public theorem sum_option_inr_none : sum_option (α := α) (β := β) (.inr .none) = .none := rfl
+@[simp] public theorem sum_option_inr_some : sum_option (α := α) (β := β) (.inr (.some a)) = .some (.inr a) := rfl
+@[simp] public theorem sum_option_inl : sum_option (α := α) (β := β) (.inl a) = .some (.inl a) := rfl
+
+@[simp] public theorem sum_option_symm_none : (sum_option (α := α) (β := β)).symm .none = .inr .none := rfl
+@[simp] public theorem sum_option_symm_inl : (sum_option (α := α) (β := β)).symm (.some (.inr a)) = .inr (.some a) := rfl
+@[simp] public theorem sum_option_symm_inr : (sum_option (α := α) (β := β)).symm (.some (.inl a)) = .inl a := rfl

@@ -22,6 +22,9 @@ public def finSum (n m: ℕ) : Fin (n + m) ≃ (Fin n ⊕ Fin m) where
     by_cases h:x < n <;> simp [h]
     congr; omega
 
+public theorem apply_finSum {n m: ℕ} (x: Fin (n + m)) : finSum n m x = if h:x.val < n then .inl ⟨x, h⟩ else .inr ⟨x - n, by omega⟩ := by
+  rfl
+
 public def finProd (n m: ℕ) : Fin (n * m) ≃ (Fin n × Fin m) where
   toFun x := {
     fst := {

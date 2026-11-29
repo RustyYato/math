@@ -6,6 +6,24 @@ public import Math.Data.Bijection.Defs
 
 namespace Math.Bijection
 
+public def congr_option (f: Bijection α α') :  Bijection (Option α) (Option α') where
+  toFun
+  | .none => .none
+  | .some x => .some (f x)
+  injective := by
+    intro a b h <;> cases a <;> cases b
+    rfl
+    contradiction
+    contradiction
+    rw [f.inj (Option.some.inj h)]
+  surjective x := by
+    cases x with
+    | none =>
+      exists .none
+    | some x =>
+      obtain ⟨y, rfl⟩ := f.surj x
+      exists .some y
+
 public def congr_sum (f: Bijection α α') (g: Bijection β β') :  Bijection (α ⊕ β) (α' ⊕ β') where
   toFun
   | .inl x => .inl (f x)
