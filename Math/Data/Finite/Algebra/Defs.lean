@@ -40,10 +40,10 @@ section Sum
 
 variable {ι ι': Type*} [Zero α] [Add α] [IsAddSemigroup α] [IsAddComm α]
 
-public theorem sum_bij {ft: Fintype ι} {ft': Fintype ι'} (f: ι -> α) (bij: Bijection ι' ι) : ∑i: ι, f i = ∑i: ι', f (bij i) := by
+public theorem sum_bij {ft: Fintype ι} [ft': Fintype ι'] (f: ι -> α) (bij: Bijection ι' ι) : ∑i: ι, f i = ∑i: ι', f (bij i) := by
   unfold sum; rw [Fintype.fold_bij (bij := bij)]
 
-public theorem sum_eqv {ft: Fintype ι} {ft': Fintype ι'} (f: ι -> α) (eqv: ι' ≃ ι) : ∑i: ι, f i = ∑i: ι', f (eqv i) := by
+public theorem sum_eqv {ft: Fintype ι} [ft': Fintype ι'] (f: ι -> α) (eqv: ι' ≃ ι) : ∑i: ι, f i = ∑i: ι', f (eqv i) := by
   unfold sum; rw [Fintype.fold_eqv (eqv := eqv)]
   congr; ext i a; dsimp; rw [Equiv.symm_apply]
 
@@ -70,7 +70,6 @@ public theorem sum_option [ft: Fintype ι] (f: Option ι -> α) :
   ]
   unfold sum
   rw [Fintype.fold_succ]; rfl
-  infer_instance
 
 theorem sum_finsum
   [IsLawfulZero α]
@@ -101,7 +100,7 @@ theorem sum_finsum
     apply Nat.le_add_right
 
 public theorem sum_tsum
-  [IsLawfulZero α] {ft: Fintype (ι₀ ⊕ ι₁)} {ft₀: Fintype ι₀} {ft₁: Fintype ι₁} (f: ι₀ ⊕ ι₁ -> α) : ∑i, f i = (∑i, f (.inl i)) + ∑i, f (.inr i) := by
+  [IsLawfulZero α] {ft: Fintype (ι₀ ⊕ ι₁)} [ft₀: Fintype ι₀] [ft₁: Fintype ι₁] (f: ι₀ ⊕ ι₁ -> α) : ∑i, f i = (∑i, f (.inl i)) + ∑i, f (.inr i) := by
   induction Fintype.toBijection ι₀ using Squash.ind with | _ f₀ =>
   induction Fintype.toBijection ι₁ using Squash.ind with | _ f₁ =>
   let bij := (Bijection.congr_sum f₀ f₁)
@@ -142,7 +141,7 @@ public theorem prod_option [ft: Fintype ι] (f: Option ι -> α) :
   sum_option (α := AddOfMul α) _
 
 public theorem prod_tsum
-  [IsLawfulOne α] {ft: Fintype (ι₀ ⊕ ι₁)} {ft₀: Fintype ι₀} {ft₁: Fintype ι₁} (f: ι₀ ⊕ ι₁ -> α) : ∏i, f i = (∏i, f (.inl i)) * ∏i, f (.inr i) :=
+[IsLawfulOne α] {ft: Fintype (ι₀ ⊕ ι₁)} [ft₀: Fintype ι₀] [ft₁: Fintype ι₁] (f: ι₀ ⊕ ι₁ -> α) : ∏i, f i = (∏i, f (.inl i)) * ∏i, f (.inr i) :=
   sum_tsum (α := AddOfMul α) _
 
 end Prod

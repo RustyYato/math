@@ -25,6 +25,11 @@ public def finSum (n m: ℕ) : Fin (n + m) ≃ (Fin n ⊕ Fin m) where
 public theorem apply_finSum {n m: ℕ} (x: Fin (n + m)) : finSum n m x = if h:x.val < n then .inl ⟨x, h⟩ else .inr ⟨x - n, by omega⟩ := by
   rfl
 
+@[simp] public theorem apply_finSum_symm_inl {n m: ℕ} (x: Fin n) : (finSum n m).symm (.inl x) = x.castLE (by omega) := by
+  rfl
+@[simp] public theorem apply_finSum_symm_inr {n m: ℕ} (x: Fin m) : (finSum n m).symm (.inr x) = x.natAdd n := by
+  rfl
+
 public def finProd (n m: ℕ) : Fin (n * m) ≃ (Fin n × Fin m) where
   toFun x := {
     fst := {
