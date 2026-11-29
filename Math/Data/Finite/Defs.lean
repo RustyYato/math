@@ -359,20 +359,18 @@ public def fold {ι α: Type*} [ft: Fintype ι] (f: ι -> α -> α) (hf: ∀(i j
           subst i; nomatch h (Nat.lt_succ_self _)
         | succ k => exists k
 
+public theorem fold_bij {ι ι' α: Type*} [ft: Fintype ι] [ft': Fintype ι'] (f: ι -> α -> α) (hf: ∀(i j: ι) (a: α), f i (f j a) = f j (f i a)) (bij: Bijection ι' ι) (a: α) :
+  fold f hf a = fold (fun i => f (bij i)) (by
+  intro i j a; rw [hf]) a := by
+  rw [Subsingleton.allEq ft (ofBijection bij)]
+  clear ft; obtain ⟨card, ft⟩ := ft'
+  induction ft using Squash.ind with
+  | _ ft => rfl
+
 public theorem fold_eqv {ι ι' α: Type*} [ft: Fintype ι] [ft': Fintype ι'] (f: ι -> α -> α) (hf: ∀(i j: ι) (a: α), f i (f j a) = f j (f i a)) (eqv: ι ≃ ι') (a: α) :
   fold f hf a = fold (fun i => f (eqv.symm i)) (by
-  intro i j a; rw [hf]) a := by
-  let bij : Bijection ι ι' := {
-    toFun := eqv
-    injective := eqv.inj
-    surjective := eqv.surj
-  }
-  rw [Subsingleton.allEq ft' (ofBijection bij)]
-  clear ft'; obtain ⟨card, ft⟩ := ft
-  induction ft using Squash.ind with
-  | _ ft =>
-  show Fin.foldr _ _ _ = Fin.foldr _ (fun i => f (eqv.symm (eqv (ft.toBijection i)))) a
-  dsimp; simp only [Equiv.apply_symm]
+  intro i j a; rw [hf]) a :=
+  fold_bij (bij := eqv.symm.toBijection) _ _ _
 
 public theorem fold_zero (f: Fin 0 -> α -> α) (a: α) :
   fold f nofun a = a := by rfl
