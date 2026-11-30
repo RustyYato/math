@@ -17,7 +17,7 @@ theorem choose_on
       | ⟨0, _⟩ => a
       | ⟨i + 1, h⟩ => g ⟨i, Nat.lt_of_succ_lt_succ h⟩⟩
 
-public theorem finite_choose [DecidableEq ι] {α: ι -> Sort*} [ft: Finite ι]
+public theorem Finite.choose [DecidableEq ι] {α: ι -> Sort*} [ft: Finite ι]
   (f: ∀i, Nonempty (α i)) : Nonempty (∀i, α i) := by
   induction ft with | _ card bij =>
   have eqv := Fintype.Pre.toEquiv (.noInv bij)
@@ -25,9 +25,9 @@ public theorem finite_choose [DecidableEq ι] {α: ι -> Sort*} [ft: Finite ι]
   refine ⟨fun i => cast ?_ (f (eqv.invFun i))⟩
   congr; apply eqv.leftInv
 
-public theorem finite_choice [DecidableEq ι] {α: ι -> Sort*} [Finite ι]
+public theorem Finite.choice [DecidableEq ι] {α: ι -> Sort*} [Finite ι]
   {P: ∀i, α i -> Prop} (h: ∀i, ∃a: α i, P i a) : ∃f: ∀i, α i, ∀i, P i (f i) := by
-  have ⟨f⟩ := finite_choose (α := fun i => Σ'a: α i, P i a) ?_
+  have ⟨f⟩ := Finite.choose (α := fun i => Σ'a: α i, P i a) ?_
   exists fun i => (f i).fst
   exact fun i => (f i).snd
   intro i

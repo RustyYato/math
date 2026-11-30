@@ -5,9 +5,13 @@ public import Math.Data.Equiv.Fin.Sigma
 public import Math.Data.Equiv.Basic
 public import Math.Data.Finite.Dependent
 
-namespace Math.Fintype
+namespace Math
 
-variable {ι: Type*} {α: ι -> Type*} [fi: Fintype ι] [fa: ∀i, Fintype (α i)]
+variable {ι: Type*} {α: ι -> Type*}
+
+namespace Fintype
+
+variable [fi: Fintype ι] [fa: ∀i, Fintype (α i)]
 
 public def sigma : Squash (Pre (Σi, α i) (∑i, card (α i))) :=
     fi.toPre.recOnSubsingleton fun fi =>
@@ -33,6 +37,24 @@ public def sigma : Squash (Pre (Σi, α i) (∑i, card (α i))) :=
           .noInv bij
       | .has_ne => .noInv bij
 
-public instance : Fintype (Σi, α i) where
+public instance [fi: Fintype ι] [fa: ∀i, Fintype (α i)] : Fintype (Σi, α i) where
   card := ∑i, card (α i)
   toPre := sigma
+
+end Fintype
+
+namespace Finite
+
+public instance [fi: Finite ι] [fa: ∀i, Finite (α i)] : Finite (Σi, α i) := by
+  induction fi with | _ ci fi =>
+  have ⟨ca, f⟩ := Finite.choice (α := fun _ => ℕ) (P := fun i a => Nonempty (Bijection (Fin a) (α (fi i)))) ?_
+  replace ⟨f⟩ := Finite.choose f
+  exists ∑i, ca i
+  exact (Equiv.finSigma ci (fun i => ca i)).toBijection
+      |>.trans (Bijection.congr_sigma fi (fun i => (f _)))
+  intro i
+  obtain ⟨c, hc⟩ := fa (fi i)
+  exists c
+  exact ⟨hc⟩
+
+end Finite
