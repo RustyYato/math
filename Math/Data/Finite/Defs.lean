@@ -408,10 +408,69 @@ public def fold {ι α: Type*} [ft: Fintype ι] (f: ι -> α -> α) (hf: ∀(i j
 public theorem fold_bij {ι ι' α: Type*} [ft: Fintype ι] [ft': Fintype ι'] (f: ι -> α -> α) (hf: ∀(i j: ι) (a: α), f i (f j a) = f j (f i a)) (bij: Bijection ι' ι) (a: α) :
   fold f hf a = fold (fun i => f (bij i)) (by
   intro i j a; rw [hf]) a := by
-  rw [Subsingleton.allEq ft (ofBijection bij)]
-  clear ft; obtain ⟨card, ft⟩ := ft'
-  induction ft using Squash.ind with
-  | _ ft => rfl
+  unfold fold
+  obtain ⟨n, ft⟩ := ft
+  obtain ⟨m, ft'⟩ := ft'
+  induction ft using Squash.ind with | _ ft =>
+  induction ft' using Squash.ind with | _ ft' =>
+  change Pre.fold _ _ _ _ = Pre.fold (f ∘ bij) _ _ _
+  cases ft.card_eq (.noInv (bij.comp ft'.toBijection))
+  unfold Pre.fold
+  obtain ⟨f₀, hf₀⟩ := ft.toBijection
+  obtain ⟨f₁, hf₁⟩ := ft'.toBijection
+  change Fin.foldr _ (fun i => f (f₀ i)) _ = Fin.foldr _ (fun i => f (bij (f₁ i))) _
+  have h : ∀x, (∃i, f₀ i = bij x) ↔ (∃i, f₁ i = x) := by
+    intro x; apply Iff.intro <;> intro
+    apply hf₁
+    apply hf₀
+  clear hf₀ hf₁ ft ft'
+  induction n with
+  | zero => rw [Fin.foldr_zero, Fin.foldr_zero]
+  | succ card ih =>
+    rw [Fin.foldr_succ]
+    have ⟨x, hx⟩ := bij.surj (f₀ 0)
+    obtain ⟨i, rfl⟩ := (h _).mp ⟨0, hx.symm⟩
+    rw [extract (fun i => f (bij i)) f₁ (by intros; apply hf) i]
+    rw [hx]; congr 1
+    replace ih := ih (f₀.comp (fin_succ _)) (f₁.comp (fin_erase i))
+    apply ih
+    intro x; clear ih
+    apply Iff.intro
+    · intro ⟨j, hj⟩
+      have ⟨k, hk⟩ := (h x).mp ⟨_, hj⟩
+      subst x
+      by_cases hk':k.val < i
+      exists ⟨k, ?_⟩
+      apply Nat.lt_of_lt_of_le hk'
+      apply Nat.le_of_lt_succ i.isLt
+      dsimp; rw [apply_fin_erase, ite_eq_left]
+      rfl
+      assumption
+      replace hk'' := Nat.le_of_not_lt hk'
+      replace hk'' := Nat.lt_of_le_of_ne hk'' <| by
+        intro h
+        cases Fin.val_inj.mp h
+        rw [←hj] at hx
+        nomatch f₀.inj hx
+      exists k.pred (by intro rfl; contradiction)
+      dsimp; rw [apply_fin_erase, ite_eq_right]
+      rw [Fin.succ_pred]
+      apply Nat.not_lt_of_le
+      dsimp
+      apply Nat.le_pred_of_lt
+      assumption
+    · intro ⟨j, hj⟩
+      have ⟨k, hk⟩ := (h x).mpr ⟨fin_erase i j, hj⟩
+      subst x
+      cases k using Fin.cases with
+      | zero =>
+        rw [hk] at hx
+        replace hi := f₁.inj (bij.inj hx)
+        rw [apply_fin_erase] at hi
+        split at hi <;> rename_i h
+        subst i; nomatch Nat.lt_irrefl _ h
+        subst i; nomatch h (Nat.lt_succ_self _)
+      | succ k => exists k
 
 public theorem fold_eqv {ι ι' α: Type*} [ft: Fintype ι] [ft': Fintype ι'] (f: ι -> α -> α) (hf: ∀(i j: ι) (a: α), f i (f j a) = f j (f i a)) (eqv: ι ≃ ι') (a: α) :
   fold f hf a = fold (fun i => f (eqv.symm i)) (by
