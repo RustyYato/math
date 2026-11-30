@@ -7,11 +7,9 @@ public import Math.Data.Finite.Dependent
 
 namespace Math.Fintype
 
-variable {ι: Type*} {α: ι -> Type*}
+variable {ι: Type*} {α: ι -> Type*} [fi: Fintype ι] [fa: ∀i, Fintype (α i)]
 
-public instance [fi: Fintype ι] [fa: ∀i, Fintype (α i)] : Fintype (Σi, α i) where
-  card := ∑i, card (α i)
-  toPre :=
+public def sigma : Squash (Pre (Σi, α i) (∑i, card (α i))) :=
     fi.toPre.recOnSubsingleton fun fi =>
     (choose_squash (fun i => (fa (fi.toBijection i)).toPre))
       |>.recOnSubsingleton fun fa =>
@@ -34,3 +32,7 @@ public instance [fi: Fintype ι] [fa: ∀i, Fintype (α i)] : Fintype (Σi, α i
         else
           .noInv bij
       | .has_ne => .noInv bij
+
+public instance : Fintype (Σi, α i) where
+  card := ∑i, card (α i)
+  toPre := sigma
