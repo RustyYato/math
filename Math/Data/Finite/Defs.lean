@@ -27,7 +27,7 @@ namespace Fintype
 | .noInv f => f
 | .hasInv f => f.toBijection
 
-public def Pre.toEquiv [DecidableEq α] : Pre α c -> Fin c ≃ α
+@[expose] public def Pre.toEquiv [DecidableEq α] : Pre α c -> Fin c ≃ α
 | .hasInv f => f
 | .noInv f =>
   let inv (a: α) : { x: Fin c // f x = a } :=
@@ -160,6 +160,26 @@ public def toBijection (α: Type*) [f: Fintype α] : Squash (Bijection (Fin (car
   f.toPre.recOnSubsingleton fun r => Squash.mk r.toBijection
 public def toEquiv (α: Type*) [DecidableEq α] [f: Fintype α] : Squash (Fin (card α) ≃ α) :=
   f.toPre.recOnSubsingleton fun r => Squash.mk r.toEquiv
+
+public inductive Pre.HasInv : Pre α n -> Prop
+| intro (f) : HasInv (.hasInv f)
+
+public def Pre.has_inv : Pre α n -> Bool
+| .noInv _ => false
+| .hasInv _ => true
+
+public instance : Decidable (Pre.HasInv p) :=
+  decidable_of_bool p.has_inv <| by
+    cases p
+    apply Iff.intro
+    nofun; nofun
+    apply Iff.intro <;> intro
+    apply Pre.HasInv.intro
+    rfl
+
+@[expose] public def Pre.toEquiv' (p: Pre α n) (h: Pre.HasInv p) : Fin n ≃ α :=
+  match p, h with
+  | .hasInv h, _ => h
 
 @[expose, instance_reducible] public def ofEquivFin (f: Fin n ≃ β) : Fintype β where
   card := n

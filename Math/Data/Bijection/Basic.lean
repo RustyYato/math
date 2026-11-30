@@ -2,6 +2,8 @@ module
 
 public import Math.Data.Bijection.Defs
 
+import Math.Tactic.Basic
+
 @[expose] section
 
 namespace Math.Bijection
@@ -55,3 +57,18 @@ public def congr_prod (f: Bijection α α') (g: Bijection β β') :  Bijection (
     obtain ⟨x, rfl⟩ := f.surj x
     obtain ⟨y, rfl⟩ := g.surj y
     exists (x, y)
+
+public def congr_sigma {α α': Type*} {β: α-> Type*}   {β': α'-> Type*}
+  (f: Bijection α α')
+  (g: ∀a, Bijection (β a) (β' (f a))) : Bijection (Σi, β i) (Σi, β' i) where
+  toFun x := ⟨_, g x.1 x.2⟩
+  injective := by
+    intro ⟨a₀, b₀⟩ ⟨a₁, b₁⟩ h
+    cases f.inj (Sigma.mk.inj h).left
+    cases (g _).inj (eq_of_heq (Sigma.mk.inj h).right)
+    rfl
+  surjective := by
+    intro ⟨a, b⟩
+    obtain ⟨a, rfl⟩ := f.surj a
+    obtain ⟨b, rfl⟩ := (g _).surj b
+    exists ⟨a, b⟩

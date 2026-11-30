@@ -6,7 +6,7 @@ public import Math.Data.Finite.Algebra.Defs
 import Math.Data.Equiv.Basic
 import Math.Tactic.Basic
 
-namespace Math
+namespace Math.Equiv
 
 def decode_sigma (n: ℕ) (m: Fin n -> ℕ) (i: ℕ) (hi: i < ∑i, m i) : Σi, Fin (m i) :=
   match n with

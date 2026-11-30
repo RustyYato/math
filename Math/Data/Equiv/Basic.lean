@@ -139,6 +139,21 @@ public def erase_none (f: Option α ≃ Option β) : α ≃ β where
 @[simp] public theorem fin_succ_symm_none : (fin_succ (n := n)).symm .none = 0 := rfl
 @[simp] public theorem fin_succ_symm_some (i: Fin n) : (fin_succ (n := n)).symm i = i.succ := rfl
 
+@[expose] public def congr_sigma {α₀ α₁: Type*} {β₀: α₀ -> Type*} {β₁: α₁ -> Type*}
+  (f: α₀ ≃ α₁) (g: ∀a, β₀ a ≃ β₁ (f a)) : (Σa, β₀ a) ≃ (Σa, β₁ a) where
+  toFun x := ⟨_, g x.1 x.2⟩
+  invFun x := ⟨f.symm x.1, ((g _).symm (cast (by simp) x.2))⟩
+  leftInv x := by ext <;> simp
+  rightInv x := by
+    ext <;> simp
+    generalize hX:g x.fst x.snd = X
+    conv => { rhs; rw [←(g x.fst).apply_symm x.snd] }
+    rw [hX]
+    suffices ∀a b x, (h: a = b) -> (g a).symm (cast (by simp [h]) x) ≍ (g b).symm x by
+      apply this
+      simp
+    intro a b x rfl; apply heq_of_eq; rfl
+
 @[expose] public def congr_pi {β₀: α₀ -> Sort*} {β₁: α₁ -> Sort*}
   (f: α₀ ≃ α₁) (g: ∀a, β₀ a ≃ β₁ (f a)) : (∀a, β₀ a) ≃ (∀a, β₁ a) where
   toFun x a := cast (by simp) (g _ (x (f.symm a)))
