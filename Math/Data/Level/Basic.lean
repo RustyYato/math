@@ -898,9 +898,19 @@ public def size : Level -> ℕ
 | .when _ a => a.size + 1
 | .max a b => a.size + b.size + 1
 
+public def minv : Level -> ℕ
+| .zero | .param _ => 0
+| .succ l => l.minv + 1
+| .max a b => a.minv.max b.minv
+| .when s l => if Kind.type ≤ s then l.minv else 0
+
 public def ble (balance: ℤ) (a b: Level) : Bool :=
   match ha:a, hb:b with
-  | .zero, .zero | .zero, .param _ => balance >= 0
+  | .zero, _ => balance + b.minv >= 0
+  | .param _, .zero => false
+  | .param i, .param j => i == j && balance >= 0
+  | .param i, .when s b => Kind.type ≤ s && ble balance (.param i) b
+
   | .succ a, .succ b => ble balance a b
   | .succ a, b => ble (balance - 1) a b
   | a, .succ b => ble (balance + 1) a b
@@ -908,25 +918,130 @@ public def ble (balance: ℤ) (a b: Level) : Bool :=
   | .max a b, k => ble balance a k && ble balance b k
   | k, .max a b => ble balance k a || ble balance k b
 
-  | .param _, .zero => false
-  | .param i, .param j => i == j && balance >= 0
-  | .zero, .when k _ => balance >= 0 || Kind.type ≤ k && ble balance .zero a
-  | .param i, .when k l => Kind.type ≤ k && ble balance (.param i) l
   | .when ka a, .when kb b =>
+    let m := minv (.when kb b)
     if ka ≤ .prop then
-      ble balance .zero (.when kb b)
-    else if kb ≤ .prop then
-      ble balance (.when ka a) .zero
+      balance + m >= 0
     else
-      ble balance a b
+      let monotone := ka ≤ kb && (balance + m >= 0 || Kind.type ≤ ka)
+      if monotone then ble balance a b else ble balance a (.when kb b)
   | .when k a, b =>
-    if k ≤ Kind.prop then balance >= 0 else ble balance a b
+    if k ≤ Kind.prop then balance + b.minv >= 0 else ble balance a b
 termination_by a.size + b.size
 decreasing_by
   all_goals
-    cases ha
+    try cases ha
     cases hb
     simp [size]
   any_goals omega
+
+public def not_succ : Level -> Bool
+| .succ _ => false
+| _ => true
+
+public protected inductive LE : ℤ -> Level -> Level -> Prop where
+| zero_zero : 0 ≤ n -> Level.LE n .zero .zero
+| zero_param : 0 ≤ n -> Level.LE n .zero (.param i)
+| succ_left {a b: Level} : Level.LE (n - 1) a b -> Level.LE n (.succ a) b
+| succ_right {a b: Level} : Level.LE (n + 1) a b -> Level.LE n a (.succ b)
+| max : Level.LE n a k -> Level.LE n b k -> Level.LE n (.max a b) k
+| max_left : Level.LE n k a -> Level.LE n k (.max a b)
+| max_right : Level.LE n k b -> Level.LE n k (.max a b)
+| param_param : 0 ≤ n -> Level.LE n (.param i) (.param i)
+| zero_when_balance : 0 ≤ n -> Level.LE n .zero (.when k l)
+| zero_when : Kind.type ≤ k -> Level.LE n .zero l -> Level.LE n .zero (.when k l)
+| param_when : Kind.type ≤ k -> Level.LE n (.param i) l -> Level.LE n (.param i) (.when k l)
+| when_when_left : ka ≤ Kind.prop -> Level.LE n .zero (.when kb b) -> Level.LE n (.when ka a) (.when kb b)
+| when_when_right : ¬ka ≤ Kind.prop -> kb ≤ Kind.prop -> Level.LE n (.when ka a) .zero -> Level.LE n (.when ka a) (.when kb b)
+| when_when : ¬ka ≤ Kind.prop -> ¬kb ≤ Kind.prop -> Level.LE n a b -> Level.LE n (.when ka a) (.when kb b)
+| when_prop: 0 ≤ n -> k ≤ Kind.prop -> Level.LE n (.when k a) b
+| when : ¬k ≤ Kind.prop -> Level.LE n a b -> Level.LE n (.when k a) b
+
+instance : LE Level where
+  le := Level.LE 0
+
+-- public theorem ble_iff_le : ble n a b ↔ Level.LE n a b := by
+--   induction a generalizing b n with
+--   | zero =>
+--     induction b generalizing n with
+--     | zero =>
+--       simp [ble]
+--       apply Iff.intro
+--       intro; apply Level.LE.zero_zero
+--       assumption
+--       intro h; cases h; assumption
+--     | succ _ ih =>
+--       simp [ble, ih]
+--       apply Iff.intro
+--       apply Level.LE.succ_right
+--       intro h; cases h; assumption
+--     | param =>
+--       simp [ble]
+--       apply Iff.intro
+--       apply Level.LE.zero_param
+--       intro h; cases h; assumption
+--     | max a b iha ihb =>
+--       simp [ble, iha, ihb]
+--       apply Iff.intro
+--       intro h; cases h
+--       apply Level.LE.max_left; assumption
+--       apply Level.LE.max_right; assumption
+--       intro h; cases h
+--       left; assumption
+--       right; assumption
+--     | when k l ih =>
+--       simp [ble, ih]
+--       apply Iff.intro
+--       · intro h; rcases h with h | ⟨_, _⟩
+--         · apply Level.LE.zero_when_balance; assumption
+--         · apply Level.LE.zero_when; assumption
+--           assumption
+--       · intro h; cases h
+--         left; assumption
+--         right; apply And.intro <;> assumption
+--   | succ a ih =>
+--     cases b with
+--     | succ => simp [ble]
+--     | zero | when | param =>
+--       simp [ble]
+--       apply ih.trans; clear ih
+--       apply Iff.intro
+--       · apply Level.LE.succ_left
+--       · intro h; cases h; assumption
+--     | max =>
+--       simp [ble]
+--       apply ih.trans; clear ih
+--       apply Iff.intro
+--       · apply Level.LE.succ_left
+--       · intro h
+--         revert h; generalize hA:a.succ = A
+--         rename_i b c
+--         generalize hB:b.max c = B
+--         intro h; induction h generalizing b c
+--         all_goals cases hA
+--         all_goals cases hB
+--         · assumption
+--         · rename_i b' c' _ ih
+--           apply Level.LE.max_left
+--           rename_i h
+--           clear ih c'
+--           cases h
+--           · assumption
+--           · sorry
+--           · sorry
+--           · sorry
+--         · apply Level.LE.max_right
+--   | param => sorry
+--   | max => sorry
+--   | when => sorry
+
+-- def a : Level := .param 0
+-- def b : Level := .when .type (.param 0)
+-- def c : Level := .when (.param 0) (.param 0)
+
+-- #eval ble 0 a b
+-- #eval ble 0 b c
+-- #eval ble 0 c b
+-- #eval ble 0 a c
 
 end Level
