@@ -405,7 +405,7 @@ public def fold {ι α: Type*} [ft: Fintype ι] (f: ι -> α -> α) (hf: ∀(i j
           subst i; nomatch h (Nat.lt_succ_self _)
         | succ k => exists k
 
-public theorem fold_bij {ι ι' α: Type*} [ft: Fintype ι] [ft': Fintype ι'] (f: ι -> α -> α) (hf: ∀(i j: ι) (a: α), f i (f j a) = f j (f i a)) (bij: Bijection ι' ι) (a: α) :
+public theorem fold_bij {ι ι' α: Type*} {ft: Fintype ι} [ft': Fintype ι'] (f: ι -> α -> α) (hf: ∀(i j: ι) (a: α), f i (f j a) = f j (f i a)) (bij: Bijection ι' ι) (a: α) :
   fold f hf a = fold (fun i => f (bij i)) (by
   intro i j a; rw [hf]) a := by
   unfold fold
@@ -472,7 +472,7 @@ public theorem fold_bij {ι ι' α: Type*} [ft: Fintype ι] [ft': Fintype ι'] (
         subst i; nomatch h (Nat.lt_succ_self _)
       | succ k => exists k
 
-public theorem fold_eqv {ι ι' α: Type*} [ft: Fintype ι] [ft': Fintype ι'] (f: ι -> α -> α) (hf: ∀(i j: ι) (a: α), f i (f j a) = f j (f i a)) (eqv: ι ≃ ι') (a: α) :
+public theorem fold_eqv {ι ι' α: Type*} {ft: Fintype ι} [ft': Fintype ι'] (f: ι -> α -> α) (hf: ∀(i j: ι) (a: α), f i (f j a) = f j (f i a)) (eqv: ι ≃ ι') (a: α) :
   fold f hf a = fold (fun i => f (eqv.symm i)) (by
   intro i j a; rw [hf]) a :=
   fold_bij (bij := eqv.symm.toBijection) _ _ _
@@ -495,6 +495,94 @@ public theorem fold_succ_last (f: Fin (n + 1) -> α -> α) (hf: ∀(i j: Fin (n 
   congr 1; rw [fold_eqv (eqv := eqv)]
   congr; ext i; iterate 2 rw [show (eqv.symm: Fin _ -> Fin _) = Fin.rev from rfl]
   congr; rw [Fin.rev_succ, Fin.rev_rev]
+
+public def any [Fintype ι] (f: ι -> Bool) : Bool :=
+  fold (fun i acc => acc || f i) (by
+    intro i j a;
+    cases f i <;> cases f j <;> cases a <;> rfl) false
+public def all [Fintype ι] (f: ι -> Bool) : Bool :=
+  fold (fun i acc => acc && f i) (by
+    intro i j a;
+    cases f i <;> cases f j <;> cases a <;> rfl) true
+
+theorem Bool.or_eq_true_iff {x y : Bool} : (x || y) = true ↔ x = true ∨ y = true := by decide +revert
+
+theorem any_spec' (f: Fin n -> Bool) : any f ↔ ∃i, f i := by
+  unfold any
+  induction n with
+  | zero =>
+    rw [fold_zero]
+    apply Iff.intro nofun nofun
+  | succ n ih =>
+    rw [fold_succ]
+    apply Bool.or_eq_true_iff.trans
+    apply (or_congr_left (ih _)).trans
+    apply Iff.intro
+    · intro h
+      rcases h with ⟨i, hi⟩ | h
+      exists i.succ
+      exists 0
+    · intro ⟨i, hi⟩
+      cases i using Fin.cases with
+      | zero => right; assumption
+      | succ i => left; exists i
+public theorem any_spec [ft: Fintype ι] (f: ι -> Bool) : any f ↔ ∃i, f i := by
+  obtain ⟨n, pt⟩ := ft
+  induction pt using Squash.ind with | _ pt =>
+  unfold any
+  rw [fold_bij (bij := pt.toBijection)]
+  apply (any_spec' _).trans
+  apply Iff.intro
+  · intro ⟨i, hi⟩
+    exists pt.toBijection i
+  · intro ⟨i, hi⟩
+    obtain ⟨i, rfl⟩ := pt.toBijection.surj i
+    exists i
+theorem all_spec' (f: Fin n -> Bool) : all f ↔ ∀i, f i := by
+  unfold all
+  induction n with
+  | zero =>
+    rw [fold_zero]
+    apply Iff.intro
+    intro _ i; exact i.elim0
+    intro
+    rfl
+  | succ n ih =>
+    rw [fold_succ]
+    apply Bool.and_eq_true_iff.trans
+    apply (and_congr_left (fun _ => ih _)).trans
+    apply Iff.intro
+    · intro ⟨h₁, h₀⟩ i
+      cases i using Fin.cases with
+      | zero => assumption
+      | succ _ => apply h₁
+    · intro h
+      apply And.intro
+      intro; apply h
+      apply h
+public theorem all_spec [ft: Fintype ι] (f: ι -> Bool) : all f ↔ ∀i, f i := by
+  obtain ⟨n, pt⟩ := ft
+  induction pt using Squash.ind with | _ pt =>
+  unfold all
+  rw [fold_bij (bij := pt.toBijection)]
+  apply (all_spec' _).trans
+  apply Iff.intro
+  · intro h i
+    obtain ⟨i, rfl⟩ := pt.toBijection.surj i
+    apply h
+  · intro h i; apply h
+
+public instance [Fintype ι] {P: ι -> Prop} [DecidablePred P] : Decidable (∃i, P i) :=
+  decidable_of_bool (any (fun i => decide (P i))) <| by
+    apply Iff.trans (any_spec _)
+    apply exists_congr
+    intro; apply decide_eq_true_iff
+
+public instance [Fintype ι] {P: ι -> Prop} [DecidablePred P] : Decidable (∀i, P i) :=
+  decidable_of_bool (all (fun i => decide (P i))) <| by
+    apply Iff.trans (all_spec _)
+    apply forall_congr'
+    intro; apply decide_eq_true_iff
 
 end Fintype
 
