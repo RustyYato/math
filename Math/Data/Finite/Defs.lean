@@ -89,11 +89,13 @@ public theorem Pre.card_eq (a: Pre α ac) (b: Pre α bc) : ac = bc := by
         · have := congrArg Fin.val h
           simp at this
           rw [this] at h₀
-          omega
+          have := Nat.lt_of_lt_of_le h₀ (Nat.le_of_not_lt h₁)
+          nomatch Nat.lt_asymm this (Nat.lt_succ_self _)
         · have := congrArg Fin.val h
           simp at this
           rw [←this] at h₁
-          omega
+          have := Nat.lt_of_lt_of_le h₁ (Nat.le_of_not_lt h₀)
+          nomatch Nat.lt_asymm this (Nat.lt_succ_self _)
         · exact Fin.succ_inj.mp h
     }
     congr; apply ih (fin_succ.trans a) (b.comp re)
@@ -102,7 +104,9 @@ public theorem Pre.card_eq (a: Pre α ac) (b: Pre α bc) : ac = bc := by
     · rintro ⟨j, rfl⟩
       have ⟨k, hk⟩ := (h (a (fin_succ j))).mp ⟨_, rfl⟩
       if hk':k.val < i.val then
-        exists ⟨k.val, by omega⟩
+        exists ⟨k.val, by
+          apply Nat.lt_of_lt_of_le hk'
+          exact Nat.le_of_lt_succ i.isLt⟩
         show b (re.toFun _) = _
         simpa [re, hk']
       else
@@ -110,11 +114,29 @@ public theorem Pre.card_eq (a: Pre α ac) (b: Pre α bc) : ac = bc := by
           intro rfl
           rw [hi]  at hk
           nomatch Fin.succ_ne_zero _ (a.inj hk).symm
-        exists ⟨k.val - 1, by omega⟩
+        have : k.val ≠ 0 := by
+          intro k_eq_zero
+          rw [k_eq_zero] at hk'
+          have i_eq_zero := Nat.le_zero.mp (Nat.le_of_not_lt hk')
+          apply this; ext; rw [k_eq_zero,i_eq_zero]
+        exists ⟨k.val - 1, by
+          rw (occs := [2]) [←Nat.add_sub_cancel bc 1]
+          apply Nat.sub_lt_sub_right _ k.isLt
+          apply Nat.one_le_iff_ne_zero.mpr
+          assumption⟩
         show b (re.toFun _) = _
         simp [re]; rw [ite_eq_right]
-        rw [←hk]; congr; omega
-        omega
+        rw [←hk]; congr
+        · rw [Nat.sub_add_cancel]
+          apply Nat.one_le_iff_ne_zero.mpr
+          assumption
+        · apply Nat.not_lt_of_le
+          replace hk' := Nat.le_of_not_lt hk'
+          rcases Nat.lt_or_eq_of_le hk' with hk' | hk'
+          apply Nat.le_pred_of_lt
+          assumption
+          clear this; exfalso; apply this
+          ext; assumption
     · rintro ⟨j, rfl⟩
       have ⟨k, hk⟩ := (h (b (re j))).mpr ⟨_, rfl⟩
       rw [←hk]
