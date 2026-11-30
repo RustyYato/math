@@ -6,6 +6,7 @@ public import Math.Data.Equiv.Ext
 public import Math.Data.Equiv.Fin.Basic
 public import Math.Tactic.Basic
 public import Math.Data.Nat.Find
+public import Math.Logic.LEM
 
 namespace Math
 
@@ -50,9 +51,6 @@ public def Pre.toEquiv [DecidableEq α] : Pre α c -> Fin c ≃ α
       dsimp; apply f.inj
       rw [(inv _).property]
   }
-
-public instance [h: Fintype α] : Finite α :=
-  h.toPre.recOnSubsingleton fun p => ⟨_, p.toBijection⟩
 
 public theorem Pre.card_eq (a: Pre α ac) (b: Pre α bc) : ac = bc := by
   replace ⟨a, ha⟩ := a.toBijection
@@ -598,5 +596,51 @@ public theorem ofEquiv [ft: Finite α] (f: α ≃ β) : Finite β :=
     injective := f.rightInv.injective
     surjective := f.symm.rightInv.surjective
   }
+
+public instance [h: Fintype α] : Finite α :=
+  h.toPre.recOnSubsingleton fun p => ⟨_, p.toBijection⟩
+
+public instance [fα: Finite α] : Finite (Option α) := by
+  obtain ⟨card, bij⟩ := fα
+  exists card + 1
+  exact (Bijection.congr_option bij).comp Equiv.fin_succ.toBijection
+public instance [fα: Finite α] [fβ: Finite β] : Finite (α ⊕ β) := by
+  obtain ⟨ca, ra⟩ := fα
+  obtain ⟨cb, rb⟩ := fβ
+  exists ca + cb
+  exact (Bijection.congr_sum ra rb).comp (Equiv.finSum _ _).toBijection
+public instance [fα: Finite α] [fβ: Finite β] : Finite (α × β) := by
+  obtain ⟨ca, ra⟩ := fα
+  obtain ⟨cb, rb⟩ := fβ
+  exists ca * cb
+  exact (Bijection.congr_prod ra rb).comp (Equiv.finProd _ _).toBijection
+
+theorem fin_em_exists (P: Fin n -> Prop) [ExcludedMiddlePred P] : ExcludedMiddle (∃i, P i) where
+  excluded_middle := by
+    induction n with
+    | zero => right; nofun
+    | succ n ih =>
+      rcases em (P ⟨0, Nat.zero_lt_succ _⟩) with h₀ | h₀
+      left; exact ⟨_, h₀⟩
+      rcases ih (fun i => P i.succ) with ⟨i, h₁⟩ | h₁
+      left; exact ⟨_, h₁⟩
+      right; intro ⟨i, h⟩
+      match i with
+      | ⟨0, _⟩ => contradiction
+      | ⟨i + 1, h⟩ => apply h₁; exists ⟨i, Nat.lt_of_succ_lt_succ h⟩
+
+public instance [ft: Finite ι] {P: ι -> Prop} [ExcludedMiddlePred P] : ExcludedMiddle (∃i, P i) where
+  excluded_middle := by
+    obtain ⟨card, bij⟩ := ft
+    have := fin_em_exists (fun i => P (bij i))
+    rcases em (∃i, P (bij i)) with ⟨i, h⟩ | h
+    · left; exists (bij i)
+    · right
+      intro ⟨i, hi⟩
+      obtain ⟨i, rfl⟩ := bij.surj i
+      exact h ⟨_, hi⟩
+
+public instance [ft: Finite ι] {P: ι -> Prop} [ExcludedMiddlePred P] : ExcludedMiddle (∀i, P i) :=
+  inferInstance
 
 end Finite
