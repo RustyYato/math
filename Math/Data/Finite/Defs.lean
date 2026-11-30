@@ -10,24 +10,24 @@ public import Math.Logic.LEM
 
 namespace Math
 
-public inductive Fintype.Pre (α: Type*) (card: ℕ) where
+public inductive FiniteEncoder (α: Type*) (card: ℕ) where
 | noInv (bij: Bijection (Fin card) α)
 | hasInv (eqv: (Fin card) ≃ α)
 
 public class Fintype (α: Type*) where
   card: ℕ
-  toPre: Squash (Fintype.Pre α card)
+  toPre: Squash (FiniteEncoder α card)
 
 public class inductive Finite (α: Type*) : Prop where
 | intro (card: ℕ) (toBijection: Bijection (Fin card) α)
 
-namespace Fintype
+namespace FiniteEncoder
 
-@[expose] public def Pre.toBijection : Pre α c -> Bijection (Fin c) α
+@[expose] public def toBijection : FiniteEncoder α c -> Bijection (Fin c) α
 | .noInv f => f
 | .hasInv f => f.toBijection
 
-@[expose] public def Pre.toEquiv [DecidableEq α] : Pre α c -> Fin c ≃ α
+@[expose] public def toEquiv [DecidableEq α] : FiniteEncoder α c -> Fin c ≃ α
 | .hasInv f => f
 | .noInv f =>
   let inv (a: α) : { x: Fin c // f x = a } :=
@@ -52,7 +52,7 @@ namespace Fintype
       rw [(inv _).property]
   }
 
-public theorem Pre.card_eq (a: Pre α ac) (b: Pre α bc) : ac = bc := by
+public theorem card_eq (a: FiniteEncoder α ac) (b: FiniteEncoder α bc) : ac = bc := by
   replace ⟨a, ha⟩ := a.toBijection
   replace ⟨b, hb⟩ := b.toBijection
   have h (x: α) : (∃i, a i = x) ↔ (∃i, b i = x) := by
@@ -147,6 +147,30 @@ public theorem Pre.card_eq (a: Pre α ac) (b: Pre α bc) : ac = bc := by
       rw [hk] at h; nomatch h (Nat.lt_succ_self _)
       refine ⟨_, rfl⟩
 
+public inductive HasInv : FiniteEncoder α n -> Prop
+| intro (f) : HasInv (.hasInv f)
+
+@[expose] public def toEquiv' (p: FiniteEncoder α n) (h: HasInv p) : Fin n ≃ α :=
+  match p, h with
+  | .hasInv h, _ => h
+
+public def has_inv : FiniteEncoder α n -> Bool
+| .noInv _ => false
+| .hasInv _ => true
+
+public instance : Decidable (HasInv p) :=
+  decidable_of_bool p.has_inv <| by
+    cases p
+    apply Iff.intro
+    nofun; nofun
+    apply Iff.intro <;> intro
+    apply HasInv.intro
+    rfl
+
+end FiniteEncoder
+
+namespace Fintype
+
 public instance : Subsingleton (Fintype α) where
   allEq a b := by
     obtain ⟨a, pa⟩ := a
@@ -160,26 +184,6 @@ public def toBijection (α: Type*) [f: Fintype α] : Squash (Bijection (Fin (car
   f.toPre.recOnSubsingleton fun r => Squash.mk r.toBijection
 public def toEquiv (α: Type*) [DecidableEq α] [f: Fintype α] : Squash (Fin (card α) ≃ α) :=
   f.toPre.recOnSubsingleton fun r => Squash.mk r.toEquiv
-
-public inductive Pre.HasInv : Pre α n -> Prop
-| intro (f) : HasInv (.hasInv f)
-
-public def Pre.has_inv : Pre α n -> Bool
-| .noInv _ => false
-| .hasInv _ => true
-
-public instance : Decidable (Pre.HasInv p) :=
-  decidable_of_bool p.has_inv <| by
-    cases p
-    apply Iff.intro
-    nofun; nofun
-    apply Iff.intro <;> intro
-    apply Pre.HasInv.intro
-    rfl
-
-@[expose] public def Pre.toEquiv' (p: Pre α n) (h: Pre.HasInv p) : Fin n ≃ α :=
-  match p, h with
-  | .hasInv h, _ => h
 
 @[expose, instance_reducible] public def ofEquivFin (f: Fin n ≃ β) : Fintype β where
   card := n
@@ -356,15 +360,15 @@ theorem extract
         split <;> rfl
       apply Nat.zero_lt_succ
 
-def Pre.fold (f: ι -> α -> α) (_hf: ∀(i j: ι) (a: α), f i (f j a) = f j (f i a)) (a: α) (pt: Pre ι n) : α :=
+def FiniteEncoder.fold (f: ι -> α -> α) (_hf: ∀(i j: ι) (a: α), f i (f j a) = f j (f i a)) (a: α) (pt: FiniteEncoder ι n) : α :=
   Fin.foldr _ (fun i => f (pt.toBijection i)) a
 
 public def fold {ι α: Type*} [ft: Fintype ι] (f: ι -> α -> α) (hf: ∀(i j: ι) (a: α), f i (f j a) = f j (f i a)) : α -> α :=
-  fun a => ft.toPre.liftOn (Pre.fold f hf a) <| by
+  fun a => ft.toPre.liftOn (FiniteEncoder.fold f hf a) <| by
     obtain ⟨card, ft⟩ := ft
     dsimp
     intro g₀ g₁ h; clear h
-    unfold Pre.fold
+    unfold FiniteEncoder.fold
     obtain ⟨f₀, hf₀⟩ := g₀.toBijection
     obtain ⟨f₁, hf₁⟩ := g₁.toBijection
     show Fin.foldr _ (fun i => f (f₀ i)) a = Fin.foldr _ (fun i => f (f₁ i)) a
@@ -431,9 +435,9 @@ public theorem fold_bij {ι ι' α: Type*} {ft: Fintype ι} [ft': Fintype ι'] (
   obtain ⟨m, ft'⟩ := ft'
   induction ft using Squash.ind with | _ ft =>
   induction ft' using Squash.ind with | _ ft' =>
-  change Pre.fold _ _ _ _ = Pre.fold (f ∘ bij) _ _ _
+  change FiniteEncoder.fold _ _ _ _ = FiniteEncoder.fold (f ∘ bij) _ _ _
   cases ft.card_eq (.noInv (bij.comp ft'.toBijection))
-  unfold Pre.fold
+  unfold FiniteEncoder.fold
   obtain ⟨f₀, hf₀⟩ := ft.toBijection
   obtain ⟨f₁, hf₁⟩ := ft'.toBijection
   change Fin.foldr _ (fun i => f (f₀ i)) _ = Fin.foldr _ (fun i => f (bij (f₁ i))) _

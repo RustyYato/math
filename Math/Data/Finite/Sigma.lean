@@ -13,7 +13,7 @@ namespace Fintype
 
 variable [fi: Fintype ι] [fa: ∀i, Fintype (α i)]
 
-public def sigma : Squash (Pre (Σi, α i) (∑i, card (α i))) :=
+public def sigma : Squash (FiniteEncoder (Σi, α i) (∑i, card (α i))) :=
     fi.toPre.recOnSubsingleton fun fi =>
     (choose_squash (fun i => (fa (fi.toBijection i)).toPre))
       |>.recOnSubsingleton fun fa =>
@@ -24,7 +24,7 @@ public def sigma : Squash (Pre (Σi, α i) (∑i, card (α i))) :=
         |>.trans (Bijection.congr_sigma fi.toBijection (fun i => (fa _).toBijection))
       match Selection.select (fun i => card (α (fi.toBijection i))) with
       | .all_eq c heq =>
-        if hinv:fi.HasInv ∧ ∀i, Pre.HasInv (fa i) then
+        if hinv:fi.HasInv ∧ ∀i, FiniteEncoder.HasInv (fa i) then
           .hasInv <|
             Equiv.fin_cast (by apply sum_bij) |>.trans
               (Equiv.finSigma (card ι) (fun i => card (α (fi.toBijection i))))

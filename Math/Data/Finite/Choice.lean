@@ -20,7 +20,7 @@ theorem choose_on
 public theorem Finite.choose [DecidableEq ι] {α: ι -> Sort*} [ft: Finite ι]
   (f: ∀i, Nonempty (α i)) : Nonempty (∀i, α i) := by
   induction ft with | _ card bij =>
-  have eqv := Fintype.Pre.toEquiv (.noInv bij)
+  have eqv := FiniteEncoder.toEquiv (.noInv bij)
   have ⟨f⟩ := choose_on (fun i => f (eqv.toFun i))
   refine ⟨fun i => cast ?_ (f (eqv.invFun i))⟩
   congr; apply eqv.leftInv

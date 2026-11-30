@@ -33,7 +33,7 @@ namespace Fintype
 
 variable [fi: Fintype ι] [fa: ∀i, Fintype (α i)]
 
-public def pi : Squash (Pre (∀i, α i) (∏i, card (α i))) :=
+public def pi : Squash (FiniteEncoder (∀i, α i) (∏i, card (α i))) :=
     fi.toPre.recOnSubsingleton fun fi =>
     (choose_squash (fun i => (fa (fi.toEquiv i)).toPre))
       |>.recOnSubsingleton fun fa =>
@@ -44,7 +44,7 @@ public def pi : Squash (Pre (∀i, α i) (∏i, card (α i))) :=
         |>.trans (congr_pi fi.toEquiv.symm (fun i => cast (by simp) (fa (fi.toEquiv.symm i)).toBijection))
       match Selection.select (fun i => card (α (fi.toEquiv i))) with
       | .all_eq c heq =>
-        if hinv:fi.HasInv ∧ ∀i, Pre.HasInv (fa i) then
+        if hinv:fi.HasInv ∧ ∀i, FiniteEncoder.HasInv (fa i) then
           .hasInv <|
             Equiv.fin_cast (by apply prod_eqv) |>.trans
               (Equiv.finPi (card ι) (fun i => card (α (fi.toEquiv i))))
@@ -68,7 +68,7 @@ namespace Finite
 public instance [fi: Finite ι] [fa: ∀i, Finite (α i)] : Finite (∀i, α i) := by
   let _x := fi
   induction fi with | _ ci fi =>
-  replace fi := (Fintype.Pre.noInv fi).toEquiv
+  replace fi := (FiniteEncoder.noInv fi).toEquiv
   have ⟨ca, f⟩ := Finite.choice (α := fun _ => ℕ) (P := fun i a => Nonempty (Bijection (Fin a) (α (fi i)))) ?_
   replace ⟨f⟩ := Finite.choose f
   exists ∏i, ca i
