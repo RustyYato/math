@@ -144,6 +144,40 @@ public theorem prod_tsum
 [IsLawfulOne α] {ft: Fintype (ι₀ ⊕ ι₁)} [ft₀: Fintype ι₀] [ft₁: Fintype ι₁] (f: ι₀ ⊕ ι₁ -> α) : ∏i, f i = (∏i, f (.inl i)) * ∏i, f (.inr i) :=
   sum_tsum (α := AddOfMul α) _
 
+theorem of_fin_prod_eq_zero [Zero α] [IsLawfulZeroMul α] [IsZeroNeOne α] [NoZeroDivisors α] {f: Fin n -> α} : ∏i, f i = 0 -> ∃i, f i = 0 := by
+  induction n with
+  | zero =>
+    rw [prod_zero]
+    intro h; nomatch zero_ne_one h.symm
+  | succ n ih =>
+    intro h
+    rw [prod_succ] at h
+    replace h := of_mul_eq_zero h
+    rcases h with h | h
+    exists 0
+    have ⟨i, hi⟩ := ih h
+    exists i.succ
+public theorem of_prod_eq_zero [Fintype ι] [Zero α] [IsLawfulZeroMul α] [IsZeroNeOne α] [NoZeroDivisors α] {f: ι -> α} : ∏i, f i = 0 -> ∃i, f i = 0 := by
+  induction Fintype.toBijection ι using Squash.ind with | _ bij =>
+  rw [prod_bij (bij := bij)]
+  intro h
+  obtain ⟨i, hi⟩ := of_fin_prod_eq_zero h
+  exists bij i
+theorem fin_prod_eq_zero [Zero α] [IsLawfulZeroMul α] {f: Fin n -> α} {i: Fin n} (hi: f i = 0) : ∏i, f i = 0 := by
+  induction n with
+  | zero => exact i.elim0
+  | succ n ih =>
+    rw [prod_succ]
+    cases i using Fin.cases with
+    | zero => rw [hi, zero_mul]
+    | succ i => rw [ih hi, mul_zero]
+public theorem prod_eq_zero [Fintype ι] [Zero α] [IsLawfulZeroMul α] {f: ι -> α} {i: ι} (hi: f i = 0) : ∏i, f i = 0 := by
+  induction Fintype.toBijection ι using Squash.ind with | _ bij =>
+  rw [prod_bij (bij := bij)]
+  obtain ⟨i, rfl⟩ := bij.surj i
+  apply fin_prod_eq_zero
+  assumption
+
 end Prod
 
 theorem fin_sum_const [AddMonoidOps α] [IsAddMonoid α] [IsAddComm α] (a: α) : ∑_: Fin n, a = n • a := by
