@@ -7,12 +7,12 @@ public import Math.Data.Bijection.Defs
 
 namespace Math.Equiv
 
+@[expose] public def toBijection (f: α ≃ β) : Bijection α β where
+  toFun := f.toFun
+  injective := f.rightInv.injective
+  surjective := f.symm.rightInv.surjective
+
 public instance [EquivLike F α β] : EmbeddingLike F α β where
   coeInjective f := (Equiv.coe f).inj
 public instance [EquivLike F α β] : SurjectionLike F α β where
   coeSurjection f := (Equiv.coe f).surj
-
-@[expose] public def toBijection (f: α ≃ β) : Bijection α β where
-  toFun := f
-  injective := f.inj
-  surjective := f.surj

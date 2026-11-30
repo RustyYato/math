@@ -281,6 +281,15 @@ theorem apply_fin_erase (i: Fin (n + 1)) (j: Fin n) :
   else
     j.succ) := rfl
 
+theorem foldr_congr (f g: Fin n -> α -> α) (h: ∀i a, f i a = g i a) :
+  Fin.foldr _ f a = Fin.foldr _ g a := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [Fin.foldr_succ, Fin.foldr_succ]
+    rw [h, ih]
+    intro i a; apply h
+
 theorem extract
   (f: ι -> α -> α)
   (g: Fin (n + 1) -> ι)
@@ -299,18 +308,23 @@ theorem extract
       rw [Fin.foldr_succ, ih _ i]; clear ih
       rw [hf]; congr 1
       rw [Fin.foldr_succ]; dsimp
-      rw [apply_fin_erase, ite_eq_left]; dsimp; congr
-      ext j a
-      rw [apply_fin_erase, apply_fin_erase]
-      dsimp; simp [Nat.succ_lt_succ_iff]
-      split; rfl; rfl
+      rw [apply_fin_erase, ite_eq_left]
+      dsimp; congr 1
+      apply foldr_congr
+      · intro j a
+        simp only [apply_fin_erase, Fin.succ, Nat.succ_lt_succ_iff]
+        split <;> rfl
       apply Nat.zero_lt_succ
 
+def Pre.fold (f: ι -> α -> α) (_hf: ∀(i j: ι) (a: α), f i (f j a) = f j (f i a)) (a: α) (pt: Pre ι n) : α :=
+  Fin.foldr _ (fun i => f (pt.toBijection i)) a
+
 public def fold {ι α: Type*} [ft: Fintype ι] (f: ι -> α -> α) (hf: ∀(i j: ι) (a: α), f i (f j a) = f j (f i a)) : α -> α :=
-  fun a => ft.toPre.liftOn (fun p => Fin.foldr _ (fun i => f (p.toBijection i)) a) <| by
+  fun a => ft.toPre.liftOn (Pre.fold f hf a) <| by
     obtain ⟨card, ft⟩ := ft
     dsimp
     intro g₀ g₁ h; clear h
+    unfold Pre.fold
     obtain ⟨f₀, hf₀⟩ := g₀.toBijection
     obtain ⟨f₁, hf₁⟩ := g₁.toBijection
     show Fin.foldr _ (fun i => f (f₀ i)) a = Fin.foldr _ (fun i => f (f₁ i)) a
