@@ -2,6 +2,7 @@ module
 
 public import Math.Data.Embedding.Defs
 import Math.Data.Equiv.Basic
+import Math.Tactic.Basic
 
 namespace Math.Embedding
 
@@ -24,6 +25,10 @@ public def erase_none (f: Option α ↪ Option β) : α ↪ β where
     · nomatch f.inj h
     · nomatch f.inj h
     · exact Option.some.inj (f.inj h)
+
+@[expose] public def fin_val (n: ℕ) : Fin n ↪ ℕ where
+  toFun := Fin.val
+  injective {_ _} := Fin.val_inj.mp
 
 @[expose] public def fin (h: n ≤ m) : Fin n ↪ Fin m where
   toFun x := {

@@ -9,6 +9,7 @@ public import Math.Data.Nat.Find
 public import Math.Logic.LEM
 
 import Math.Data.List.Defs
+import Math.Data.Embedding.Basic
 
 namespace Math
 
@@ -61,100 +62,76 @@ namespace FiniteEncoder
       rw [(inv _).property]
   }
 
-public theorem card_eq (a: FiniteEncoder α ac) (b: FiniteEncoder α bc) : ac = bc := by
-  replace ⟨a, ha⟩ := a.toBijection
-  replace ⟨b, hb⟩ := b.toBijection
-  have h (x: α) : (∃i, a i = x) ↔ (∃i, b i = x) := by
-    apply Iff.intro <;> intro
-    apply hb
-    apply ha
-  clear ha hb
-  induction ac generalizing bc with
-  | zero =>
-    cases bc with
-    | zero => rfl
-    | succ bc => nomatch (h (b 0)).mpr ⟨_, rfl⟩
+public def erase (f: Bijection (Fin (n + 1)) β) (i: Fin (n + 1)) : Bijection (Fin n) { x // x ≠ f i } where
+  toFun j :=
+    if h:j.val < i.val then
+    {
+      val := f j.castSucc
+      property := by
+        intro g; replace g := f.inj g
+        rw [←g] at h
+        exact Nat.lt_irrefl _ h
+    }
+    else
+    {
+      val := f j.succ
+      property := by
+        intro g; replace g := f.inj g
+        apply h; rw [←g]; apply Nat.lt_succ_self
+    }
+  injective := by
+    intro j k h; dsimp at h
+    split at h <;> split at h <;> rename_i h₀ h₁
+    all_goals replace h := f.inj (Subtype.mk.inj h)
+    · exact Fin.castSucc_inj.mp h
+    · replace h := congrArg Fin.val h
+      dsimp at h; omega
+    · replace h := congrArg Fin.val h
+      dsimp at h; omega
+    · exact Fin.succ_inj.mp h
+  surjective := by
+    intro ⟨x, hx⟩; dsimp
+    have ⟨j, hj⟩ := f.surj x
+    subst x; replace hx := f.inj.ne_iff.mp hx.symm
+    by_cases h:j.val < i.val
+    exists ⟨j.val, by omega⟩
+    simp [h]
+    exists ⟨j.val - 1, by omega⟩
+    rw [dite_eq_right]; simp; congr; omega
+    simp; omega
+
+public theorem card_le_of_emb (a: FiniteEncoder α ac) (b: FiniteEncoder β bc) (f: α ↪ β) : ac ≤ bc := by
+  replace a := a.toBijection
+  replace b := b.toBijection
+  induction ac generalizing bc α β with
+  | zero => apply Nat.zero_le
   | succ ac ih =>
     cases bc with
-    | zero => nomatch (h (a 0)).mp ⟨_, rfl⟩
+    | zero => nomatch b.surj (f (a 0))
     | succ bc =>
-    have ⟨i, hi⟩ := (h (a 0)).mp ⟨_, rfl⟩
-    let fin_succ : Fin ac ↪ Fin (ac + 1) := {
-      toFun := Fin.succ
-      injective _ _ := Fin.succ_inj.mp
-    }
-    let re : Fin bc ↪ Fin (bc + 1) := {
-      toFun j :=
-        if j.val < i.val then
-          j.castSucc
-        else
-          j.succ
-      injective := by
-        intro x y h; dsimp at h
-        split at h <;> split at h <;> rename_i h₀ h₁
-        · exact Fin.castSucc_inj.mp h
-        · have := congrArg Fin.val h
-          simp at this
-          rw [this] at h₀
-          have := Nat.lt_of_lt_of_le h₀ (Nat.le_of_not_lt h₁)
-          nomatch Nat.lt_asymm this (Nat.lt_succ_self _)
-        · have := congrArg Fin.val h
-          simp at this
-          rw [←this] at h₁
-          have := Nat.lt_of_lt_of_le h₁ (Nat.le_of_not_lt h₀)
-          nomatch Nat.lt_asymm this (Nat.lt_succ_self _)
-        · exact Fin.succ_inj.mp h
-    }
-    congr; apply ih (fin_succ.trans a) (b.comp re)
-    intro x; dsimp
-    apply Iff.intro
-    · rintro ⟨j, rfl⟩
-      have ⟨k, hk⟩ := (h (a (fin_succ j))).mp ⟨_, rfl⟩
-      if hk':k.val < i.val then
-        exists ⟨k.val, by
-          apply Nat.lt_of_lt_of_le hk'
-          exact Nat.le_of_lt_succ i.isLt⟩
-        show b (re.toFun _) = _
-        simpa [re, hk']
-      else
-        have : i ≠ k := by
-          intro rfl
-          rw [hi]  at hk
-          nomatch Fin.succ_ne_zero _ (a.inj hk).symm
-        have : k.val ≠ 0 := by
-          intro k_eq_zero
-          rw [k_eq_zero] at hk'
-          have i_eq_zero := Nat.le_zero.mp (Nat.le_of_not_lt hk')
-          apply this; ext; rw [k_eq_zero,i_eq_zero]
-        exists ⟨k.val - 1, by
-          rw (occs := [2]) [←Nat.add_sub_cancel bc 1]
-          apply Nat.sub_lt_sub_right _ k.isLt
-          apply Nat.one_le_iff_ne_zero.mpr
-          assumption⟩
-        show b (re.toFun _) = _
-        simp [re]; rw [ite_eq_right]
-        rw [←hk]; congr
-        · rw [Nat.sub_add_cancel]
-          apply Nat.one_le_iff_ne_zero.mpr
-          assumption
-        · apply Nat.not_lt_of_le
-          replace hk' := Nat.le_of_not_lt hk'
-          rcases Nat.lt_or_eq_of_le hk' with hk' | hk'
-          apply Nat.le_pred_of_lt
-          assumption
-          clear this; exfalso; apply this
-          ext; assumption
-    · rintro ⟨j, rfl⟩
-      have ⟨k, hk⟩ := (h (b (re j))).mpr ⟨_, rfl⟩
-      rw [←hk]
-      cases k using Fin.cases
-      rw [←hi, b.inj.eq_iff] at hk
-      replace hk : i = re.toFun j := hk
-      simp [re] at hk
-      split at hk <;> rename_i h
-      rw [hk] at h; nomatch Nat.lt_irrefl _ h
-      rw [hk] at h; nomatch h (Nat.lt_succ_self _)
-      refine ⟨_, rfl⟩
+      apply Nat.succ_le_succ
+      have ⟨i, hb'⟩ := b.surj (f (a 0))
+      replace ih := @ih { x // x ≠ a 0 } { x // x ≠ b i } bc
+      apply ih _ (erase a 0) (erase b i)
+      exact {
+        toFun x := {
+          val := f x.val
+          property := by
+            intro g
+            exact x.property (f.inj (g.trans hb'))
+        }
+        injective := by
+          intro ⟨x, hx⟩ ⟨y, hy⟩ h
+          have := f.inj (Subtype.mk.inj h)
+          congr
+      }
+
+public theorem card_eq (a: FiniteEncoder α ac) (b: FiniteEncoder α bc) : ac = bc := by
+  apply Nat.le_antisymm
+  apply card_le_of_emb a b
+  apply Embedding.id
+  apply card_le_of_emb b a
+  apply Embedding.id
 
 public inductive HasInv : FiniteEncoder α n -> Prop
 | intro (f) : HasInv (.hasInv f)
@@ -293,6 +270,13 @@ public instance : Subsingleton (Fintype α) where
     induction pb using Quotient.ind with | _ pb =>
     cases pa.card_eq pb
     congr 1; apply Subsingleton.allEq
+
+public theorem card_le_of_embed [fa: Fintype α] [fb: Fintype β] (h: α ↪ β) : card α ≤ card β := by
+  obtain ⟨ca, fa⟩ := fa
+  obtain ⟨cb, fb⟩ := fb
+  induction fa using Squash.ind with | _ fa =>
+  induction fb using Squash.ind with | _ fb =>
+  apply FiniteEncoder.card_le_of_emb <;> assumption
 
 @[expose, instance_reducible]
 public def ofEncoding (α: Type*) [f: FiniteEncodable α] : Fintype α where

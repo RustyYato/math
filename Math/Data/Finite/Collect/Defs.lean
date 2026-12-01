@@ -131,3 +131,55 @@ public theorem Infinite.of_surj [ExcludedMiddleEq β] [Infinite β] (f: Surjecti
     induction all using Multiset.ind with | _ all =>
     have := Finite.of_list hall
     exact Infinite.notFinite this
+
+theorem Infinite.embeds_fin [LEM] [Infinite β] : Nonempty (Fin n ↪ β) := by
+  induction n with
+  | zero =>
+    exact ⟨{
+      toFun := nofun
+      injective := nofun
+    }⟩
+  | succ n ih =>
+    obtain ⟨f⟩ := ih
+    have : ∃b, ∀i, f i ≠ b := by
+      apply LEM.byContradiction
+      intro h; simp only [ne_eq, not_exists, LEM.not_forall, LEM.not_not] at h
+      have f' : Bijection (Fin n) β := {
+        f with
+        surjective := h
+      }
+      exact Infinite.notFinite (Finite.ofBijection f')
+    obtain ⟨b, hb⟩ := this
+    exact ⟨{
+      toFun
+      | 0 => b
+      | ⟨i + 1, hi⟩ => f ⟨i, Nat.lt_of_succ_lt_succ hi⟩
+      injective := by
+        intro a b h; dsimp at h
+        match a, b with
+        | ⟨0, _⟩, ⟨0, _⟩ => rfl
+        | ⟨a + 1, _⟩, ⟨b + 1, _⟩ =>
+          have := Fin.mk.inj (f.inj h)
+          congr
+        | ⟨0, _⟩, ⟨b + 1, _⟩ =>
+          dsimp only at h
+          exfalso; apply hb; exact h.symm
+        | ⟨a + 1, _⟩, ⟨0, _⟩ =>
+          dsimp only at h
+          exfalso; apply hb; exact h
+    }⟩
+
+public theorem Infinite.embeds_finite [LEM] (α β: Type*) [DecidableEq α] [ft: Finite α] [Infinite β] : Nonempty (α ↪ β) := by
+  rw [finite_iff_nonempty_fintype] at ft
+  obtain ⟨ft⟩ := ft
+  induction ft.toEquiv using Squash.ind with | _ eqv =>
+  have ⟨f⟩ := Infinite.embeds_fin (n := Fintype.card α) (β := β)
+  exact ⟨Embedding.comp f <| { toFun := eqv.symm, injective := eqv.symm.inj }⟩
+
+public theorem Infinite.of_embed [LEM] [DecidableEq β] [Infinite α] (f: α ↪ β) : Infinite β where
+  notFinite finite := by
+    have ⟨emb⟩ := Infinite.embeds_finite (Option β) α
+    replace emb := emb.trans f
+    rw [finite_iff_nonempty_fintype ] at finite
+    obtain ⟨finite⟩ := finite
+    exact Nat.not_lt_of_le (Fintype.card_le_of_embed emb) (Nat.lt_succ_self _)
