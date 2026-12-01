@@ -19,3 +19,8 @@ public class IsLawfulBot (α: Type*) [Bot α] [LE α]: Prop where
 
 export IsLawfulTop (le_top)
 export IsLawfulBot (bot_le)
+
+public instance : Bot ℕ where
+  bot := 0
+public instance : IsLawfulBot ℕ where
+  bot_le := Nat.zero_le

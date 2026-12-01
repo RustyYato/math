@@ -209,6 +209,8 @@ public theorem max_eq_right {a b: α} (h: a ≤ b) : a ⊔ b = b := by
   apply max_le; assumption; rfl
   apply right_le_max
 
+section
+
 variable [IsLinearOrder α]
 
 public theorem max_eq (a b: α) : a ⊔ b = a ∨ a ⊔ b = b := by
@@ -222,6 +224,23 @@ public theorem of_lt_max {k a b: α} (h: k < a ⊔ b) : k < a ∨ k < b := by
   · nomatch not_ge_of_lt h (max_le ga gb)
   · right; assumption
   · left; assumption
+
+end
+
+section
+
+variable [Bot α] [IsLawfulBot α]
+
+public theorem bot_max (a: α) : ⊥ ⊔ a = a := by
+  apply le_antisymm
+  apply max_le
+  apply bot_le; apply le_refl
+  apply right_le_max
+
+public theorem max_bot (a: α) : a ⊔ ⊥ = a := by
+  rw [max_comm, bot_max]
+
+end
 
 end Max
 
@@ -241,6 +260,8 @@ public theorem min_eq_left {a b: α} (h: a ≤ b) : a ⊓ b = a :=
 public theorem min_eq_right {a b: α} (h: b ≤ a) : a ⊓ b = b :=
   max_eq_right (α := αᵒᵖ) h
 
+section
+
 variable [IsLinearOrder α]
 
 public theorem min_eq (a b: α) : a ⊓ b = a ∨ a ⊓ b = b :=
@@ -248,6 +269,19 @@ public theorem min_eq (a b: α) : a ⊓ b = a ∨ a ⊓ b = b :=
 
 public theorem of_min_lt {k a b: α} (h: a ⊓ b < k) : a < k ∨ b < k :=
   of_lt_max (α := αᵒᵖ) h
+
+end
+section
+
+variable [Top α] [IsLawfulTop α]
+
+public theorem top_min (a: α) : ⊤ ⊓ a = a :=
+  bot_max (α := αᵒᵖ) _
+
+public theorem min_top (a: α) : a ⊓ ⊤ = a :=
+  max_bot (α := αᵒᵖ) _
+
+end
 
 end Min
 

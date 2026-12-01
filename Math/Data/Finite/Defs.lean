@@ -25,6 +25,9 @@ public class Fintype (α: Type*) where
 public class inductive Finite (α: Type*) : Prop where
 | intro (card: ℕ) (toBijection: Bijection (Fin card) α)
 
+public class Infinite (α: Type*) : Prop where
+  notFinite: ¬Finite α
+
 namespace FiniteEncoder
 
 @[expose] public def toBijection : FiniteEncoder α c -> Bijection (Fin c) α
@@ -740,10 +743,30 @@ public instance [ft: Finite ι] {P: ι -> Prop} [ExcludedMiddlePred P] : Exclude
 public instance [ft: Finite ι] {P: ι -> Prop} [ExcludedMiddlePred P] : ExcludedMiddle (∀i, P i) :=
   inferInstance
 
+public instance [h: Finite α] : ExcludedMiddle (Finite α) where
+  excluded_middle := .inl h
+
 end Finite
+
+namespace Infinite
+
+public instance [h: Infinite α] : ExcludedMiddle (Finite α) where
+  excluded_middle := .inr h.notFinite
+
+end Infinite
 
 namespace FiniteEncodable
 
 public scoped instance [FiniteEncodable ι] : Fintype ι := .ofEncoding _
 
 end FiniteEncodable
+
+public theorem finite_iff_nonempty_fintype : Finite α ↔ Nonempty (Fintype α) where
+  mp h := by
+    induction h with
+    | _ c bij =>
+    exact ⟨c, Squash.mk (.noInv bij)⟩
+  mpr h := by
+    obtain ⟨c, h⟩ := h
+    induction h using Squash.ind with | _ h =>
+    exact ⟨_, h.toBijection⟩
