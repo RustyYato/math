@@ -79,7 +79,7 @@ theorem collect_finsum
     simp [Equiv.apply_finSum]
     split <;> simp [f']
 
-public theorem collect_tcollect
+public theorem collect_tsum
   {ft: Fintype (ι₀ ⊕ ι₁)} [ft₀: Fintype ι₀] [ft₁: Fintype ι₁] (f: ι₀ ⊕ ι₁ -> α) : ⋃₀i, f i = (⋃₀i, f (.inl i)) ++ ⋃₀i, f (.inr i) := by
   induction Fintype.toBijection ι₀ using Squash.ind with | _ f₀ =>
   induction Fintype.toBijection ι₁ using Squash.ind with | _ f₁ =>
