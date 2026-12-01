@@ -8,6 +8,8 @@ public import Math.Tactic.Basic
 public import Math.Data.Nat.Find
 public import Math.Logic.LEM
 
+import Math.Data.List.Defs
+
 namespace Math
 
 public inductive FiniteEncoder (α: Type*) (card: ℕ) where
@@ -745,6 +747,18 @@ public instance [ft: Finite ι] {P: ι -> Prop} [ExcludedMiddlePred P] : Exclude
 
 public instance [h: Finite α] : ExcludedMiddle (Finite α) where
   excluded_middle := .inl h
+
+public theorem of_list [ExcludedMiddleEq α] {xs: List α} (h: ∀a, a ∈ xs) : Finite α := by
+  have ⟨as, _, mem, nodup⟩ := List.exists_nodup_sublist xs
+  refine ⟨as.length, {
+    toFun x := as[x]
+    injective := by
+      intro a b h; ext
+      exact nodup.getElem_inj.mp h
+    surjective x := by
+      have ⟨i, hi, h⟩:= List.mem_iff_getElem.mp (mem _ (h x))
+      exists ⟨i, hi⟩
+  }⟩
 
 end Finite
 

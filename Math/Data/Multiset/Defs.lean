@@ -40,6 +40,10 @@ public def cons (a: α) : Multiset α -> Multiset α :=
 
 infixr:67 " ::ₘ " => cons
 
+public theorem cons_comm (a b: α) (xs: Multiset α) : a::ₘb::ₘxs = b::ₘa::ₘxs := by
+  induction xs using ind with
+  | mk xs => apply sound; apply List.Perm.swap
+
 public instance : Append (Multiset α) where
   append := lift₂ (fun a b => mk (a ++ b)) <| by
     intro a b c d ac bd; apply sound

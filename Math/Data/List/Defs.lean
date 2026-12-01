@@ -1,5 +1,7 @@
 module
 
+public import Math.Logic.LEM
+
 import Math.Tactic.Basic
 
 namespace List
@@ -101,3 +103,38 @@ public theorem nodup_map (f: α -> β) (hf: Function.Injective f) (as: List α) 
   intro i j hi hj h
   rw [List.getElem_map, List.getElem_map] at h
   exact List.nodup_iff_eq_of_getElem_eq.mp ha _ _ _ _ (hf h)
+
+public instance (x: α) [∀a, ExcludedMiddle (x = a)]  (as: List α) : ExcludedMiddle (x ∈ as) where
+  excluded_middle := by
+    induction as with
+    | nil => right; nofun
+    | cons a as ih =>
+       rcases em (x = a) with h | h
+       left; subst h; left
+       rcases ih with ih | ih
+       left; right; assumption
+       right; intro g; cases g <;> contradiction
+
+public theorem exists_nodup_sublist [ExcludedMiddleEq α] (as: List α) : ∃as', List.Sublist as' as ∧ (∀a ∈ as, a ∈ as') ∧ as'.Nodup := by
+  induction as with
+  | nil =>
+    refine ⟨[], List.Sublist.slnil, nofun, ?_⟩
+    apply List.nodup_nil
+  | cons a as ih =>
+    obtain ⟨as', sub, mem, nodup⟩ := ih
+    rcases em (a ∈ as') with h | h
+    · refine ⟨as', ?_, ?_, nodup⟩
+      · apply List.Sublist.cons; assumption
+      · intro x hx; cases hx; assumption
+        apply mem; assumption
+    · refine ⟨a::as', ?_, ?_, ?_⟩
+      · apply List.Sublist.cons_cons
+        assumption
+      · intro x hx; cases hx
+        apply List.Mem.head
+        apply List.Mem.tail
+        apply mem; assumption
+      · apply List.nodup_cons.mpr
+        apply And.intro
+        assumption
+        assumption

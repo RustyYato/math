@@ -1,6 +1,7 @@
 module
 
 public import Math.Algebra.Semiring.Defs.Basic
+public import Math.Order.Defs
 
 import Math.Tactic.Basic
 
@@ -118,3 +119,81 @@ public instance : IsSemiring ENat where
     show natCast _ = (natCast _) * (natCast _)
     dsimp; rw [←natCast_mul]
     rfl
+
+public protected inductive LE : ENat -> ENat -> Prop where
+| le_inf : ENat.LE _ ∞
+| le_natCast (n m: ℕ) : n ≤ m -> ENat.LE n m
+
+public protected inductive LT : ENat -> ENat -> Prop where
+| lt_inf (n: ℕ) : ENat.LT n ∞
+| lt_natCast (n m: ℕ) : n < m -> ENat.LT n m
+
+public instance : LE ENat where
+  le := ENat.LE
+public instance : LT ENat where
+  lt := ENat.LT
+
+public instance : Top ENat where
+  top := ∞
+public instance : Bot ENat where
+  bot := 0
+
+public instance : IsLawfulTop ENat where
+  le_top _ := ENat.LE.le_inf
+public instance : IsLawfulBot ENat where
+  bot_le a := by cases a; apply ENat.LE.le_inf; apply ENat.LE.le_natCast; apply bot_le
+
+public instance : IsLinearOrder ENat where
+  lt_iff_le_and_not_ge := by
+    intro a b; apply Iff.intro
+    · intro h; cases h <;> apply And.intro
+      apply le_top
+      nofun
+      apply ENat.LE.le_natCast
+      apply le_of_lt; assumption
+      intro h; cases h
+      rename_i h g; exact Nat.not_le_of_lt h g
+    · intro ⟨h, g⟩
+      cases h
+      cases a; exfalso; apply g; apply ENat.LE.le_inf
+      apply ENat.LT.lt_inf
+      apply ENat.LT.lt_natCast
+      apply lt_iff_le_and_not_ge.mpr
+      apply And.intro; assumption
+      intro h; apply g; apply ENat.LE.le_natCast
+      assumption
+  refl
+  | .inf => le_top _
+  | (n: ℕ) => ENat.LE.le_natCast _ _ (le_refl _)
+  htrans {a b c} h g := by
+    cases h <;> cases g
+    apply le_top
+    apply le_top
+    apply ENat.LE.le_natCast
+    apply htrans <;> assumption
+  antisymm := by
+    intro  a b h g; cases h <;> cases g
+    rfl; congr; apply le_antisymm <;> assumption
+  connected a b := by
+    cases a <;> cases b
+    right; left; rfl
+    right; right; apply ENat.LT.lt_inf
+    left; apply ENat.LT.lt_inf
+    rename_i a b
+    rcases lt_connected a b with h | h | h
+    left; apply ENat.LT.lt_natCast; assumption
+    right; left; congr
+    right; right; apply ENat.LT.lt_natCast; assumption
+
+public theorem lt_inf_iff {a: ENat} : a < ∞ ↔ ∃n: ℕ, n = a := by
+  match a with
+  | .inf =>
+    apply Iff.intro
+    nofun; nofun
+  | (n: ℕ) =>
+    apply Iff.intro
+    intro; exists n
+    intro; apply ENat.LT.lt_inf
+
+public theorem natCast_lt_if (a: ℕ) : a < ∞ := by
+  apply ENat.LT.lt_inf
