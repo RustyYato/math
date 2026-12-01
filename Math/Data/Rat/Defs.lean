@@ -1,6 +1,7 @@
 module
 
 public import Math.Algebra.Field.Defs.Basic
+public import Math.Data.Nat.Gcd
 
 namespace Math
 
@@ -12,30 +13,71 @@ public structure Fraction where
 
 public structure Rational extends Fraction where
   ofFract ::
-  reduced: num.gcd den = 1
+  reduced: Math.Nat.gcd num.natAbs den = 1
 
 notation "ℚ" => Rational
 
+namespace Fraction
+
+public theorem den_ne_zero (f: Fraction) : f.den ≠ 0 :=
+  Ne.symm (Nat.ne_of_lt f.den_pos)
+
+public theorem den_ne_zero' (f: Fraction) : (f.den: ℤ) ≠ 0 := by
+  intro h; exact f.den_ne_zero (Int.natCast_inj.mp h)
+
+end Fraction
+
 namespace Rational
 
-def mk (q: Fraction) : Rational :=
-  let r := q.num.gcd q.den
+theorem Int.natCast_dvd_natCast {m n : ℕ} : (m: ℤ) ∣ n ↔ m ∣ n := by
+  apply Iff.intro
+  · intro ⟨k, h⟩
+    exists k.natAbs
+    match m with
+    | 0 =>
+      rw [Int.natCast_zero, Int.zero_mul] at h
+      cases h; rw [Nat.zero_mul]
+    | m + 1 =>
+    apply Int.natCast_inj.mp
+    rw [Int.natCast_mul, h]
+    congr
+    refine Int.eq_natAbs_of_nonneg ?_
+    apply Int.le_of_not_gt
+    intro g; replace g : k < 0 := g
+    match k with
+    | .negSucc k =>
+    clear g
+    contradiction
+  · intro ⟨k, h⟩
+    exists k
+    subst h; rw [Int.natCast_mul]
+
+public def mk (q: Fraction) : ℚ :=
+  let r := Nat.gcd q.num.natAbs q.den
   {
     num := q.num / r
     den := q.den / r
     den_pos := by
-      apply Nat.div_gcd_pos_of_pos_right
+      apply Nat.div_pos
+      apply Nat.le_of_dvd
+      exact q.den_pos
+      apply Nat.gcd_dvd_right
+      apply Nat.gcd_pos_of_right
       exact q.den_pos
     reduced := by
-      rw [Int.natCast_ediv, Int.gcd_ediv, Int.natAbs_natCast]
-      unfold r; apply Nat.div_self
-      apply Nat.gcd_pos_of_pos_right
-      rw [Int.natAbs_natCast]; exact q.den_pos
-      apply Int.gcd_dvd_left
-      apply Int.gcd_dvd_right
+      apply of_mul_right₀ (k := r)
+      apply Nat.ne_zero_of_lt
+      apply Nat.gcd_pos_of_right
+      exact q.den_pos
+      rw [Nat.one_mul, ←Nat.gcd_mul]
+      rw (occs := [2]) [←Int.natAbs_natCast r]
+      rw [←Int.natAbs_mul, Int.ediv_mul_cancel,
+        Nat.div_mul_cancel]
+      apply Nat.gcd_dvd_right
+      apply Int.dvd_trans
+      apply Int.natCast_dvd_natCast.mpr
+      apply Nat.gcd_dvd_left
+      exact Int.natAbs_dvd_self
   }
-
-#axiom_blame mk
-#print axioms mk
 
 end Rational

@@ -201,3 +201,15 @@ public theorem mul_gcd (k a b: ℕ) : gcd (k * a) (k * b) = k * gcd a b := by
 public theorem gcd_mul (a b k: ℕ) : gcd (a * k) (b * k) = gcd a b * k := by
   iterate 3 rw [Nat.mul_comm _ k]
   rw [mul_gcd]
+
+public theorem gcd_pos_of_left (a b: ℕ) : 0 < a -> 0 < gcd a b := by
+  intro ha
+  apply Nat.pos_iff_ne_zero.mpr
+  intro h
+  have := gcd_dvd_left a b; rw [h] at this
+  rw [Nat.zero_dvd.mp this] at ha
+  contradiction
+
+public theorem gcd_pos_of_right (a b: ℕ) : 0 < b -> 0 < gcd a b := by
+  intro hb; rw [gcd_comm]
+  apply gcd_pos_of_left; assumption
