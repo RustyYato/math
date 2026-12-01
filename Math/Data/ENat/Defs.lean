@@ -14,6 +14,8 @@ public inductive ENat where
 
 namespace ENat
 
+scoped notation "∞" => ENat.inf
+
 public instance : NatCast ENat where
   natCast := .natCast
 
