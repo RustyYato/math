@@ -27,39 +27,62 @@ public def congr_pi
     apply eq_of_heq; apply (cast_heq _ _).trans
     congr; simp
 
-variable {ι: Type*} {α: ι -> Type*} [DecidableEq ι]
+variable {ι: Type u} {α: ι -> Type v} [DecidableEq ι]
+
+namespace FiniteEncodable
+
+variable [fi: FiniteEncodable ι] [fa: ∀i, FiniteEncodable (α i)]
+
+public instance : FiniteEncodable (∀i, α i) where
+  card := (∏i, card (α i))
+  toPre :=
+    have fi := fi.toPre
+    have fa (i) := (fa i).toPre
+    let bij : Bijection (Fin (∏i, card (α i))) (∀i, α i) :=
+      Equiv.fin_cast (by apply prod_eqv) |>.toBijection.trans
+      (Equiv.finPi (card ι) (fun i => card (α (fi.toEquiv i)))).toBijection
+        |>.trans (congr_pi fi.toEquiv.symm (fun i => cast (by congr 4 <;> simp) (fa i).toBijection))
+    match FiniteEncodable.Selection.select (fun i => card (α (fi.toEquiv i))) with
+    | .all_eq c heq =>
+      if hinv:fi.HasInv ∧ ∀i, FiniteEncoder.HasInv (fa i) then
+        .hasInv <|
+          Equiv.fin_cast (by apply prod_eqv) |>.trans
+            (Equiv.finPi (card ι) (fun i => card (α (fi.toEquiv i))))
+            |>.trans (Equiv.congr_pi (fi.toEquiv' hinv.left) (fun i =>
+            cast (by
+              congr 2
+              cases fi; nomatch hinv.left
+              rfl) <| (fa (fi.toEquiv i)).toEquiv' (hinv.right _)))
+      else
+        .noInv bij
+    | .has_ne => .noInv bij
+
+end FiniteEncodable
 
 namespace Fintype
 
 variable [fi: Fintype ι] [fa: ∀i, Fintype (α i)]
 
-public def pi : Squash (FiniteEncoder (∀i, α i) (∏i, card (α i))) :=
-    fi.toPre.recOnSubsingleton fun fi =>
-    (choose_squash (fun i => (fa (fi.toEquiv i)).toPre))
-      |>.recOnSubsingleton fun fa =>
-      Squash.mk <|
-      let bij : Bijection (Fin (∏i, card (α i))) (∀i, α i) :=
-        Equiv.fin_cast (by apply prod_eqv) |>.toBijection.trans
-        (Equiv.finPi (card ι) (fun i => card (α (fi.toEquiv i)))).toBijection
-        |>.trans (congr_pi fi.toEquiv.symm (fun i => cast (by simp) (fa (fi.toEquiv.symm i)).toBijection))
-      match Selection.select (fun i => card (α (fi.toEquiv i))) with
-      | .all_eq c heq =>
-        if hinv:fi.HasInv ∧ ∀i, FiniteEncoder.HasInv (fa i) then
-          .hasInv <|
-            Equiv.fin_cast (by apply prod_eqv) |>.trans
-              (Equiv.finPi (card ι) (fun i => card (α (fi.toEquiv i))))
-              |>.trans (Equiv.congr_pi (fi.toEquiv' hinv.left) (fun i =>
-              cast (by
-                congr 2
-                cases fi; nomatch hinv.left
-                rfl) <| (fa i).toEquiv' (hinv.right _)))
-        else
-          .noInv bij
-      | .has_ne => .noInv bij
-
 public instance [fi: Fintype ι] [fa: ∀i, Fintype (α i)] : Fintype (∀i, α i) where
   card := ∏i, card (α i)
-  toPre := pi
+  toPre :=
+    fi.toPre.recOnSubsingleton
+    fun ri => choose_squash (fun i: Fin fi.card => (fa (ri.toEquiv i)).toPre) |>.lift
+    fun ra =>
+      let fa (i) := FiniteEncodable.mk _ (ra i)
+      let f: FiniteEncodable (∀i: Fin _, (α (ri.toEquiv i))) := FiniteEncodable.instForall
+      let fi := FiniteEncodable.mk _ ri
+      Squash.mk <| match f.toPre, f with
+        | .hasInv e, f => .hasInv ((Equiv.fin_cast (by
+            rw [prod_eqv (eqv := ri.toEquiv)]
+            rfl)).trans (Equiv.trans e (Equiv.congr_pi ri.toEquiv <| fun i =>
+            Equiv.id _)))
+        | _, _ =>
+          let e := f.toPre.toBijection
+          .noInv ((Equiv.fin_cast (by
+            rw [prod_eqv (eqv := ri.toEquiv)]
+            rfl)).toBijection.trans (Bijection.trans e (congr_pi ri.toEquiv.symm <| fun i =>
+            (Equiv.cast (by simp)).toBijection)))
 
 end Fintype
 

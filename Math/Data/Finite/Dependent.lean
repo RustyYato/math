@@ -2,7 +2,7 @@ module
 
 import Math.Data.Finite.Defs
 
-namespace Math.Fintype
+namespace Math.FiniteEncodable
 
 public inductive Selection (f: Fin n -> ℕ) where
 | has_ne

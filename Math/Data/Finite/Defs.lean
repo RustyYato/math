@@ -14,6 +14,10 @@ public inductive FiniteEncoder (α: Type*) (card: ℕ) where
 | noInv (bij: Bijection (Fin card) α)
 | hasInv (eqv: (Fin card) ≃ α)
 
+public class FiniteEncodable (α: Type*) where
+  card: ℕ
+  toPre: FiniteEncoder α card
+
 public class Fintype (α: Type*) where
   card: ℕ
   toPre: Squash (FiniteEncoder α card)
@@ -169,51 +173,40 @@ public instance : Decidable (HasInv p) :=
 
 end FiniteEncoder
 
-namespace Fintype
+namespace FiniteEncodable
 
-public instance : Subsingleton (Fintype α) where
-  allEq a b := by
-    obtain ⟨a, pa⟩ := a
-    obtain ⟨b, pb⟩ := b
-    induction pa using Quotient.ind with | _ pa =>
-    induction pb using Quotient.ind with | _ pb =>
-    cases pa.card_eq pb
-    congr 1; apply Subsingleton.allEq
+public def toBijection (α: Type*) [f: FiniteEncodable α] : Bijection (Fin (card α)) α :=
+  f.toPre.toBijection
+public def toEquiv (α: Type*) [DecidableEq α] [f: FiniteEncodable α] : Fin (card α) ≃ α :=
+  f.toPre.toEquiv
 
-public def toBijection (α: Type*) [f: Fintype α] : Squash (Bijection (Fin (card α)) α) :=
-  f.toPre.recOnSubsingleton fun r => Squash.mk r.toBijection
-public def toEquiv (α: Type*) [DecidableEq α] [f: Fintype α] : Squash (Fin (card α) ≃ α) :=
-  f.toPre.recOnSubsingleton fun r => Squash.mk r.toEquiv
-
-@[expose, instance_reducible] public def ofEquivFin (f: Fin n ≃ β) : Fintype β where
+@[expose, instance_reducible] public def ofEquivFin (f: Fin n ≃ β) : FiniteEncodable β where
   card := n
-  toPre := .mk <| .hasInv f
-@[expose, instance_reducible] public def ofBijectionFin (f: Bijection (Fin n) β) : Fintype β where
+  toPre := .hasInv f
+@[expose, instance_reducible] public def ofBijectionFin (f: Bijection (Fin n) β) : FiniteEncodable β where
   card := n
-  toPre := .mk <| .noInv f
+  toPre := .noInv f
 
-public instance : Fintype (Fin n) := ofEquivFin (Equiv.id _)
-public instance : Fintype Unit := ofEquivFin (n := 1) {
-  toFun _ := ()
-  invFun _ := ⟨0, by decide⟩
-  leftInv _ := rfl
-  rightInv x := by
-    obtain ⟨x, xLt⟩ := x
-    match x with
-    | 0 => rfl
-    | x + 1 => nomatch (Nat.lt_of_succ_lt_succ xLt)
-}
-public instance : Fintype PUnit := ofEquivFin (n := 1) {
-  toFun _ := ()
-  invFun _ := ⟨0, by decide⟩
-  leftInv _ := rfl
-  rightInv x := by
-    obtain ⟨x, xLt⟩ := x
-    match x with
-    | 0 => rfl
-    | x + 1 => nomatch (Nat.lt_of_succ_lt_succ xLt)
-}
-public instance : Fintype Bool := ofEquivFin (n := 2) {
+public instance : FiniteEncodable (Fin n) := ofEquivFin (Equiv.id _)
+public instance instUnique [Inhabited α] [Subsingleton α] : FiniteEncodable α :=
+  ofEquivFin (n := 1) {
+    toFun _ := default
+    invFun _ := ⟨0, by decide⟩
+    leftInv _ := Subsingleton.allEq _ _
+    rightInv x := by
+      obtain ⟨x, xLt⟩ := x
+      match x with
+      | 0 => rfl
+      | x + 1 => nomatch (Nat.lt_of_succ_lt_succ xLt)
+  }
+public instance instEmpty [IsEmpty α] : FiniteEncodable α :=
+  ofEquivFin (n := 0) {
+    toFun := elim_empty
+    invFun := elim_empty
+    leftInv := rec_elim_empty
+    rightInv := rec_elim_empty
+  }
+public instance : FiniteEncodable Bool := ofEquivFin (n := 2) {
   toFun
   | ⟨0, _⟩ => false
   | ⟨1, _⟩ => true
@@ -229,25 +222,23 @@ public instance : Fintype Bool := ofEquivFin (n := 2) {
     | x + 2 => nomatch (Nat.lt_of_succ_lt_succ (Nat.lt_of_succ_lt_succ xLt))
 }
 
-@[expose, instance_reducible] public def ofEquiv [ft: Fintype α] (f: α ≃ β) : Fintype β where
+@[expose, instance_reducible] public def ofEquiv [ft: FiniteEncodable α] (f: α ≃ β) : FiniteEncodable β where
   card := ft.card
   toPre :=
-    ft.toPre.recOnSubsingleton fun p =>
     let bij (g: Bijection (Fin ft.card) α) := (g.trans {
       toFun := f
       injective := f.inj
       surjective := f.surj
     })
-    .mk <| match p with
+    match ft.toPre with
       | .noInv g => .noInv (bij g)
       | .hasInv g => .hasInv (f.comp g)
 
-@[expose, instance_reducible] public def ofBijection [ft: Fintype α] (f: Bijection α β) : Fintype β where
+@[expose, instance_reducible] public def ofBijection [ft: FiniteEncodable α] (f: Bijection α β) : FiniteEncodable β where
   card := ft.card
-  toPre := ft.toPre.recOnSubsingleton fun p =>
-    .mk <| .noInv (f.comp p.toBijection)
+  toPre := .noInv (f.comp ft.toPre.toBijection)
 
-public instance : Fintype Prop :=
+public instance : FiniteEncodable Prop :=
   ofBijection (α := Bool) {
     toFun b := b
     injective a b h := by simpa using h
@@ -257,45 +248,127 @@ public instance : Fintype Prop :=
       simp
   }
 
-public instance [IsEmpty α] : Fintype α where
-  card := 0
-  toPre := .mk (.hasInv (Equiv.empty _ _))
+public instance [fa: FiniteEncodable α] : FiniteEncodable (Option α) where
+  card := card α + 1
+  toPre := match fa.toPre with
+    | .hasInv ra =>
+      .hasInv <| (Equiv.congr_option ra).comp Equiv.fin_succ
+    | .noInv ra =>
+      .noInv <| (Bijection.congr_option ra).comp Equiv.fin_succ.toBijection
+
+public instance [fa: FiniteEncodable α] [fb: FiniteEncodable β] : FiniteEncodable (α ⊕ β) where
+  card := card α + card β
+  toPre := match fa.toPre, fb.toPre with
+    | .hasInv ra, .hasInv rb =>
+      .hasInv <| (Equiv.congr_sum ra rb).comp (Equiv.finSum _ _)
+    | _, _ =>
+      let ra := fa.toBijection
+      let rb := fb.toBijection
+      .noInv <| (Bijection.congr_sum ra rb).comp (Equiv.finSum _ _).toBijection
+
+public instance [fα: FiniteEncodable α] [fβ: FiniteEncodable β] : FiniteEncodable (α × β) where
+  card := card α * card β
+  toPre := match fα.toPre, fβ.toPre with
+    | .hasInv ra, .hasInv rb =>
+      .hasInv <| (Equiv.congr_prod ra rb).comp (Equiv.finProd _ _)
+    | _, _ =>
+      let ra := fα.toPre.toBijection
+      let rb := fβ.toPre.toBijection
+      .noInv <| (Bijection.congr_prod ra rb).comp (Equiv.finProd _ _).toBijection
+
+end FiniteEncodable
+
+namespace Fintype
+
+public instance : Subsingleton (Fintype α) where
+  allEq a b := by
+    obtain ⟨a, pa⟩ := a
+    obtain ⟨b, pb⟩ := b
+    induction pa using Quotient.ind with | _ pa =>
+    induction pb using Quotient.ind with | _ pb =>
+    cases pa.card_eq pb
+    congr 1; apply Subsingleton.allEq
+
+@[expose, instance_reducible]
+public def ofEncoding (α: Type*) [f: FiniteEncodable α] : Fintype α where
+  card := f.card
+  toPre := .mk f.toPre
+
+@[expose]
+public def recOnSubsingleton (α: Type*)
+  {motive: Fintype α -> Type*}
+  [∀i, Subsingleton (motive i)] [ft: Fintype α]
+  (f: ∀_ft: FiniteEncodable α, motive (ofEncoding α))
+  : motive ft :=
+  let ⟨c, p⟩ := ft
+  p.recOnSubsingleton fun p => f {
+    card := c
+    toPre := p
+  }
+
+@[expose]
+public def lift (α: Type*)
+  {β: Type*}
+  [Subsingleton β] [ft: Fintype α]
+  (f: FiniteEncodable α -> β) : β :=
+  let ⟨c, p⟩ := ft
+  p.recOnSubsingleton fun p => f {
+    card := c
+    toPre := p
+  }
+
+public def toBijection (α: Type*) [f: Fintype α] : Squash (Bijection (Fin (card α)) α) :=
+  recOnSubsingleton α (motive := fun _ => Squash (Bijection (Fin _) _))
+    (fun f => Squash.mk f.toPre.toBijection)
+public def toEquiv (α: Type*) [DecidableEq α] [f: Fintype α] : Squash (Fin (card α) ≃ α) :=
+  recOnSubsingleton α (motive := fun _ => Squash ((Fin _) ≃ _))
+    (fun f => Squash.mk f.toPre.toEquiv)
+
+@[expose, instance_reducible] public def ofEquivFin (f: Fin n ≃ β) : Fintype β where
+  card := n
+  toPre := .mk <| .hasInv f
+@[expose, instance_reducible] public def ofBijectionFin (f: Bijection (Fin n) β) : Fintype β where
+  card := n
+  toPre := .mk <| .noInv f
+
+public instance : Fintype (Fin n) := .ofEncoding _
+public instance : Fintype Unit := .ofEncoding _
+public instance : Fintype PUnit := .ofEncoding _
+public instance : Fintype Bool := .ofEncoding _
+public instance : Fintype Prop := .ofEncoding _
+public instance [IsEmpty α] : Fintype α := .ofEncoding _
+
+@[expose, instance_reducible] public def ofEquiv [ft: Fintype α] (f: α ≃ β) : Fintype β :=
+  lift α fun _ =>
+    let _ := FiniteEncodable.ofEquiv f
+    ofEncoding _
+
+@[expose, instance_reducible] public def ofBijection [ft: Fintype α] (f: Bijection α β) : Fintype β :=
+  lift α fun _ =>
+    let _ := FiniteEncodable.ofBijection f
+    ofEncoding _
 
 public instance [fα: Fintype α] : Fintype (Option α) where
   card := card α + 1
-  toPre :=
-    fα.toPre.recOnSubsingleton fun ra =>
-    Squash.mk <| match ra with
-      | .hasInv ra =>
-        .hasInv <| (Equiv.congr_option ra).comp Equiv.fin_succ
-      | .noInv ra =>
-        .noInv <| (Bijection.congr_option ra).comp Equiv.fin_succ.toBijection
+  toPre := fα.toPre.recOnSubsingleton fun ra =>
+      let := FiniteEncodable.mk _ ra
+      (ofEncoding _).toPre
 
 public instance [fα: Fintype α] [fβ: Fintype β] : Fintype (α ⊕ β) where
   card := card α + card β
-  toPre :=
-    fα.toPre.recOnSubsingleton fun ra =>
-    fβ.toPre.recOnSubsingleton fun rb =>
-    Squash.mk <| match ra, rb with
-      | .hasInv ra, .hasInv rb =>
-        .hasInv <| (Equiv.congr_sum ra rb).comp (Equiv.finSum _ _)
-      | _, _ =>
-        let ra := ra.toBijection
-        let rb := rb.toBijection
-        .noInv <| (Bijection.congr_sum ra rb).comp (Equiv.finSum _ _).toBijection
+  toPre := fα.toPre.recOnSubsingleton fun ra =>
+      fβ.toPre.recOnSubsingleton fun rb =>
+      let := FiniteEncodable.mk _ ra
+      let := FiniteEncodable.mk _ rb
+      (ofEncoding _).toPre
 
 public instance [fα: Fintype α] [fβ: Fintype β] : Fintype (α × β) where
   card := card α * card β
-  toPre :=
-    fα.toPre.recOnSubsingleton fun ra =>
-    fβ.toPre.recOnSubsingleton fun rb =>
-    Squash.mk <| match ra, rb with
-      | .hasInv ra, .hasInv rb =>
-        .hasInv <| (Equiv.congr_prod ra rb).comp (Equiv.finProd _ _)
-      | _, _ =>
-        let ra := ra.toBijection
-        let rb := rb.toBijection
-        .noInv <| (Bijection.congr_prod ra rb).comp (Equiv.finProd _ _).toBijection
+  toPre := fα.toPre.recOnSubsingleton fun ra =>
+      fβ.toPre.recOnSubsingleton fun rb =>
+      let := FiniteEncodable.mk _ ra
+      let := FiniteEncodable.mk _ rb
+      (ofEncoding _).toPre
 
 def fin_succ (n: ℕ) : Fin n ↪ Fin (n + 1) where
   toFun := Fin.succ
@@ -668,3 +741,9 @@ public instance [ft: Finite ι] {P: ι -> Prop} [ExcludedMiddlePred P] : Exclude
   inferInstance
 
 end Finite
+
+namespace FiniteEncodable
+
+public scoped instance [FiniteEncodable ι] : Fintype ι := .ofEncoding _
+
+end FiniteEncodable

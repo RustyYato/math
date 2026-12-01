@@ -8,6 +8,12 @@ section
 
 namespace Math.Equiv
 
+public protected def cast (h: α = β) : α ≃ β where
+  toFun := cast h
+  invFun := cast h.symm
+  leftInv _ := by cases h; rfl
+  rightInv _ := by cases h; rfl
+
 public def empty (α β: Type*) [IsEmpty α] [IsEmpty β] : α ≃ β where
   toFun := elim_empty
   invFun := elim_empty
