@@ -224,3 +224,8 @@ public theorem dvd_mul_gcd_iff_dvd_mul {k n m : Nat} : k ∣ n * gcd k m ↔ k �
 
 public theorem dvd_gcd_mul_gcd_iff_dvd_mul {k n m : Nat} : k ∣ gcd k n * gcd k m ↔ k ∣ n * m := by
   rw [dvd_gcd_mul_iff_dvd_mul, dvd_mul_gcd_iff_dvd_mul]
+
+public theorem gcd_one (a: Nat) : gcd a 1 = 1 := by
+  apply Nat.dvd_antisymm
+  apply gcd_dvd_right
+  apply Nat.one_dvd

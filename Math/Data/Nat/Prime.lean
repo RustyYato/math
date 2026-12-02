@@ -1,6 +1,7 @@
 module
 
 public import Math.Algebra.Semiring.Prime.Defs
+public import Math.Data.Nat.Gcd
 import Math.Data.Nat.Find
 
 open Math
@@ -54,15 +55,72 @@ public theorem minFactor_min (n: ℕ) : ∀i, i ∣ n -> 1 < i -> n.minFactor �
     apply And.intro hi
     assumption
 
--- public theorem minFactor_prime (n: ℕ) (hn: n ≠ 1) : IsPrime n.minFactor where
---   not_unit := by
---     rw [unit_iff_eq_one]
---     match n with
---     | 0 => nofun
---     | n + 2 =>
---       intro h
---       have := (Nat.findP_spec (Nat.minFactor_exists n)).left
---       rw (occs := [1]) [←h] at this
---       nomatch Nat.lt_irrefl _ this
---   dvd_of_dvd_mul a b h := by
---     sorry
+theorem Int.natCast_dvd_natCast {m n : ℕ} : (m: ℤ) ∣ ↑n ↔ m ∣ n := by
+  rw (occs := [2]) [←Int.natAbs_natCast m, ←Int.natAbs_natCast n]
+  rw [Int.natAbs_dvd_natAbs]
+
+theorem semiprime_iff {n: ℕ} : (∀⦃x y: ℕ⦄, n ∣ x * y -> n ∣ x ∨ n ∣ y) ∧ n ≠ 0 ↔ ∀x, x ∣ n -> x = n ∨ x = 1 := by
+  apply Iff.intro
+  · intro ⟨irred, nz⟩ x hx
+    obtain ⟨k, rfl⟩ := hx
+    rcases irred (Nat.dvd_refl _) with h | h
+    · left; apply Nat.dvd_antisymm
+      apply Nat.dvd_mul_right
+      assumption
+    · right
+      have := Nat.dvd_antisymm h (Nat.dvd_mul_left _ _)
+      rw (occs := [2]) [←one_mul k] at this
+      exact of_mul_right₀ (by
+        intro rfl
+        contradiction) this
+  · intro h
+    apply flip And.intro
+    intro rfl
+    have := h 2
+    contradiction
+    intro a b g
+    rcases h (Math.Nat.gcd n a) (Math.Nat.gcd_dvd_left _ _) with h | h
+    rw [←h]
+    left; apply Math.Nat.gcd_dvd_right
+    right
+    have := Nat.bezout n a
+    rw [h, Int.natCast_one] at this
+    apply Int.natCast_dvd_natCast.mp
+    rw [←Int.mul_one b]
+    rw [this, Int.mul_add, Int.mul_left_comm, ←Int.mul_assoc b,
+      Int.mul_comm b a]
+    apply Int.dvd_add
+    apply Int.dvd_mul_right
+    apply flip Int.dvd_trans
+    apply Int.dvd_mul_right
+    rw [←Int.natCast_mul]
+    apply Int.natCast_dvd_natCast.mpr
+    assumption
+
+public theorem minFactor_pos (n: ℕ) : 0 < n.minFactor := by
+  match n with
+  | 0 | 1 => decide
+  | n + 2 => exact Nat.lt_trans Nat.zero_lt_one (Nat.findP_spec (minFactor_exists n)).left
+
+public theorem minFactor_prime (n: ℕ) (hn: n ≠ 1) : IsPrime n.minFactor where
+  not_unit := by
+    rw [unit_iff_eq_one]
+    match n with
+    | 0 => nofun
+    | n + 2 =>
+      intro h
+      have := (Nat.findP_spec (Nat.minFactor_exists n)).left
+      rw (occs := [1]) [←h] at this
+      nomatch Nat.lt_irrefl _ this
+  dvd_of_dvd_mul a b h := by
+    apply (semiprime_iff.mpr _).left h
+    intro x hx
+    apply Decidable.or_iff_not_imp_right.mpr
+    intro x_ne_one
+    apply Nat.le_antisymm (Nat.le_of_dvd (minFactor_pos _) hx)
+    apply Nat.minFactor_min
+    apply Nat.dvd_trans hx
+    apply minFactor_dvd
+    match x with
+    | 0 => nomatch (Nat.zero_dvd.mp hx ▸ minFactor_pos n)
+    | x + 2 => apply Nat.succ_lt_succ; apply Nat.zero_lt_succ
