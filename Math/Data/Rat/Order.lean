@@ -66,6 +66,32 @@ public instance : IsLinearOrder ℚ where
       assumption
     · right; right; assumption
 
+public instance : Max ℚ := maxOfLe
+public instance : Min ℚ := minOfLe
+
+protected theorem min_eq (a b: ℚ) : a ⊓ b = if a ≤ b then a else b := rfl
+protected theorem max_eq (a b: ℚ) : a ⊔ b = if a ≤ b then b else a := rfl
+
+public instance : IsLattice ℚ where
+  left_le_max {_ _} := by
+    rw [Rational.max_eq]; split; assumption
+    rfl
+  right_le_max {_ _} := by
+    rw [Rational.max_eq]; split; rfl
+    apply le_of_lt; apply not_le.mp
+    assumption
+  max_le _ _ := by
+    rw [Rational.max_eq]; split <;> assumption
+  min_le_left {_ _} := by
+    rw [Rational.min_eq]; split; rfl
+    apply le_of_lt; apply not_le.mp
+    assumption
+  min_le_right {_ _} := by
+    rw [Rational.min_eq]; split; assumption
+    rfl
+  le_min _ _ := by
+    rw [Rational.min_eq]; split <;> assumption
+
 theorem congr_nonneg (a b: Fraction) (h: a ≈ b) : 0 ≤ a.num -> 0 ≤ b.num := by
   intro ha
   replace h : _ = _ := h
