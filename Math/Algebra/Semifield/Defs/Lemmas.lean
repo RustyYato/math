@@ -23,7 +23,5 @@ public theorem div?_add_div? (a b c d: α) [IsCommAt b d] (hb: b ≠ 0) (hd: d �
 public theorem half_add_half [NeZero ((2: ℕ): α)] (a: α) : a /? (2: ℕ) + a /? (2: ℕ) = a := by
   rw [←add_div?, ←two_mul, mul_comm _ a, mul_div?_assoc, div?_self, mul_one]
 
-@[expose] public def midpoint [NeZero ((2: ℕ): α)] (a b: α) := (a + b) /? (2: ℕ)
-
 public theorem midpoint_comm [NeZero ((2: ℕ): α)] (a b: α) : midpoint a b = midpoint b a := by
   unfold midpoint; rw [add_comm]

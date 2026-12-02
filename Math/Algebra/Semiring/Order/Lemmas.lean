@@ -2,6 +2,9 @@ module
 
 public import Math.Algebra.Semiring.Order.Defs
 public import Math.Algebra.Monoid.Order.Lemmas
+public import Math.Algebra.Monoid.Char
+
+import Math.Algebra.Semiring.Char
 
 namespace Math
 
@@ -61,3 +64,25 @@ public instance (n: ℕ) : NeZero ((n + 1: ℕ): α) where
   out := natCast_succ_ne_zero n
 
 end IsStrictOrderedSemiring
+
+section
+
+variable [LE α] [LT α] [Zero α] [Mul α] [IsOrderedZeroMul α] [IsPreorder α]
+
+public theorem mul_le_mul₀ {a b c d: α} : 0 ≤ a -> 0 ≤ d -> a ≤ c -> b ≤ d -> a * b ≤ c * d := by
+  intro apos dpos ac bd; apply le_trans
+  apply mul_le_mul_of_nonneg_left
+  assumption; assumption
+  apply mul_le_mul_of_nonneg_right
+  assumption; assumption
+
+end
+
+public theorem zero_lt_two
+  [LE α] [LT α] [SemiringOps α] [IsSemiring α]
+  [NontrivialChar α n] [IsZeroNeOne α] [IsZeroLEOne α]
+  [IsOrderedAddCommMonoid α]
+  : 0 < ((2: ℕ): α) := by
+  apply lt_of_le_of_ne
+  · apply nonneg_natCast
+  · symm; apply two_ne_zero

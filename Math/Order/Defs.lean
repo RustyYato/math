@@ -126,6 +126,12 @@ public instance [IsLinearOrder α] (a b: α) : ExcludedMiddle (a < b) where
     · left; apply lt_iff_le_and_not_ge.mpr; assumption
     · right; intro g; apply h; apply lt_iff_le_and_not_ge.mp; assumption
 
+public theorem lt_of_le_of_ne [IsPartialOrder α] {a b: α} : a ≤ b -> a ≠ b -> a < b := by
+  intro h g
+  apply lt_iff_le_and_not_ge.mpr ⟨h, ?_⟩
+  intro h'; apply g
+  apply le_antisymm <;> assumption
+
 public theorem lt_of_le_of_lt [IsPreorder α] {a b c: α} (h: a ≤ b) (g: b < c) : a < c := by
   apply lt_iff_le_and_not_ge.mpr
   apply And.intro

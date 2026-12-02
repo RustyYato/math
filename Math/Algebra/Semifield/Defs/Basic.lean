@@ -17,3 +17,7 @@ public class IsDivisionSemiring (α: Type*) [SemifieldOps α] extends
   IsSemiring α, IsGroupWithZero α, NoZeroDivisors α where
 public class IsSemifield (α: Type*) [SemifieldOps α] extends
   IsDivisionSemiring α, IsComm α where
+
+variable [SemifieldOps α] [IsDivisionSemiring α]
+
+@[expose] public def midpoint [NeZero ((2: ℕ): α)] (a b: α) := (a + b) /? (2: ℕ)

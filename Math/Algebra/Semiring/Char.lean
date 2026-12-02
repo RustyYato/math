@@ -76,7 +76,7 @@ public theorem two_ne_zero [nc: NontrivialChar α n] : ((2: ℕ): α) ≠ 0 := b
   intro h
   exact nc.n_not_dvd_two (HasChar.dvd_of_natCast_eq_zero _ h)
 
-instance [nc: NontrivialChar α n] : NeZero ((2: ℕ): α) where
+public instance [nc: NontrivialChar α n] : NeZero ((2: ℕ): α) where
   out := two_ne_zero
 
 macro_rules
