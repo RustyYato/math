@@ -129,6 +129,67 @@ public theorem is_reduced_spec (a b: Fraction) (ha: a.is_reduced) (hb: b.is_redu
     assumption
   · assumption
 
+public instance : IntCast Fraction where
+  intCast n := {
+    num := n
+    den := 1
+    den_pos := Nat.zero_lt_one
+  }
+
+public instance : NatCast Fraction where
+  natCast n := (n: ℤ)
+
+public instance : Zero Fraction where
+  zero := (0: ℤ)
+
+public instance : One Fraction where
+  one := (1: ℤ)
+
+public instance : Add Fraction where
+  add a b := {
+    num := a.num * b.den + b.num * a.den
+    den := a.den * b.den
+    den_pos := Nat.mul_pos a.den_pos b.den_pos
+  }
+
+public instance : Sub Fraction where
+  sub a b := {
+    num := a.num * b.den - b.num * a.den
+    den := a.den * b.den
+    den_pos := Nat.mul_pos a.den_pos b.den_pos
+  }
+
+public instance : Mul Fraction where
+  mul a b := {
+    num := a.num * b.num
+    den := a.den * b.den
+    den_pos := Nat.mul_pos a.den_pos b.den_pos
+  }
+
+public instance : CheckedInv Fraction fun p => p.num ≠ 0 where
+  checked_inv a ha := {
+    num := a.den * a.num.sign
+    den := a.num.natAbs
+    den_pos := Int.natAbs_pos.mpr ha
+  }
+
+@[simp] public theorem intCast_num (n: ℤ) : (n: Fraction).num = n := rfl
+@[simp] public theorem intCast_den (n: ℤ) : (n: Fraction).den = 1 := rfl
+@[simp] public theorem natCast_num (n: ℕ) : (n: Fraction).num = n := rfl
+@[simp] public theorem natCast_den (n: ℕ) : (n: Fraction).den = 1 := rfl
+@[simp] public theorem zero_num : (0: Fraction).num = 0 := rfl
+@[simp] public theorem zero_den : (0: Fraction).den = 1 := rfl
+@[simp] public theorem one_num : (1: Fraction).num = 1 := rfl
+@[simp] public theorem one_den : (1: Fraction).den = 1 := rfl
+@[simp] public theorem add_num (a b: Fraction) : (a + b).num = a.num * b.den + b.num * a.den := rfl
+@[simp] public theorem add_den (a b: Fraction) : (a + b).den = a.den * b.den := rfl
+@[simp] public theorem sub_num (a b: Fraction) : (a - b).num = a.num * b.den - b.num * a.den := rfl
+@[simp] public theorem sub_den (a b: Fraction) : (a - b).den = a.den * b.den := rfl
+@[simp] public theorem mul_num (a b: Fraction) : (a * b).num = a.num * b.num := rfl
+@[simp] public theorem mul_den (a b: Fraction) : (a * b).den = a.den * b.den := rfl
+@[simp] public theorem inv_num (a: Fraction) (ha: a.num ≠ 0) : (a⁻¹?).num = a.den * a.num.sign := rfl
+@[simp] public theorem inv_den (a: Fraction) (ha: a.num ≠ 0) : (a⁻¹?).den = a.num.natAbs := rfl
+
 end Fraction
 
 namespace Rational
