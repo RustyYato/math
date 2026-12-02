@@ -28,9 +28,11 @@ theorem Int.gcd_comm (a b: ℤ) : Int.gcd a b = Int.gcd b a :=
   num: ℤ
   den: ℕ
   den_pos: 0 < den
+deriving DecidableEq
 
 public structure Rational extends rep: Fraction where
   ofFract :: reduced: Math.Nat.gcd num.natAbs den = 1
+deriving DecidableEq
 
 notation "ℚ" => Rational
 
@@ -183,11 +185,14 @@ public instance : Pow Fraction ℕ where
     den_pos := Nat.pow_pos a.den_pos
   }
 
-public instance : CheckedInv Fraction fun p => p.num ≠ 0 where
+public instance : CheckedInv Fraction fun p => ¬p ≈ 0 where
   checked_inv a ha := {
     num := a.den * a.num.sign
     den := a.num.natAbs
-    den_pos := Int.natAbs_pos.mpr ha
+    den_pos := Int.natAbs_pos.mpr <| by
+      intro h; apply ha
+      show _ = 0 * _
+      simp [h]
   }
 
 @[simp] public theorem intCast_num (n: ℤ) : (n: Fraction).num = n := rfl
@@ -204,8 +209,8 @@ public instance : CheckedInv Fraction fun p => p.num ≠ 0 where
 @[simp] public theorem sub_den (a b: Fraction) : (a - b).den = a.den * b.den := rfl
 @[simp] public theorem mul_num (a b: Fraction) : (a * b).num = a.num * b.num := rfl
 @[simp] public theorem mul_den (a b: Fraction) : (a * b).den = a.den * b.den := rfl
-@[simp] public theorem inv_num (a: Fraction) (ha: a.num ≠ 0) : (a⁻¹?).num = a.den * a.num.sign := rfl
-@[simp] public theorem inv_den (a: Fraction) (ha: a.num ≠ 0) : (a⁻¹?).den = a.num.natAbs := rfl
+@[simp] public theorem inv_num (a: Fraction) (ha: ¬a ≈ 0) : (a⁻¹?).num = a.den * a.num.sign := rfl
+@[simp] public theorem inv_den (a: Fraction) (ha: ¬a ≈ 0) : (a⁻¹?).den = a.num.natAbs := rfl
 @[simp] public theorem pown_num (a: Fraction) (n: ℕ) : (a ^ n).num = a.num ^ n := rfl
 @[simp] public theorem pown_den (a: Fraction) (n: ℕ) : (a ^ n).den = a.den ^ n := rfl
 @[simp] public theorem neg_num (a: Fraction) : (-a).num = -a.num := rfl
@@ -306,6 +311,12 @@ public def lift₂ (f: Fraction -> Fraction -> α) (_hf: ∀a b c d, a ≈ c -> 
 
 public theorem rep_inj : Function.Injective Rational.rep := by
   intro a b _; cases a; cases b; congr
+
+@[simp] public theorem mk_rep (q: ℚ) : mk q.rep = q := by
+  apply rep_inj; apply Fraction.is_reduced_spec
+  apply Fraction.reduce_is_reduced
+  apply Rational.reduced
+  apply Fraction.reduce_spec
 
 public instance : IntCast ℚ where
   intCast n := {
@@ -526,5 +537,73 @@ public instance : IsRing ℚ where
   pown_succ a n := by
     induction a with | mk a =>
     simp [pown_succ]
+
+public instance : CheckedInv? ℚ where
+  checked_inv a ha := {
+    rep := a.rep⁻¹?~(by
+      intro h; apply ha
+      rw [←mk_rep a, mk_zero]
+      apply sound
+      assumption)
+    reduced := by
+      simp
+      rw [Int.natAbs_mul, Int.natAbs_sign, Int.natAbs_natCast,
+        Nat.gcd_comm, ite_eq_right, mul_one, a.reduced]
+      intro h; apply ha
+      rw [mk_zero, ←mk_rep a]
+      apply sound
+      show _ = _
+      simp [h]
+  }
+
+theorem congr_inv? (a b: Fraction) (ha: ¬a ≈ 0) (hb: ¬b ≈ 0) (h: a ≈ b) : a⁻¹? ≈ b⁻¹? := by
+  show _ = _; simp
+  rw [mul_right_comm,
+    ←Int.natAbs_natCast a.den,
+    ←Int.natCast_mul, ←Int.natAbs_mul,
+    mul_comm (a.den: ℤ), ←h,
+    Int.natAbs_mul, Int.natCast_mul,
+    mul_comm, ←mul_assoc, Int.sign_mul_natAbs,
+    Int.natAbs_natCast]
+  rw [mul_right_comm (b.den: ℤ),
+    ←Int.natAbs_natCast b.den,
+    ←Int.natCast_mul, ←Int.natAbs_mul,
+    mul_comm (b.den: ℤ), h,
+    Int.natAbs_mul, Int.natCast_mul,
+    mul_comm (_ * _), ←mul_assoc, Int.sign_mul_natAbs,
+    Int.natAbs_natCast, Int.natAbs_natCast, h]
+
+@[simp] public theorem mk_inv? (a: Fraction) (ha: mk a ≠ 0) : (mk a)⁻¹? = mk (a⁻¹?~(by
+  intro h; apply ha
+  rw [mk_zero]; apply sound
+  assumption)) := by
+  apply rep_inj
+  apply Fraction.is_reduced_spec
+  apply Rational.reduced
+  apply Fraction.reduce_is_reduced
+  apply Fraction.trans _ (Fraction.symm (Fraction.reduce_spec _))
+  apply congr_inv?
+  apply Fraction.reduce_spec
+
+public instance : FieldOps ℚ where
+  checked_div a b h := a * b⁻¹?
+  checked_pow a n h :=
+    match n with
+    | (n: ℕ) => a ^ n
+    | Int.negSucc n => a⁻¹? ^ (n + 1)
+
+public instance : IsZeroNeOne ℚ where
+  zero_ne_one := by decide
+public instance : IsGroupWithZero ℚ where
+  div?_eq_mul_inv? _ _ _ := rfl
+  powz?_ofNat _ _ := rfl
+  powz?_negSucc _ _ _ := rfl
+  inv?_mul_cancel a h := by
+    induction a with | _ a =>
+    simp [mk_one]; apply sound
+    show _ = _; simp
+    rw [mul_assoc, Int.sign_mul_self, mul_comm]
+
+public instance : IsField ℚ where
 
 end Rational
