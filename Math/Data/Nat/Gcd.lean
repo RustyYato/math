@@ -213,3 +213,14 @@ public theorem gcd_pos_of_left (a b: ℕ) : 0 < a -> 0 < gcd a b := by
 public theorem gcd_pos_of_right (a b: ℕ) : 0 < b -> 0 < gcd a b := by
   intro hb; rw [gcd_comm]
   apply gcd_pos_of_left; assumption
+
+public theorem dvd_gcd_mul_iff_dvd_mul {k n m : Nat} : k ∣ gcd k n * m ↔ k ∣ n * m := by
+  refine ⟨(Nat.dvd_trans · <| Nat.mul_dvd_mul_right (gcd_dvd_right _ _) m), fun ⟨y, hy⟩ ↦ ?_⟩
+  rw [← gcd_mul, hy, mul_gcd]
+  exact Nat.dvd_mul_right k (gcd m y)
+
+public theorem dvd_mul_gcd_iff_dvd_mul {k n m : Nat} : k ∣ n * gcd k m ↔ k ∣ n * m := by
+  rw [Nat.mul_comm, dvd_gcd_mul_iff_dvd_mul, Nat.mul_comm]
+
+public theorem dvd_gcd_mul_gcd_iff_dvd_mul {k n m : Nat} : k ∣ gcd k n * gcd k m ↔ k ∣ n * m := by
+  rw [dvd_gcd_mul_iff_dvd_mul, dvd_mul_gcd_iff_dvd_mul]
