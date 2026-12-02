@@ -117,6 +117,11 @@ public theorem add_sub_assoc [AddGroupOps α] [IsAddGroup α] (a b c: α) : a + 
 public theorem mul_div_assoc [GroupOps α] [IsGroup α] (a b c: α) : a * b / c = a * (b / c) :=
   add_sub_assoc (α := AddOfMul α) _ _ _
 
+public theorem add_sub_cancel [AddGroupOps α] [IsAddGroup α] (a b: α) [IsAddCommAt a b] : a + b - a = b := by
+  rw [sub_eq_add_neg, add_assoc, add_comm b, ←add_assoc, add_neg_cancel, zero_add]
+public theorem mul_div_cancel [GroupOps α] [IsGroup α] (a b: α) [IsCommAt a b] : a * b / a = b :=
+  add_sub_cancel (α := AddOfMul α) (AddOfMul.mk _) (AddOfMul.mk _)
+
 public theorem sub_add_cancel [AddGroupOps α] [IsAddGroup α] (a b: α) : a - b + b = a := by
   rw [sub_eq_add_neg, add_assoc, neg_add_cancel, add_zero]
 public theorem div_mul_cancel [GroupOps α] [IsGroup α] (a b: α) : a / b * b = a :=

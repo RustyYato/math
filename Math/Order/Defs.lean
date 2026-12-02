@@ -176,6 +176,27 @@ public theorem le_or_gt [IsLinearOrder α] (a b: α) : a ≤ b ∨ b < a := by
   left; exact le_of_lt h; left; rfl
   right; assumption
 
+public theorem not_lt_of_le [IsLawfulLT α] {a b: α} : b ≤ a -> ¬a < b := by
+  intro h g
+  exact (lt_iff_le_and_not_ge.mp g).right h
+
+public theorem not_le_of_lt [IsLawfulLT α] {a b: α} : a < b -> ¬b ≤ a :=
+  flip not_lt_of_le
+
+public theorem not_lt [IsLinearOrder α] {a b: α} : ¬a < b ↔ b ≤ a := by
+  apply Iff.intro _ not_lt_of_le
+  intro h; rcases lt_connected a b with h | h | h
+  contradiction
+  rw [h]
+  apply le_of_lt; assumption
+
+public theorem not_le [IsLinearOrder α] {a b: α} : ¬a ≤ b ↔ b < a := by
+  apply Iff.intro _ not_le_of_lt
+  intro g; rcases lt_connected b a with h | h | h
+  assumption
+  exfalso; apply g; rw [h]
+  exfalso; apply g; exact le_of_lt h
+
 public theorem of_le_bot [IsPartialOrder α] [Bot α] [IsLawfulBot α] {a: α} (h: a ≤ ⊥) : a = ⊥ :=
   le_antisymm h (bot_le _)
 public theorem of_top_le [IsPartialOrder α] [Top α] [IsLawfulTop α] {a: α} (h: ⊤ ≤ a) : a = ⊤ :=

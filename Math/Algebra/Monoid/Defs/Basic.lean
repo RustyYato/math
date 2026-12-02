@@ -244,4 +244,7 @@ public instance [AddMonoidOps α] [IsAddMonoid α] : IsLawfulNSMul αᵃᵒᵖ w
 public instance [MonoidOps α] [IsMonoid α] : IsMonoid αᵐᵒᵖ where
 public instance [AddMonoidOps α] [IsAddMonoid α] : IsAddMonoid αᵃᵒᵖ where
 
+public instance : IsZeroNeOne ℕ := ⟨nofun⟩
+public instance : IsZeroNeOne ℤ := ⟨nofun⟩
+
 end Basic

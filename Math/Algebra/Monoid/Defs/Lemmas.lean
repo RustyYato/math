@@ -79,9 +79,6 @@ public theorem two_nsmul [AddMonoidOps α] [IsAddMonoid α] (a: α) : 2 • a = 
 public theorem pown_two [MonoidOps α] [IsMonoid α] (a: α) : a ^ 2 = a * a :=
   two_nsmul (α := AddOfMul α) _
 
-public instance : IsZeroNeOne ℕ := inferInstance
-public instance : IsZeroNeOne ℤ := inferInstance
-
 public theorem sub_nsmul_add [AddMonoidOps α] [IsAddMonoid α] (a: α) (n m: ℕ) (h: m ≤ n) : (n - m) • a + m • a = n • a := by
   induction m generalizing n with
   | zero => rw [Nat.sub_zero, zero_nsmul, add_zero]
