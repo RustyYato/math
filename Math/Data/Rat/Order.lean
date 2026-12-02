@@ -3,6 +3,11 @@ module
 public import Math.Data.Rat.Defs
 public import Math.Order.Defs
 public import Math.Algebra.Semiring.Order.Defs
+public import Math.Algebra.Monoid.Char
+
+import Math.Algebra.Semiring.Order.Lemmas
+import Math.Algebra.Semiring.Hom
+import Math.Algebra.Semiring.Char
 
 namespace Math
 
@@ -125,6 +130,8 @@ theorem mul_le_mul_of_nonneg_left {a b : ℚ} (h: a ≤ b) (c : ℚ) (hc: 0 ≤ 
   apply mul_nonneg; assumption
   rwa [←le_iff_nonneg_sub]
 
+public instance : IsZeroLEOne ℚ where
+  zero_le_one := by decide
 public instance : IsStrictOrderedSemiring ℚ where
   mul_pos {a b} ha hb := by
     apply lt_of_le_of_ne
@@ -139,5 +146,26 @@ public instance : IsStrictOrderedSemiring ℚ where
   mul_le_mul_of_nonneg_right {a b} h {c} hc := by
     iterate 2 rw [mul_comm _ c]
     exact mul_le_mul_of_nonneg_left h _ hc
+public instance : IsOrderedCancelAddCommMonoid ℚ where
+  le_of_add_le_add_left {k a b} h := by
+    rwa [le_iff_nonneg_sub, sub_eq_add_neg, ←neg_add_neg,
+      add_comm_add, add_neg_cancel, zero_add,
+      ←sub_eq_add_neg, ←le_iff_nonneg_sub] at h
+
+public instance : HasChar ℚ 0 :=
+  HasChar.of_ring_emb (α := ℕ) {
+      toRingHom := RingHom.natCast
+      injective := by
+        intro a b g
+        replace g : (a: ℚ) = b := g
+        rcases lt_connected a b with h | h | h
+        · have := (natCast_lt_natCast (α := ℚ) _ _).mpr h
+          rw [g] at this
+          nomatch lt_irrefl this
+        · assumption
+        · have := (natCast_lt_natCast (α := ℚ) _ _).mpr h
+          rw [g] at this
+          nomatch lt_irrefl this
+  }
 
 end Rational
