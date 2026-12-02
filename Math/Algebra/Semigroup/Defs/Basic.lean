@@ -177,4 +177,35 @@ public instance [Mul α] (a b: α) [IsCommAt a b] : IsAddCommAt (AddOfMul.mk a) 
 public instance [Add α] (a b: α) [IsAddCommAt a b] : IsCommAt (MulOfAdd.mk a) (MulOfAdd.mk b) where
   mul_comm := add_comm a b
 
+#print Nat.add_left_comm
+#print Nat.add_right_comm
+
+section Mul
+
+variable [Mul α] [IsComm α] [IsSemigroup α]
+
+public theorem mul_left_comm (n m k : α) : n * (m * k) = m * (n * k) := by
+  rw [←mul_assoc, mul_comm n, mul_assoc]
+public theorem mul_right_comm (n m k : α) : n * m * k = n * k * m := by
+  rw [mul_assoc, mul_comm m, ←mul_assoc]
+
+public theorem mul_comm_mul (a b c d: α) : (a * b) * (c * d) = (a * c) * (b * d) := by
+  rw [mul_assoc, mul_left_comm b, ←mul_assoc]
+
+end Mul
+
+section Add
+
+variable [Add α] [IsAddComm α] [IsAddSemigroup α]
+
+public theorem add_left_comm (n m k : α) : n + (m + k) = m + (n + k) :=
+  mul_left_comm (α := MulOfAdd α) _ _ _
+public theorem add_right_comm (n m k : α) : n + m + k = n + k + m :=
+  mul_right_comm (α := MulOfAdd α) _ _ _
+
+public theorem add_comm_add (a b c d: α) : (a + b) + (c + d) = (a + c) + (b + d) :=
+  mul_comm_mul (α := MulOfAdd α) _ _ _ _
+
+end Add
+
 end Theorems
