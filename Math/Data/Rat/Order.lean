@@ -2,6 +2,7 @@ module
 
 public import Math.Data.Rat.Defs
 public import Math.Order.Defs
+public import Math.Algebra.Semiring.Order.Defs
 
 namespace Math
 
@@ -70,6 +71,18 @@ theorem congr_nonneg (a b: Fraction) (h: a ≈ b) : 0 ≤ a.num -> 0 ≤ b.num :
   | .ofNat _, da + 1, db + 1, .ofNat _ =>
   apply Int.natCast_nonneg
 
+theorem le_iff_nonneg_sub (a b: ℚ) : a ≤ b ↔ 0 ≤ b - a := by
+  show (_ * _: ℤ) ≤ _ ↔ (_ * _: ℤ) ≤ _
+  rw [←Int.sub_nonneg, ←Int.sub_nonneg (a := _ * _)]
+  rw [←Fraction.sub_num, ←Fraction.sub_num]; symm
+  apply Iff.intro
+  apply congr_nonneg
+  apply exact; rw [←mk_sub b.rep, mk_rep, mk_rep,
+    ←mk_sub, mk_rep, mk_rep, sub_zero]
+  apply congr_nonneg
+  apply exact; rw [←mk_sub, ←mk_sub, mk_rep, mk_rep,
+    mk_rep, mk_rep, sub_zero]
+
 public theorem mk_le (a b: Fraction) : (mk a ≤ mk b) = (a ≤ b) := by
   simp; show (_ * _: ℤ) ≤ _ ↔ (_ * _: ℤ) ≤ _
   rw [←Int.sub_nonneg, ←Int.sub_nonneg (a := _ * _)]
@@ -95,5 +108,36 @@ public theorem exists_nat_ge (q: ℚ) : ∃n: ℕ, q ≤ n := by
   | _ + 1, _ =>
   apply Nat.le_mul_of_pos_right
   apply Nat.zero_lt_succ
+
+theorem mul_nonneg (a b: ℚ) : 0 ≤ a -> 0 ≤ b -> 0 ≤ a * b := by
+  intro ha hb
+  induction a with | mk a =>
+  induction b with | mk b =>
+  simp [mk_le, mk_zero] at *
+  show (_: ℤ) ≤ _; simp
+  replace ha : (_: ℤ) ≤ _ := ha
+  replace hb : (_: ℤ) ≤ _ := hb
+  simp at ha hb
+  apply Math.mul_nonneg <;> assumption
+
+theorem mul_le_mul_of_nonneg_left {a b : ℚ} (h: a ≤ b) (c : ℚ) (hc: 0 ≤ c): c * a ≤ c * b := by
+  rw [le_iff_nonneg_sub, ←mul_sub]
+  apply mul_nonneg; assumption
+  rwa [←le_iff_nonneg_sub]
+
+public instance : IsStrictOrderedSemiring ℚ where
+  mul_pos {a b} ha hb := by
+    apply lt_of_le_of_ne
+    apply mul_nonneg <;> (exact le_of_lt (by assumption))
+    intro h; rcases of_mul_eq_zero h.symm with h | h
+    rw [h] at ha; contradiction
+    rw [h] at hb; contradiction
+  add_le_add_left {a b} ha k := by
+    rwa [le_iff_nonneg_sub, sub_eq_add_neg, ←neg_add_neg, add_comm_add,
+      add_neg_cancel, zero_add, ←sub_eq_add_neg, ←le_iff_nonneg_sub]
+  mul_le_mul_of_nonneg_left := mul_le_mul_of_nonneg_left
+  mul_le_mul_of_nonneg_right {a b} h {c} hc := by
+    iterate 2 rw [mul_comm _ c]
+    exact mul_le_mul_of_nonneg_left h _ hc
 
 end Rational
