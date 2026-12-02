@@ -124,3 +124,38 @@ public theorem minFactor_prime (n: ℕ) (hn: n ≠ 1) : IsPrime n.minFactor wher
     match x with
     | 0 => nomatch (Nat.zero_dvd.mp hx ▸ minFactor_pos n)
     | x + 2 => apply Nat.succ_lt_succ; apply Nat.zero_lt_succ
+
+public theorem gcd_eq_one_if_no_common_prime_factor (a b: ℕ) :
+  (∀p, IsPrime p -> p ∣ a -> p ∣ b -> False) ↔ Math.Nat.gcd a b = 1 := by
+  symm; apply Iff.intro
+  · intro h p hp ha hb
+    have := Math.Nat.dvd_gcd ha hb
+    rw [h] at this
+    have := Nat.dvd_one.mp this
+    subst p
+    exact one_not_prime hp
+  · intro h
+    induction a, b using Nat.gcd.induction with
+    | H0 n =>
+      rw [Math.Nat.gcd_zero_left]
+      apply LEM.byContradiction
+      intro hn
+      exact h n.minFactor (minFactor_prime n hn)
+        (Nat.dvd_zero _) (minFactor_dvd _)
+    | H1 a b ha ih =>
+      rw [Math.Nat.gcd_pos_left ha]
+      apply ih; clear ih
+      intro p hp h₀ h₁
+      apply h p hp h₁
+      exact (dvd_mod_iff h₁).mp h₀
+
+public theorem prime_of_dvd_pow {p b n: ℕ} (hp: IsPrime p) : p ∣ b ^ n -> p ∣ b := by
+  intro h
+  induction n with
+  | zero =>
+    rw [pown_zero] at h
+    apply Nat.dvd_trans h; apply Nat.one_dvd
+  | succ n ih =>
+    rw [pown_succ] at h
+    rcases hp.dvd_of_dvd_mul _ _ h with h | h
+    apply ih h; exact h

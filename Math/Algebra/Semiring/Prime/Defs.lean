@@ -57,6 +57,9 @@ public instance (n: ℕ) : IsNotUnit (Int.negSucc (n + 1)) where
     nomatch Int.eq_one_of_mul_eq_one_left (Int.natCast_nonneg _) this
 public instance (n: ℕ) : IsNotUnit ((n + 2: ℕ): ℤ) := inferInstanceAs (IsNotUnit (Int.ofNat (n + 2)))
 
+public theorem one_not_prime [One α] [Mul α] [IsLawfulOne α] [Dvd α] : ¬IsPrime (α := α) 1 :=
+  fun h => h.not_unit ⟨1, rfl⟩
+
 variable [Dvd α] [Mul α] [IsLawfulDvd α]
 
 public theorem unit_dvd [One α] [IsSemigroup α] [IsLawfulOne α] (a b: α) [h: IsUnit a] : a ∣ b := by

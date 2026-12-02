@@ -3,6 +3,9 @@ module
 public import Math.Algebra.Field.Defs.Basic
 public import Math.Data.Nat.Gcd
 
+import Math.Data.Nat.Prime
+public import Math.Algebra.Ring.Defs.Lemmas
+
 namespace Math
 
 theorem Int.natCast_dvd_natCast {m n : ℕ} : (m: ℤ) ∣ ↑n ↔ m ∣ n := by
@@ -159,11 +162,25 @@ public instance : Sub Fraction where
     den_pos := Nat.mul_pos a.den_pos b.den_pos
   }
 
+public instance : Neg Fraction where
+  neg a := {
+    num := -a.num
+    den := a.den
+    den_pos := a.den_pos
+  }
+
 public instance : Mul Fraction where
   mul a b := {
     num := a.num * b.num
     den := a.den * b.den
     den_pos := Nat.mul_pos a.den_pos b.den_pos
+  }
+
+public instance : Pow Fraction ℕ where
+  pow a n := {
+    num := a.num ^ n
+    den := a.den ^ n
+    den_pos := Nat.pow_pos a.den_pos
   }
 
 public instance : CheckedInv Fraction fun p => p.num ≠ 0 where
@@ -189,6 +206,19 @@ public instance : CheckedInv Fraction fun p => p.num ≠ 0 where
 @[simp] public theorem mul_den (a b: Fraction) : (a * b).den = a.den * b.den := rfl
 @[simp] public theorem inv_num (a: Fraction) (ha: a.num ≠ 0) : (a⁻¹?).num = a.den * a.num.sign := rfl
 @[simp] public theorem inv_den (a: Fraction) (ha: a.num ≠ 0) : (a⁻¹?).den = a.num.natAbs := rfl
+@[simp] public theorem pown_num (a: Fraction) (n: ℕ) : (a ^ n).num = a.num ^ n := rfl
+@[simp] public theorem pown_den (a: Fraction) (n: ℕ) : (a ^ n).den = a.den ^ n := rfl
+@[simp] public theorem neg_num (a: Fraction) : (-a).num = -a.num := rfl
+@[simp] public theorem neg_den (a: Fraction) : (-a).den = a.den := rfl
+
+public instance : IsLawfulPowN Fraction where
+  pown_zero a := by ext <;> simp
+  pown_succ a n := by ext <;> simp [pown_succ]
+
+public instance : IsLawfulSub Fraction where
+  sub_eq_add_neg a b := by
+    ext <;> dsimp
+    rw [sub_eq_add_neg, neg_mul_left]
 
 end Fraction
 
@@ -230,6 +260,12 @@ public theorem sound {a b: Fraction} (h: a ≈ b) : mk a = mk b := by
   apply Fraction.trans h; symm
   apply Fraction.reduce_spec
 
+public theorem exact {a b: Fraction} (h: mk a = mk b) : a ≈ b := by
+  apply Fraction.trans (Fraction.symm a.reduce_spec)
+  apply Fraction.trans _ b.reduce_spec
+  show (mk a).rep ≈ (mk b).rep
+  rw [h]
+
 set_option linter.unusedVariables false in
 @[elab_as_elim] public def hrecOn
   {motive: ℚ -> Sort*}
@@ -267,5 +303,228 @@ public def lift₂ (f: Fraction -> Fraction -> α) (_hf: ∀a b c d, a ≈ c -> 
   unfold lift₂; apply hf
   apply Fraction.reduce_spec
   apply Fraction.reduce_spec
+
+public theorem rep_inj : Function.Injective Rational.rep := by
+  intro a b _; cases a; cases b; congr
+
+public instance : IntCast ℚ where
+  intCast n := {
+    rep := n
+    reduced := by dsimp; rw [Nat.gcd_one]
+  }
+
+public instance : NatCast ℚ where
+  natCast n := (n: ℤ)
+public instance : Zero ℚ where
+  zero := (0: ℤ)
+public instance : One ℚ where
+  one := (1: ℤ)
+
+public theorem mk_intCast (n: ℤ) : n = mk n := by
+  apply rep_inj
+  symm; apply Fraction.is_reduced_spec
+  apply Fraction.reduce_is_reduced
+  apply Rational.reduced
+  apply Fraction.reduce_spec
+
+public theorem mk_natCast (n: ℕ) : n = mk n := mk_intCast _
+public theorem mk_zero : 0 = mk 0 := mk_intCast _
+public theorem mk_one : 1 = mk 1 := mk_intCast _
+
+public instance : Add ℚ where
+  add := lift₂ (fun a b => mk (a + b)) <| by
+    intro a b c d ac bd; apply sound
+    show _ = _; dsimp
+    rw [add_mul, add_mul,
+    mul_comm_mul, ac,
+    mul_comm (c.den: ℤ) (d.den: ℤ), mul_comm_mul b.num, bd,
+    mul_comm_mul, mul_comm (a.den: ℤ), mul_comm_mul, mul_comm (b.den: ℤ)]
+    congr 1
+    rw [mul_comm (a.den: ℤ), mul_comm_mul, mul_comm (b.den: ℤ)]
+
+@[simp] public theorem mk_add (a b: Fraction) : mk a + mk b = mk (a + b) := lift₂_mk _ _ _ _
+
+public instance : Mul ℚ where
+  mul := lift₂ (fun a b => mk (a * b)) <| by
+    intro a b c d ac bd; apply sound
+    show _ = _; dsimp
+    rw [mul_comm_mul, mul_comm_mul c.num, ac, bd]
+
+@[simp] public theorem mk_mul (a b: Fraction) : mk a * mk b = mk (a * b) := lift₂_mk _ _ _ _
+
+public instance : SMul ℤ ℚ where
+  smul a b := a * b
+public instance : SMul ℕ ℚ where
+  smul a b := a * b
+
+@[local simp] public theorem zsmul_eq_intCast_mul (a: ℤ) (b: ℚ) : a • b = a * b := rfl
+@[local simp] public theorem nsmul_eq_natCast_mul (a: ℕ) (b: ℚ) : a • b = a * b := rfl
+
+public instance : Pow ℚ ℕ where
+  pow a n := {
+    rep := a.rep ^ n
+    reduced := by
+      apply (Nat.gcd_eq_one_if_no_common_prime_factor _ _).mp
+      intro p hp ha hb
+      dsimp at ha hb
+      rw [Int.natAbs_pow] at ha
+      replace ha := Nat.prime_of_dvd_pow hp ha
+      replace hb := Nat.prime_of_dvd_pow hp hb
+      have := Nat.dvd_gcd ha hb
+      rw [a.reduced] at this
+      cases Nat.dvd_one.mp this
+      exact one_not_prime hp
+  }
+
+theorem congr_pown (a b: Fraction) (h: a ≈ b) (n: ℕ): a ^ n ≈ b ^ n := by
+  induction n with
+  | zero => rw [pown_zero, pown_zero]
+  | succ n ih =>
+    rw [pown_succ, pown_succ]
+    apply exact; rw [←mk_mul, ←mk_mul, sound ih, sound h]
+
+@[simp] public theorem mk_pown (a: Fraction) (n: ℕ) : (mk a) ^ n = mk (a ^ n) := by
+  apply rep_inj
+  apply Fraction.is_reduced_spec
+  apply Rational.reduced
+  apply Fraction.reduce_is_reduced
+  apply Fraction.trans _ (Fraction.symm (Fraction.reduce_spec _))
+  apply congr_pown
+  apply Fraction.reduce_spec
+
+public instance : Neg ℚ where
+  neg a := {
+    num := -a.num
+    den := a.den
+    den_pos := a.den_pos
+    reduced := by rw [Int.natAbs_neg, a.reduced]
+  }
+
+theorem congr_neg (a b: Fraction) (h: a ≈ b): -a ≈ -b := by
+  show _ = _; dsimp
+  rw [←neg_mul_left, ←neg_mul_left, h]
+
+@[simp] public theorem mk_neg (a: Fraction) : -mk a = mk (-a) := by
+  apply rep_inj
+  apply Fraction.is_reduced_spec
+  apply Rational.reduced
+  apply Fraction.reduce_is_reduced
+  apply Fraction.trans _ (Fraction.symm (Fraction.reduce_spec _))
+  apply congr_neg
+  apply Fraction.reduce_spec
+
+public instance : Sub ℚ where
+  sub := lift₂ (fun a b => mk (a - b)) <| by
+    intro a b c d ac bd; apply sound
+    rw [sub_eq_add_neg, sub_eq_add_neg]
+    apply exact; rw [←mk_add, ←mk_add, ←mk_neg, ←mk_neg,
+      sound ac, sound bd]
+
+@[simp] public theorem mk_sub (a b: Fraction) : mk a - mk b = mk (a - b) := lift₂_mk _ _ _ _
+
+public instance : IsComm ℚ where
+  mul_comm a b := by
+    induction a with | _ a =>
+    induction b with | _ b =>
+    simp; apply sound
+    show _ = _; simp
+    ac_rfl
+public instance : IsLeftDistrib ℚ where
+  mul_add a b c := by
+    induction a with | _ a =>
+    induction b with | _ b =>
+    induction c with | _ c =>
+    simp; apply sound
+    show _ = _; simp [add_mul, mul_add]
+    ac_rfl
+public instance : IsRing ℚ where
+  add_assoc a b c := by
+    induction a with | _ a =>
+    induction b with | _ b =>
+    induction c with | _ c =>
+    simp; apply sound
+    show _ = _; simp [add_mul]
+    ac_rfl
+  add_zero a := by
+    induction a with | _ a =>
+    simp [mk_zero]; apply sound
+    show _ = _; simp
+  zero_add a := by
+    induction a with | _ a =>
+    simp [mk_zero]; apply sound
+    show _ = _; simp
+  mul_assoc a b c := by
+    induction a with | _ a =>
+    induction b with | _ b =>
+    induction c with | _ c =>
+    simp; apply sound
+    show _ = _; simp
+    ac_rfl
+  one_mul a := by
+    induction a with | _ a =>
+    simp [mk_one]; apply sound
+    show _ = _; simp
+  mul_one a := by
+    induction a with | _ a =>
+    simp [mk_one]; apply sound
+    show _ = _; simp
+  zero_mul a := by
+    induction a with | _ a =>
+    simp [mk_zero]; apply sound
+    show _ = _; simp
+  mul_zero a := by
+    induction a with | _ a =>
+    simp [mk_zero]; apply sound
+    show _ = _; simp
+  zero_nsmul a := by
+    induction a with | _ a =>
+    simp [mk_natCast, mk_zero]; apply sound
+    show _ = _; simp
+  succ_nsmul a n := by
+    induction a with | _ a =>
+    simp [mk_natCast]; apply sound
+    show _ = _; simp [add_mul]
+    ac_rfl
+  sub_eq_add_neg a b := by
+    induction a with | _ a =>
+    induction b with | _ b =>
+    simp [sub_eq_add_neg]
+  ofNat_zsmul a n := by
+    induction a with | _ a =>
+    simp [mk_intCast, mk_natCast]
+    apply sound; show _ = _; simp
+  negSucc_zsmul a n := by
+    induction a with | _ a =>
+    simp [mk_intCast, mk_natCast]
+    apply sound; show _ = _; simp [Int.negSucc_eq]
+    rw [←neg_mul_left]
+  intCast_ofNat n := by
+    simp [mk_natCast, mk_intCast]
+    apply sound; show _ = _; simp
+  intCast_negSucc n := by
+    simp [mk_natCast, mk_intCast]
+    apply sound; show _ = _; simp [Int.negSucc_eq]
+  neg_add_cancel a := by
+    induction a with | _ a =>
+    simp [mk_zero]; apply sound
+    show _ = _; simp
+    rw [←neg_mul_left, neg_add_cancel]
+  add_comm a b := by
+    induction a with | _ a =>
+    induction b with | _ b =>
+    simp; apply sound
+    show _ = _; simp
+    ac_rfl
+  natCast_zero := rfl
+  natCast_succ n := by
+    simp [mk_natCast, mk_one]
+    apply sound; show _ = _
+    simp
+  pown_zero a := by
+    induction a with | mk a =>
+    simp [pown_zero, mk_one]
+  pown_succ a n := by
+    induction a with | mk a =>
+    simp [pown_succ]
 
 end Rational
