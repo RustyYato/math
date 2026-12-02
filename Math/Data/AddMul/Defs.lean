@@ -34,6 +34,11 @@ public instance [Div α] : Sub (AddOfMul α) where
 public instance [Inv α] : Neg (AddOfMul α) where
   neg a := .mk (a.get⁻¹)
 
+public instance [LE α] : LE (AddOfMul α) where
+  le a b := a.get ≤ b.get
+public instance [LT α] : LT (AddOfMul α) where
+  lt a b := a.get < b.get
+
 end AddOfMul
 
 namespace MulOfAdd
@@ -59,6 +64,11 @@ public instance [Sub α] : Div (MulOfAdd α) where
   div a b := .mk (a.get - b.get)
 public instance [Neg α] : Inv (MulOfAdd α) where
   inv a := .mk (-a.get)
+
+public instance [LE α] : LE (MulOfAdd α) where
+  le a b := a.get ≤ b.get
+public instance [LT α] : LT (MulOfAdd α) where
+  lt a b := a.get < b.get
 
 end MulOfAdd
 

@@ -18,3 +18,24 @@ public theorem IsMonotone.dual [LE α] [LE β] (f: α -> β) : IsMonotone f -> I
   show f b.get ≤ f a.get
   apply m
   assumption
+
+public theorem IsStrictMonotone.IsMonotone
+  [LE α] [LE β] [LT α] [LT β] [IsPartialOrder α] [IsPreorder β]
+  [ExcludedMiddleLE α]
+  {f: α -> β} (mono: IsStrictMonotone f) : IsMonotone f := by
+  intro a b h
+  rcases lt_or_eq_of_le h with h | h
+  apply le_of_lt; apply mono; assumption
+  rw [h]
+
+public theorem IsStrictMonotone.le_iff_le
+  [LE α] [LE β] [LT α] [LT β] [IsLinearOrder α] [IsPreorder β]
+  {f: α -> β} (mono: IsStrictMonotone f) : ∀{a b}, f a ≤ f b ↔ a ≤ b := by
+  intro a b
+  apply Iff.intro
+  intro hx
+  rcases lt_connected a b with h | h | h
+  · apply le_of_lt; assumption
+  · rw [h]
+  · nomatch not_ge_of_lt (mono _ _ h) hx
+  apply mono.IsMonotone

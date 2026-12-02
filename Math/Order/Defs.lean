@@ -126,14 +126,14 @@ public instance [IsLinearOrder α] (a b: α) : ExcludedMiddle (a < b) where
     · left; apply lt_iff_le_and_not_ge.mpr; assumption
     · right; intro g; apply h; apply lt_iff_le_and_not_ge.mp; assumption
 
-public theorem lt_of_lt_of_le [IsPreorder α] {a b c: α} (h: a ≤ b) (g: b < c) : a < c := by
+public theorem lt_of_le_of_lt [IsPreorder α] {a b c: α} (h: a ≤ b) (g: b < c) : a < c := by
   apply lt_iff_le_and_not_ge.mpr
   apply And.intro
   apply le_trans h (le_of_lt g)
   intro h'
   exact not_ge_of_lt g (le_trans h' h)
 
-public theorem lt_of_le_of_lt [IsPreorder α] {a b c: α} (h: a < b) (g: b ≤ c) : a < c := by
+public theorem lt_of_lt_of_le [IsPreorder α] {a b c: α} (h: a < b) (g: b ≤ c) : a < c := by
   apply lt_iff_le_and_not_ge.mpr
   apply And.intro
   apply le_trans (le_of_lt h) g
@@ -148,6 +148,12 @@ public theorem lt_trans [IsPreorder α] {a b c: α} (h: a < b) (g: b < c) : a < 
   apply le_trans <;> assumption
   intro h
   exact g₁ (le_trans h h₀)
+
+public theorem lt_irrefl [IsPreorder α] {a: α} : ¬a < a :=
+  fun h => (lt_iff_le_and_not_ge.mp h).right (le_refl _)
+
+public theorem lt_asymm [IsPreorder α] {a b: α} : b < a -> ¬a < b :=
+  fun h g => lt_irrefl (lt_trans h g)
 
 public theorem lt_or_eq_of_le [ExcludedMiddleLE α] [IsPartialOrder α] {a b: α} (h: a ≤ b) : a < b ∨ a = b := by
   rcases em (b ≤ a) with g | g
