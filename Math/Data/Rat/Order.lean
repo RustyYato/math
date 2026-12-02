@@ -84,4 +84,16 @@ public theorem mk_lt (a b: Fraction) : (mk a < mk b) = (a < b) := by
   rw [lt_iff_le_and_not_ge, lt_iff_le_and_not_ge]
   simp [mk_le]
 
+public theorem exists_nat_ge (q: ℚ) : ∃n: ℕ, q ≤ n := by
+  exists q.num.natAbs
+  show (_  * _: ℤ) ≤ _
+  show q.num * 1 ≤ q.num.natAbs * q.den
+  rw [mul_one]
+  apply le_trans Int.le_natAbs
+  rw [←Int.natCast_mul, Int.ofNat_le]
+  match q.den, q.den_pos with
+  | _ + 1, _ =>
+  apply Nat.le_mul_of_pos_right
+  apply Nat.zero_lt_succ
+
 end Rational
