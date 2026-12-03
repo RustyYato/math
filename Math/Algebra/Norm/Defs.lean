@@ -1,6 +1,7 @@
 module
 
 import Math.Tactic.Basic
+import Math.Tactic.Invert
 
 namespace Math
 
@@ -91,3 +92,12 @@ public instance : IsLawfulRealAbsoluteValue ℤ where
     exact Int.natAbs_add_le a b
 public instance : IsLawfulSubMulNorm ℤ ℤ where
   norm_mul_le_mul_norm a b := by rw [norm_mul]; apply Int.le_refl
+
+public theorem norm_ne_zero_of_ne_zero
+  [Norm α κ] [Norm κ κ] [SMul κ α] [Zero α] [Add α] [Zero κ] [Add κ] [Mul κ] [LE κ]
+  [IsLawfulNorm α κ] {a: α} (h: a ≠ 0) : ‖a‖ ≠ 0 := by
+  intro g; apply h
+  apply of_norm_eq_zero; assumption
+
+macro_rules
+| `(tactic|invert_tactic_trivial) => `(tactic|first|apply norm_ne_zero_of_ne_zero <;> invert_tactic)

@@ -208,6 +208,12 @@ public theorem of_le_bot [IsPartialOrder α] [Bot α] [IsLawfulBot α] {a: α} (
 public theorem of_top_le [IsPartialOrder α] [Top α] [IsLawfulTop α] {a: α} (h: ⊤ ≤ a) : a = ⊤ :=
   le_antisymm (le_top _) h
 
+public instance [IsLinearOrder α] (a b: α) : ExcludedMiddle (a = b) where
+  excluded_middle := by
+    rcases lt_connected a b with h | h | h
+    · right; intro rfl; exact lt_irrefl h
+    · left; assumption
+    · right; intro rfl; exact lt_irrefl h
 
 section Max
 

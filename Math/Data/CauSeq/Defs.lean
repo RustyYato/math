@@ -4,10 +4,12 @@ public import Math.Algebra.Norm.Defs
 public import Math.Algebra.Field.Defs.Basic
 public import Math.Algebra.Semiring.Order.Defs
 public import Math.Algebra.Module.Defs.Basic
+public import Math.Algebra.Group.Action.Defs.Basic
 
 import Math.Algebra.Norm.Lemmas
 import Math.Algebra.Field.Defs.Lemmas
-public import Math.Algebra.Semifield.Order.Lemmas
+import Math.Algebra.Module.Ring
+import Math.Algebra.Semifield.Order.Lemmas
 
 namespace Math
 
@@ -39,7 +41,7 @@ public theorem Eventually₂.merge (h: Eventually₂ P) (g: Eventually₂ Q) :
   [IsModule 𝕂 V]
   (f g: ℕ -> V) : Prop := ∀ε: 𝕂, 0 < ε -> Eventually₂ fun i j => ‖f i - g j‖ < ε
 
-public structure CauchySeq
+@[ext] public structure CauchySeq
   (V 𝕂: Type*)
   [AddGroupOps V] [IsAddGroup V] [IsAddComm V]
   [FieldOps 𝕂] [IsField 𝕂]
@@ -53,6 +55,8 @@ public structure CauchySeq
   isCauchy: IsCauchyEq toSeq toSeq
 
 namespace CauchySeq
+
+section
 
 variable
   {V 𝕂: Type*}
@@ -111,3 +115,113 @@ public instance instSetoid : Setoid (CauchySeq V 𝕂) where
 @[refl] public theorem refl (a: CauchySeq V 𝕂) : a ≈ a := instSetoid.refl _
 @[symm] public theorem symm {a b: CauchySeq V 𝕂} : a ≈ b -> b ≈ a := instSetoid.symm
 public theorem trans {a b: CauchySeq V 𝕂} : a ≈ b -> b ≈ c -> a ≈ c := instSetoid.trans
+
+@[expose] public def copy (a: CauchySeq V 𝕂) (s: ℕ -> V) (h: ∀i, a i = s i) : CauchySeq V 𝕂 where
+  toSeq := s
+  isCauchy ε ε_pos := by
+    have ⟨k, hk⟩ := a.IsCauchy ε ε_pos
+    exists k; intro i j hi hj
+    replace hk := hk i j hi hj
+    dsimp at hk; rwa [←h, ←h]
+
+@[expose] public def const (v: V) : CauchySeq V 𝕂 where
+  toSeq _ := v
+  isCauchy _ pos := by exists 0; intros; dsimp; rwa [sub_self, norm_zero]
+
+public instance : Zero (CauchySeq V 𝕂) where
+  zero := const 0
+
+public theorem congr_add {a b c d: CauchySeq V 𝕂} (ac: a ≈ c) (bd: b ≈ d) :
+  IsCauchyEq (fun i => a i + b i) (fun i => c i + d i) := by
+  intro ε ε_pos
+  have ha := ac _ (pos_half ε_pos)
+  have hb := bd _ (pos_half ε_pos)
+  obtain ⟨k, hk⟩ := ha.merge hb
+  exists k; intro i j hi ji
+  replace ⟨ha, hb⟩ := hk i j hi ji; clear hk
+  dsimp
+  rw [sub_eq_add_neg, ←neg_add_neg, add_comm_add,
+    ←sub_eq_add_neg, ←sub_eq_add_neg]
+  apply lt_of_le_of_lt
+  apply norm_add_le_add_norm
+  rw [←half_add_half ε]
+  apply add_lt_add
+  assumption
+  assumption
+
+public instance : Add (CauchySeq V 𝕂) where
+  add a b := {
+    toSeq i := a i + b i
+    isCauchy := by apply congr_add; rfl; rfl
+  }
+
+@[simp] public theorem apply_add (a b: CauchySeq V 𝕂) (i: ℕ) : (a + b) i = a i + b i := rfl
+
+public theorem congr_smul {a b: CauchySeq V 𝕂} (k: 𝕂) (ab: a ≈ b) :
+  IsCauchyEq (fun i => k • a i) (fun i => k • b i) := by
+  intro ε ε_pos
+  rcases em (k = 0) with rfl | h
+  · exists 0; intros; dsimp; rwa [zero_smul, zero_smul, sub_self, norm_zero]
+  · dsimp
+    have norm_r_pos := norm_pos.mpr h
+    have ⟨c, hc⟩ := ab (ε /? ‖k‖) (pos_div? ε_pos norm_r_pos)
+    exists c; intro i j hi hj
+    replace hc := hc i j hi hj; dsimp at hc
+    rw [←smul_sub, smul_norm]
+    rw [←div?_mul_cancel ε _ (norm_ne_zero_of_ne_zero h), mul_comm]
+    apply mul_lt_mul_of_pos_right
+    assumption
+    assumption
+
+public instance : SMul 𝕂 (CauchySeq V 𝕂) where
+  smul k a := {
+    toSeq i := k • a i
+    isCauchy := by apply congr_smul; rfl
+  }
+
+@[simp] public theorem apply_smul (k: 𝕂) (a: CauchySeq V 𝕂) (i: ℕ) : (k • a) i = k • a i := rfl
+
+public instance [SMul R V] [SMul R 𝕂] [IsScalarTower R 𝕂 V] : SMul R (CauchySeq V 𝕂) where
+  smul n a := ((n • (1: 𝕂)) • a).copy (fun i => n • a i) <| by
+    intro i; dsimp; rw [smul_assoc, one_smul]
+
+@[simp] public theorem apply_smul' [SMul R V] [SMul R 𝕂] [IsScalarTower R 𝕂 V] (r: R) (a: CauchySeq V 𝕂) (i: ℕ) : (r • a) i = r • a i := rfl
+
+public instance : Neg (CauchySeq V 𝕂) where
+  neg a := (-1 • a).copy (fun i => -a i) <| by
+    intro i; simp [neg_one_zsmul]
+
+@[simp] public theorem apply_neg (a: CauchySeq V 𝕂) (i: ℕ) : (-a) i = -a i := rfl
+
+public instance : Sub (CauchySeq V 𝕂) where
+  sub a b := (a + -b).copy (fun i => a i - b i) <| by
+    intro i; simp [sub_eq_add_neg]
+
+@[simp] public theorem apply_sub (a b: CauchySeq V 𝕂) (i: ℕ) : (a - b) i = a i - b i := rfl
+
+public instance : IsAddComm (CauchySeq V 𝕂) where
+  add_comm _ _ := by ext; apply add_comm
+public instance : IsAddGroup (CauchySeq V 𝕂) where
+  add_assoc _ _ _ := by ext i; apply add_assoc
+  add_zero _ := by ext i; apply add_zero
+  zero_add _ := by ext i; apply zero_add
+  zero_nsmul _ := by ext i; apply zero_nsmul
+  succ_nsmul _ _ := by ext i; apply succ_nsmul
+  sub_eq_add_neg _ _ := by ext i; apply sub_eq_add_neg
+  ofNat_zsmul _ _ := by ext i; apply ofNat_zsmul
+  negSucc_zsmul _ _ := by ext i; apply negSucc_zsmul
+  neg_add_cancel _ := by ext i; apply neg_add_cancel
+
+public instance
+  [SemiringOps R] [IsSemiring R]
+  [SMul R V] [SMul R 𝕂] [IsScalarTower R 𝕂 V]
+  [IsModule R V] :
+  IsModule R (CauchySeq V 𝕂) where
+  one_smul _ := by ext; apply one_smul
+  mul_smul _ _ _ := by ext; apply mul_smul
+  smul_add _ _ _ := by ext; apply smul_add
+  add_smul _ _ _ := by ext; apply add_smul
+  zero_smul _ := by ext; apply zero_smul
+  smul_zero _ := by ext; apply smul_zero
+
+end

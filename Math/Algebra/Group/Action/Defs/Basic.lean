@@ -24,6 +24,20 @@ public theorem neg_smul
   apply eq_neg_of_add
   rw [←add_smul, neg_add_cancel, zero_smul]
 
+public theorem smul_sub
+  [AddGroupOps R] [IsAddGroup R]
+  [AddGroupOps α] [IsAddGroup α]
+  [SMul R α] [IsLawfulSMulZero R α] [IsRightDistribSMul R α]
+  (r: R) (a b: α) : r • (a - b) = r • a - r • b := by
+  rw [sub_eq_add_neg, sub_eq_add_neg, smul_add, smul_neg]
+
+public theorem sub_smul
+  [AddGroupOps R] [IsAddGroup R]
+  [AddGroupOps α] [IsAddGroup α]
+  [SMul R α] [IsLawfulZeroSMul R α] [IsLeftDistribSMul R α]
+  (r s: R) (a: α) : (r - s) • a = r • a - s • a := by
+  rw [sub_eq_add_neg, sub_eq_add_neg, add_smul, neg_smul]
+
 public instance [AddGroupOps α] [IsAddGroup α] [IsAddComm α] : IsRightDistribSMul ℤ α where
   smul_add r a b := zsmul_add a b r
 public instance [AddGroupOps α] [IsAddGroup α] : IsLeftDistribSMul ℤ α where
