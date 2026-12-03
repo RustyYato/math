@@ -16,7 +16,7 @@ export IsOrderedZeroMul (
   mul_le_mul_of_nonneg_right
 )
 
-public theorem mul_nonneg
+public theorem nonneg_mul
   [LE α] [LT α] [Mul α] [Zero α] [IsOrderedZeroMul α]
   {a b: α} (ha: 0 ≤ a) (hb: 0 ≤ b) : 0 ≤ a * b := by
   have := mul_le_mul_of_nonneg_left hb _ ha

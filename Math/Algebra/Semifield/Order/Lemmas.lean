@@ -69,11 +69,11 @@ public theorem pos_mul_of_pos (a b: α) (ha: 0 < a) (hb: 0 < b) : 0 < a * b := b
   obtain ⟨ha, ga⟩ := ha
   obtain ⟨hb, gb⟩ := hb
   apply And.intro
-  apply mul_nonneg
+  apply nonneg_mul
   assumption
   assumption
   intro g
-  rcases of_mul_eq_zero (le_antisymm g (mul_nonneg ha hb)) with rfl | rfl <;> contradiction
+  rcases of_mul_eq_zero (le_antisymm g (nonneg_mul ha hb)) with rfl | rfl <;> contradiction
 
 variable [IsLinearOrder α] [IsZeroLEOne α]
 

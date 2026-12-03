@@ -4,10 +4,12 @@ public import Math.Data.Rat.Defs
 public import Math.Order.Defs
 public import Math.Algebra.Semiring.Order.Defs
 public import Math.Algebra.Monoid.Char
+public import Math.Algebra.Norm.Defs
 
 import Math.Algebra.Semiring.Order.Lemmas
 import Math.Algebra.Semiring.Hom
 import Math.Algebra.Semiring.Char
+import Math.Algebra.Ring.Order.Lemmas
 
 namespace Math
 
@@ -65,6 +67,16 @@ public instance : IsLinearOrder ℚ where
       exact b.reduced
       assumption
     · right; right; assumption
+
+public instance (a b: Fraction) : Decidable (a ≤ b) :=
+  decidable_of_decidable_of_iff (p := a.num * b.den ≤ b.num * a.den) Iff.rfl
+public instance (a b: Fraction) : Decidable (a < b) :=
+  decidable_of_decidable_of_iff (p := a.num * b.den < b.num * a.den) Iff.rfl
+
+public instance (a b: ℚ) : Decidable (a ≤ b) :=
+  decidable_of_decidable_of_iff (p := a.rep ≤ b.rep) Iff.rfl
+public instance (a b: ℚ) : Decidable (a < b) :=
+  decidable_of_decidable_of_iff (p := a.rep < b.rep) Iff.rfl
 
 public instance : Max ℚ := maxOfLe
 public instance : Min ℚ := minOfLe
@@ -149,7 +161,7 @@ theorem mul_nonneg (a b: ℚ) : 0 ≤ a -> 0 ≤ b -> 0 ≤ a * b := by
   replace ha : (_: ℤ) ≤ _ := ha
   replace hb : (_: ℤ) ≤ _ := hb
   simp at ha hb
-  apply Math.mul_nonneg <;> assumption
+  apply nonneg_mul <;> assumption
 
 theorem mul_le_mul_of_nonneg_left {a b : ℚ} (h: a ≤ b) (c : ℚ) (hc: 0 ≤ c): c * a ≤ c * b := by
   rw [le_iff_nonneg_sub, ←mul_sub]
@@ -193,5 +205,107 @@ public instance : HasChar ℚ 0 :=
           rw [g] at this
           nomatch lt_irrefl this
   }
+
+public instance : Norm ℚ ℚ where
+  norm q := {
+    num := q.num.natAbs
+    den := q.den
+    den_pos := q.den_pos
+    reduced := by
+      rw [Int.natAbs_natCast]
+      exact q.reduced
+  }
+
+theorem num_nonneg_of_nonneg {q: ℚ} (h: 0 ≤ q) : 0 ≤ q.num := by
+  have : (0 * _: ℤ) ≤ (_ * 1) := h
+  simpa using this
+
+public theorem norm_def (a: ℚ) : ‖a‖ = a ⊔ -a := by
+  rcases le_total 0 a with h | h
+  · rw [max_eq_left]
+    apply rep_inj; ext
+    show (a.num.natAbs: ℤ) = a.num; rw [Int.natAbs_of_nonneg]
+    apply num_nonneg_of_nonneg; assumption
+    rfl
+    rw [le_iff_nonneg_sub, sub_eq_add_neg, neg_neg]
+    apply nonneg_add <;> assumption
+  · have := neg_le_neg h
+    rw [neg_zero] at this
+    rw [max_eq_right]
+    apply rep_inj; ext
+    show (a.num.natAbs: ℤ) = (-a.num); rw [Int.ofNat_natAbs_of_nonpos]
+    apply neg_le_neg_iff.mp; rw [neg_zero]
+    apply num_nonneg_of_nonneg (q := -a)
+    assumption
+    rfl
+    rw [le_iff_nonneg_sub, sub_eq_add_neg]
+    apply nonneg_add <;> assumption
+
+public instance : IsLawfulRealAbsoluteValue ℚ where
+  nonneg_norm a := by
+    change (0 * _: ℤ) ≤ (_ * 1)
+    simp; apply nonneg_norm (α := ℤ)
+  smul_norm k a := by
+    iterate 3 rw [norm_def]
+    cases le_total 0 a <;> cases le_total 0 k <;> rename_i ha hb
+    · rw [max_eq_left, max_eq_left, max_eq_left]
+      rfl; exact neg_le_of_nonneg ha; exact neg_le_of_nonneg hb
+      apply neg_le_of_nonneg; apply nonneg_mul <;> assumption
+    · rw [max_eq_right, max_eq_right, max_eq_left, ←neg_mul_left]; rfl
+      exact neg_le_of_nonneg ha; exact le_neg_of_nonpos hb
+      apply le_neg_of_nonpos
+      apply mul_nonpos_of_nonpos_of_nonneg <;> assumption
+    · rw [max_eq_right, max_eq_left, max_eq_right, ←neg_mul_right]; rfl
+      exact le_neg_of_nonpos ha; exact neg_le_of_nonneg hb
+      apply le_neg_of_nonpos
+      apply mul_nonpos_of_nonneg_of_nonpos <;> assumption
+    · rw [max_eq_left, max_eq_right, max_eq_right, ←neg_mul_left, ←neg_mul_right, neg_neg]
+      rfl; exact le_neg_of_nonpos ha; exact le_neg_of_nonpos hb
+      apply neg_le_of_nonneg; rw [←neg_neg (k • a)]
+      rw [smul_eq_mul, neg_mul_left, neg_mul_right]
+      apply nonneg_mul
+      rw [←neg_neg 0, neg_zero]; apply neg_le_neg; assumption
+      rw [←neg_neg 0, neg_zero]; apply neg_le_neg; assumption
+  norm_of_nonneg a ha := by
+    apply rep_inj; ext
+    apply Int.natAbs_of_nonneg
+    exact num_nonneg_of_nonneg ha
+    rfl
+  norm_eq_zero_iff {a} := by
+    symm; apply Iff.intro
+    intro rfl; rfl
+    intro h; apply rep_inj
+    ext
+    have := congrArg Fraction.num (congrArg Rational.rep h)
+    exact of_norm_eq_zero (α := ℤ) this
+    have := congrArg Fraction.den (congrArg Rational.rep h)
+    exact this
+  norm_add_le_add_norm a b := by
+    iterate 3 rw [norm_def]
+    have (a b: ℚ) : 0 ≤ a -> b ≤ 0 -> (a + b) ⊔ -(a + b) ≤ a ⊔ -a + b ⊔ -b := ?_
+    cases le_total 0 a <;> cases le_total 0 b <;> rename_i ha hb
+    · rw [max_eq_left, max_eq_left, max_eq_left]
+      exact neg_le_of_nonneg hb; exact neg_le_of_nonneg ha
+      apply neg_le_of_nonneg; apply nonneg_add <;> assumption
+    · apply this; assumption; assumption
+    · rw [add_comm, add_comm (_ ⊔ _)]
+      apply this <;> assumption
+    · rw [max_eq_right, max_eq_right, max_eq_right, neg_add_neg]
+      exact le_neg_of_nonpos hb; exact le_neg_of_nonpos ha
+      apply le_neg_of_nonpos; apply neg_le_neg_iff.mp
+      rw [neg_zero, ←neg_add_neg]
+      apply nonneg_add
+      all_goals rwa [←neg_neg 0, neg_zero, neg_le_neg_iff]
+    revert a b; clear a b
+    intro a b ha hb
+    rw [max_eq_right (le_neg_of_nonpos hb), max_eq_left (neg_le_of_nonneg ha)]
+    apply max_le
+    · apply add_le_add_left
+      exact le_neg_of_nonpos hb
+    · rw [←neg_add_neg]
+      apply add_le_add_right
+      exact neg_le_of_nonneg ha
+public instance : IsLawfulSubMulNorm ℚ ℚ where
+  norm_mul_le_mul_norm _ _ := by rw [norm_mul]
 
 end Rational
