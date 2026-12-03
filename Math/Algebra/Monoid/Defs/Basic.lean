@@ -63,7 +63,7 @@ public instance [Mul α] [One α] [IsLawfulOne α] : IsLawfulZero (AddOfMul α) 
 
 namespace DefaultPowN
 
-public def default_pown [Mul α] [One α] [IsSemigroup α] [IsLawfulOne α] (a: α) : ℕ -> α
+@[expose] public def default_pown [Mul α] [One α] [IsSemigroup α] [IsLawfulOne α] (a: α) : ℕ -> α
 | 0 => 1
 | n + 1 => default_pown a n * a
 

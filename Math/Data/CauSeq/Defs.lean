@@ -280,3 +280,117 @@ public instance
   smul_zero _ := by ext; apply smul_zero
 
 end
+
+section
+
+variable
+  {V 𝕂: Type*}
+  [RingOps V] [IsRing V]
+  [FieldOps 𝕂] [IsField 𝕂]
+  [LE 𝕂] [LT 𝕂] [IsLinearOrder 𝕂]
+  [IsStrictOrderedSemiring 𝕂]
+  [IsOrderedCancelAddCommMonoid 𝕂] [IsZeroLEOne 𝕂]
+  [Norm 𝕂 𝕂] [IsLawfulAbsoluteValue 𝕂]
+  [Norm V 𝕂] [SMul 𝕂 V]
+  [IsLawfulSubMulNorm V 𝕂] [IsLawfulNorm V 𝕂]
+  [IsModule 𝕂 V]
+
+public theorem congr_mul (a b c d: CauchySeq V 𝕂) (ac: a ≈ c) (bd: b ≈ d) :
+  IsCauchyEq (fun i => a i * b i) (fun i => c i * d i) := by
+  intro ε ε_pos
+  have ⟨A, A_pos, hA⟩ := a.bounded_with 0
+  have ⟨D, D_pos, hD⟩ := d.bounded_with 0
+  let ε₀ := ε /? (2: ℕ) /? D
+  let ε₁ := ε /? (2: ℕ) /? A
+  have ε₀_pos : 0 < ε₀ := by
+    apply pos_div?
+    apply pos_half
+    assumption
+    assumption
+  have ε₁_pos : 0 < ε₁ := by
+    apply pos_div?
+    apply pos_half
+    assumption
+    assumption
+
+  replace ⟨k, hk⟩ := (ac _ ε₀_pos).merge (bd _ ε₁_pos)
+  exists k; intro i j hi hj; dsimp
+  replace ⟨ac, bd⟩ := hk  i j hi hj; clear hk
+  rw [←add_zero (a i * _),
+    ←neg_add_cancel (a i * d j), neg_mul_right,
+    ←add_assoc, add_sub_assoc, ←mul_add, ←sub_mul,
+    ←sub_eq_add_neg, ←half_add_half ε]
+  apply lt_of_le_of_lt
+  apply norm_add_le_add_norm
+  apply add_lt_add
+  · apply lt_of_le_of_lt
+    apply norm_mul_le_mul_norm
+    apply lt_of_le_of_lt
+    apply mul_le_mul_of_nonneg_right
+    apply hA
+    apply nonneg_norm
+    apply lt_of_mul_lt_mul_of_pos_left
+    exact pos_inv? _ A_pos
+    rw [←mul_assoc, inv?_mul_cancel, one_mul, mul_comm _, ←div?_eq_mul_inv?]
+    assumption
+  · apply lt_of_le_of_lt
+    apply norm_mul_le_mul_norm
+    apply lt_of_le_of_lt
+    apply mul_le_mul_of_nonneg_left
+    apply hD
+    apply nonneg_norm
+    apply lt_of_mul_lt_mul_of_pos_right
+    exact pos_inv? _ D_pos
+    rw [mul_assoc, mul_inv?_cancel, mul_one, ←div?_eq_mul_inv?]
+    assumption
+
+public instance : One (CauchySeq V 𝕂) where
+  one := const 1
+public instance : NatCast (CauchySeq V 𝕂) where
+  natCast n := const n
+public instance : IntCast (CauchySeq V 𝕂) where
+  intCast n := const n
+
+public instance : Mul (CauchySeq V 𝕂) where
+  mul a b := {
+    toSeq i := a i * b i
+    isCauchy := by apply congr_mul <;> rfl
+  }
+
+@[simp] public theorem apply_mul (a b: CauchySeq V 𝕂) (i: ℕ) : (a * b) i = a i * b i := rfl
+
+public instance : IsLawfulOne (CauchySeq V 𝕂) where
+  mul_one _ := by ext; apply mul_one
+  one_mul _ := by ext; apply one_mul
+public instance : IsSemigroup (CauchySeq V 𝕂) where
+  mul_assoc _ _ _ := by ext; apply mul_assoc
+
+@[instance_reducible]
+public def __pown : Pow (CauchySeq V 𝕂) ℕ := DefaultPowN.instPowNat
+
+public instance : Pow (CauchySeq V 𝕂) ℕ where
+  pow a n := (__pown.pow a n).copy (fun i => a i ^ n) <| by
+    intro i
+    induction n with
+    | zero => show 1 = _; rw [pown_zero]
+    | succ n ih =>
+      show __pown.pow a n i * a i = _
+      rw [pown_succ]; congr
+
+@[simp] public theorem apply_pown (a: CauchySeq V 𝕂) (n i: ℕ) : (a ^ n) i = a i ^ n := rfl
+
+public instance [IsComm V] : IsComm (CauchySeq V 𝕂) where
+  mul_comm _ _ := by ext; apply mul_comm
+public instance : IsRing (CauchySeq V 𝕂) where
+  mul_add _ _ _ := by ext; apply mul_add
+  add_mul _ _ _ := by ext; apply add_mul
+  mul_zero _ := by ext; apply mul_zero
+  zero_mul _ := by ext; apply zero_mul
+  natCast_zero := by ext; apply natCast_zero
+  natCast_succ _ := by ext; apply natCast_succ
+  pown_zero _ := by ext; apply pown_zero
+  pown_succ _ _ := by ext; apply pown_succ
+  intCast_ofNat _ := by ext; apply intCast_ofNat
+  intCast_negSucc _ := by ext; apply intCast_negSucc
+
+end
