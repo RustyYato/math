@@ -1,0 +1,171 @@
+module
+
+public import Math.Data.CauSeq.Defs
+public import Math.Algebra.Ring.Congruence
+public import Math.Algebra.Ring.Defs.OfEquiv
+
+namespace Math.CauchySeq
+
+section
+
+variable
+  {V 𝕂: Type*}
+  [AddGroupOps V] [IsAddGroup V] [IsAddComm V]
+  [FieldOps 𝕂] [IsField 𝕂]
+  [LE 𝕂] [LT 𝕂] [IsLinearOrder 𝕂]
+  [IsStrictOrderedSemiring 𝕂]
+  [IsOrderedCancelAddCommMonoid 𝕂] [IsZeroLEOne 𝕂]
+  [Norm 𝕂 𝕂] [IsLawfulAbsoluteValue 𝕂]
+  [Norm V 𝕂] [SMul 𝕂 V] [IsLawfulNorm V 𝕂]
+  [IsModule 𝕂 V]
+
+public protected structure Con (V 𝕂: Type*) where
+
+public protected def con (V 𝕂: Type*) : CauchySeq.Con V 𝕂 := {}
+
+public instance : RelLike (CauchySeq.Con V 𝕂) (CauchySeq V 𝕂) where
+  coeFun _ a b := a ≈ b
+
+public instance : IsCon (CauchySeq.Con V 𝕂) (CauchySeq V 𝕂) where
+  toEquiv _ := instSetoid.iseqv
+public instance : IsAddCon (CauchySeq.Con V 𝕂) (CauchySeq V 𝕂) where
+  resp_add r a b c d h g := by
+    apply congr_add
+    assumption
+    assumption
+
+public protected structure Completion (V 𝕂: Type*)
+  [AddGroupOps V] [IsAddGroup V] [IsAddComm V]
+  [FieldOps 𝕂] [IsField 𝕂]
+  [LE 𝕂] [LT 𝕂] [IsLinearOrder 𝕂]
+  [IsStrictOrderedSemiring 𝕂]
+  [IsOrderedCancelAddCommMonoid 𝕂] [IsZeroLEOne 𝕂]
+  [Norm 𝕂 𝕂] [IsLawfulAbsoluteValue 𝕂]
+  [Norm V 𝕂] [SMul 𝕂 V] [IsLawfulNorm V 𝕂]
+  [IsModule 𝕂 V] where
+  ofQuot :: toQuot : AlgQuot (CauchySeq.con V 𝕂)
+
+namespace Completion
+
+@[expose] public def mk (s: CauchySeq V 𝕂) : CauchySeq.Completion V 𝕂 where
+  toQuot := .mk _ s
+
+public theorem sound {a b: CauchySeq V 𝕂} : a ≈ b -> mk a = mk b := by
+  intro h; unfold mk; congr 1; apply AlgQuot.sound; assumption
+
+@[induction_eliminator]
+public theorem ind {motive: CauchySeq.Completion V 𝕂 -> Prop} (mk: ∀s, motive (mk s)) (s: CauchySeq.Completion V 𝕂) : motive s := by
+  obtain ⟨s⟩ := s
+  induction s using AlgQuot.ind
+  apply mk
+
+@[expose] public def lift (f: CauchySeq V 𝕂 -> α) (hf: ∀a b, a ≈ b -> f a = f b) (a: CauchySeq.Completion V 𝕂) : α :=
+  a.toQuot.lift f hf
+
+@[simp] public theorem lift_mk (f: CauchySeq V 𝕂 -> α) (hf: ∀a b, a ≈ b -> f a = f b) (a: CauchySeq V 𝕂) : lift f hf (mk a) = f a := rfl
+
+section
+
+variable
+  {W: Type*}
+  [AddGroupOps W] [IsAddGroup W] [IsAddComm W]
+  [Norm W 𝕂] [SMul 𝕂 W] [IsLawfulNorm W 𝕂]
+  [IsModule 𝕂 W]
+
+@[expose] public def lift₂ (f: CauchySeq V 𝕂 -> CauchySeq W 𝕂 -> α) (hf: ∀a b c d, a ≈ c -> b ≈ d -> f a b = f c d) (a: CauchySeq.Completion V 𝕂) (b: CauchySeq.Completion W 𝕂) : α :=
+  a.lift (fun a => b.lift (fun b => f a b) (by
+    intro x y h; apply hf; rfl; assumption)) (by
+    intro x y h; induction b with
+    | mk b => apply hf; assumption; rfl)
+@[simp] public theorem lift₂_mk (f: CauchySeq V 𝕂 -> CauchySeq W 𝕂 -> α) (hf: ∀a b c d, a ≈ c -> b ≈ d -> f a b = f c d) (a: CauchySeq V 𝕂) (b: CauchySeq W 𝕂) : lift₂ f hf (mk a) (mk b) = f a b := rfl
+
+end
+
+@[expose] public def const : V -> CauchySeq.Completion V 𝕂 := .mk ∘ .const
+
+@[expose] public def eqv : AlgQuot (CauchySeq.con V 𝕂) ≃ CauchySeq.Completion V 𝕂 where
+  toFun := ofQuot
+  invFun := toQuot
+  leftInv _ := rfl
+  rightInv _ := rfl
+
+public instance : Zero (CauchySeq.Completion V 𝕂) where
+  zero := const 0
+
+public instance : Add (CauchySeq.Completion V 𝕂) where
+  add a b := ⟨a.toQuot + b.toQuot⟩
+
+public instance : Sub (CauchySeq.Completion V 𝕂) where
+  sub a b := ⟨a.toQuot - b.toQuot⟩
+
+public instance : Neg (CauchySeq.Completion V 𝕂) where
+  neg a := ⟨-a.toQuot⟩
+
+public instance [SMul R V] [SMul R 𝕂] [IsScalarTower R 𝕂 V] : IsSMulCon (CauchySeq.Con V 𝕂) R (CauchySeq V 𝕂) where
+  resp_smul _ r a b h := by
+    rw [←one_smul (R := 𝕂) a, ←one_smul (R := 𝕂) b,
+      ←smul_assoc, ←smul_assoc]
+    apply congr_smul
+    assumption
+
+public instance instSMul [SMul R V] [SMul R 𝕂] [IsScalarTower R 𝕂 V] : SMul R (CauchySeq.Completion V 𝕂) where
+  smul r a := ⟨r • a.toQuot⟩
+
+public instance : SMul ℕ (CauchySeq.Completion V 𝕂) := inferInstance
+public instance : SMul ℤ (CauchySeq.Completion V 𝕂) := inferInstance
+
+public instance [SMul R V] [SMul R 𝕂] [IsScalarTower R 𝕂 V] : IsScalarTower R 𝕂 (CauchySeq.Completion V 𝕂) where
+  smul_assoc r s a := by induction a; show mk _ = mk _; rw [smul_assoc]
+
+public instance : IsAddGroup (CauchySeq.Completion V 𝕂) :=
+  OfEquiv.instIsAddGroup CauchySeq.Completion.eqv
+
+variable [IsLawfulRealAbsoluteValue 𝕂]
+
+public instance : Norm (CauchySeq.Completion V 𝕂) (CauchySeq.Completion 𝕂 𝕂) where
+  norm := lift (fun x => mk ‖x‖) <| by
+    intro a b h; apply sound; apply congr_norm
+    assumption
+
+end Completion
+
+end
+
+namespace Completion
+
+section
+
+variable
+  {V 𝕂: Type*}
+  [RingOps V] [IsRing V]
+  [FieldOps 𝕂] [IsField 𝕂]
+  [LE 𝕂] [LT 𝕂] [IsLinearOrder 𝕂]
+  [IsStrictOrderedSemiring 𝕂]
+  [IsOrderedCancelAddCommMonoid 𝕂] [IsZeroLEOne 𝕂]
+  [Norm 𝕂 𝕂] [IsLawfulAbsoluteValue 𝕂]
+  [Norm V 𝕂] [SMul 𝕂 V]
+  [IsLawfulSubMulNorm V 𝕂] [IsLawfulNorm V 𝕂]
+  [IsModule 𝕂 V]
+
+public instance : IsMulCon (CauchySeq.Con V 𝕂) (CauchySeq V 𝕂) where
+  resp_mul _ := congr_mul
+
+public instance : One (CauchySeq.Completion V 𝕂) where
+  one := const 1
+public instance : NatCast (CauchySeq.Completion V 𝕂) where
+  natCast x := const x
+public instance : IntCast (CauchySeq.Completion V 𝕂) where
+  intCast x := const x
+
+public instance : Mul (CauchySeq.Completion V 𝕂) where
+  mul a b := ⟨a.toQuot * b.toQuot⟩
+
+public instance : Pow (CauchySeq.Completion V 𝕂) ℕ where
+  pow a n := ⟨a.toQuot ^ n⟩
+
+public instance : IsRing (CauchySeq.Completion V 𝕂) :=
+  OfEquiv.instIsRing CauchySeq.Completion.eqv
+
+end
+
+end Completion

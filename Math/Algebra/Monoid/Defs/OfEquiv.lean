@@ -42,5 +42,7 @@ public instance [Add α] [Zero α] [IsLawfulZero α] : IsLawfulZero (OfEquiv f) 
   zero_add a := by
     induction a with | _ a =>
     simp; rw [zero_add]
+public instance (priority := 5000) [MonoidOps α] : MonoidOps (OfEquiv f) := inferInstance
 public instance [MonoidOps α] [IsMonoid α] : IsMonoid (OfEquiv f) where
+public instance (priority := 5000) [AddMonoidOps α] : AddMonoidOps (OfEquiv f) := inferInstance
 public instance [AddMonoidOps α] [IsAddMonoid α] : IsAddMonoid (OfEquiv f) where

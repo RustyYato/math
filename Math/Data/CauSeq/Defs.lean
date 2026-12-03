@@ -273,6 +273,9 @@ public instance [SMul R V] [SMul R 𝕂] [IsScalarTower R 𝕂 V] : SMul R (Cauc
 
 @[simp] public theorem apply_smul' [SMul R V] [SMul R 𝕂] [IsScalarTower R 𝕂 V] (r: R) (a: CauchySeq V 𝕂) (i: ℕ) : (r • a) i = r • a i := rfl
 
+public instance [SMul R V] [SMul R 𝕂] [IsScalarTower R 𝕂 V] : IsScalarTower R 𝕂 (CauchySeq V 𝕂) where
+  smul_assoc r k a := by ext i; apply smul_assoc
+
 public instance : Neg (CauchySeq V 𝕂) where
   neg a := (-1 • a).copy (fun i => -a i) <| by
     intro i; simp [neg_one_zsmul]
@@ -287,6 +290,7 @@ public instance : Sub (CauchySeq V 𝕂) where
 
 public instance : IsAddComm (CauchySeq V 𝕂) where
   add_comm _ _ := by ext; apply add_comm
+public instance (priority := 2000) : AddGroupOps (CauchySeq V 𝕂) := inferInstance
 public instance : IsAddGroup (CauchySeq V 𝕂) where
   add_assoc _ _ _ := by ext i; apply add_assoc
   add_zero _ := by ext i; apply add_zero
@@ -309,6 +313,11 @@ public instance
   add_smul _ _ _ := by ext; apply add_smul
   zero_smul _ := by ext; apply zero_smul
   smul_zero _ := by ext; apply smul_zero
+
+public theorem congr_neg {a b: CauchySeq V 𝕂} (ab: a ≈ b) : -a ≈ -b := by
+  rw [←one_smul (R := 𝕂) a, ←one_smul (R := 𝕂) b, ←neg_smul, ←neg_smul]
+  apply congr_smul
+  assumption
 
 variable [IsLawfulRealAbsoluteValue 𝕂]
 

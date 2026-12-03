@@ -47,5 +47,7 @@ public instance [Add α] [Neg α] [Zero α] [IsLawfulNegRight α] : IsLawfulNegR
   add_neg_cancel a := by
     induction a with | _ a =>
     simp; rw [add_neg_cancel]
+public instance (priority := 5000) [GroupOps α] : GroupOps (OfEquiv f) := inferInstance
 public instance [GroupOps α] [IsGroup α] : IsGroup (OfEquiv f) where
+public instance (priority := 5000) [AddGroupOps α] : AddGroupOps (OfEquiv f) := inferInstance
 public instance [AddGroupOps α] [IsAddGroup α] : IsAddGroup (OfEquiv f) where
