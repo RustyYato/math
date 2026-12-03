@@ -19,6 +19,16 @@ namespace Math
 @[expose] public def Eventually₂ (P: ℕ -> ℕ -> Prop) : Prop :=
   ∃k, ∀i j, k ≤ i -> k ≤ j -> P i j
 
+public theorem Eventually.merge (h: Eventually P) (g: Eventually Q) :
+  Eventually fun i => P i ∧ Q i := by
+  obtain ⟨k₀, h₀⟩ := h
+  obtain ⟨k₁, h₁⟩ := g
+  exists k₀ ⊔ k₁
+  intro i hi
+  apply And.intro
+  apply h₀; apply le_trans _ hi; apply left_le_max
+  apply h₁; apply le_trans _ hi; apply right_le_max
+
 public theorem Eventually₂.merge (h: Eventually₂ P) (g: Eventually₂ Q) :
   Eventually₂ fun i j => P i j ∧ Q i j := by
   obtain ⟨k₀, h₀⟩ := h
@@ -278,6 +288,33 @@ public instance
   add_smul _ _ _ := by ext; apply add_smul
   zero_smul _ := by ext; apply zero_smul
   smul_zero _ := by ext; apply smul_zero
+
+variable [IsLawfulRealAbsoluteValue 𝕂]
+
+public theorem congr_norm {a b: CauchySeq V 𝕂} (ab: a ≈ b) :
+  IsCauchyEq (fun i => ‖a i‖) (fun i => ‖b i‖) := by
+  intro ε ε_pos; dsimp
+  obtain ⟨k, hk⟩ := ab _ ε_pos
+  exists k; intro i j hi hj
+  replace hk := hk i j hi hj; dsimp at *
+  apply lt_of_le_of_lt _ hk
+  have v₀ := norm_add_le_add_norm (a i - b j) (b j)
+  have v₁ := norm_add_le_add_norm (b j - a i) (a i)
+  replace v₀ := le_add_iff_sub_le.mp v₀
+  replace v₁ := le_add_iff_sub_le.mp v₁
+  rw [sub_add_cancel] at v₀ v₁
+  rw [norm_sub_comm] at v₁
+  apply norm_le
+  rwa [neg_sub]
+  assumption
+
+public instance : Norm (CauchySeq V 𝕂) (CauchySeq 𝕂 𝕂) where
+  norm a := {
+    toSeq i := ‖a i‖
+    isCauchy := by apply congr_norm; rfl
+  }
+
+@[simp] public theorem apply_norm (a: CauchySeq V 𝕂) (i: ℕ) : ‖a‖ i = ‖a i‖ := rfl
 
 end
 

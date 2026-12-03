@@ -8,6 +8,7 @@ public import Math.Algebra.Monoid.Action.Defs.Basic
 import Math.Algebra.Ring.Defs.Lemmas
 import Math.Algebra.Ring.Order.Lemmas
 import Math.Algebra.Group.Action.Defs.Basic
+import Math.Algebra.Module.Defs.Basic
 
 namespace Math
 
@@ -108,5 +109,26 @@ variable
 
 public theorem norm_sub_comm (a b: α) : ‖a - b‖ = ‖b - a‖ := by
   rw [←norm_neg, neg_sub]
+
+end
+
+section
+
+variable
+  [Norm κ κ] [LE κ] [LT κ]
+  [RingOps κ] [IsRing κ]
+  [IsLawfulRealAbsoluteValue κ]
+  [IsZeroNeOne κ] [IsZeroLEOne κ]
+  [IsOrderedAddCommMonoid κ]
+  [IsLinearOrder κ]
+  [NoZeroDivisors κ]
+
+@[simp] public theorem norm_le {a x: κ} :
+  -a ≤ x -> a ≤ x -> ‖a‖ ≤ x := by
+  intro ha hb
+  rcases le_total a 0
+  rwa [←norm_neg, norm_of_nonneg]
+  rw [←neg_neg 0, neg_zero]; apply neg_le_neg; assumption
+  rwa [norm_of_nonneg]
 
 end
