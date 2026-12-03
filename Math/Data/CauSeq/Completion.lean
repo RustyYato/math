@@ -4,6 +4,11 @@ public import Math.Data.CauSeq.Defs
 public import Math.Algebra.Ring.Congruence
 public import Math.Algebra.Ring.Defs.OfEquiv
 
+import Math.Algebra.Field.Defs.Hom
+import Math.Algebra.Ring.Defs.Lemmas
+import Math.Algebra.Field.Order.Lemmas
+import Math.Algebra.Norm.Lemmas
+
 namespace Math.CauchySeq
 
 section
@@ -68,6 +73,15 @@ public theorem ind {motive: CauchySeq.Completion V 𝕂 -> Prop} (mk: ∀s, moti
   a.toQuot.lift f hf
 
 @[simp] public theorem lift_mk (f: CauchySeq V 𝕂 -> α) (hf: ∀a b, a ≈ b -> f a = f b) (a: CauchySeq V 𝕂) : lift f hf (mk a) = f a := rfl
+
+@[expose] public def hrec
+  {motive: CauchySeq.Completion V 𝕂 -> Sort*}
+  (f: ∀a, motive (mk a))
+  (hf: ∀a b, a ≈ b -> f a ≍ f b)
+  (a: CauchySeq.Completion V 𝕂) : motive a :=
+  a.toQuot.toQuot.hrecOn
+    (motive := fun a => motive ⟨⟨a⟩⟩)
+    f hf
 
 section
 
@@ -171,11 +185,21 @@ public instance : Pow (CauchySeq.Completion V 𝕂) ℕ where
 public instance : IsRing (CauchySeq.Completion V 𝕂) :=
   OfEquiv.instIsRing CauchySeq.Completion.eqv
 
+public instance [IsComm V] : IsComm (CauchySeq.Completion V 𝕂) :=
+  OfEquiv.instIsComm CauchySeq.Completion.eqv
+
 public instance : SMul (CauchySeq.Completion 𝕂 𝕂) (CauchySeq.Completion V 𝕂) where
   smul := lift₂ (fun r s => mk (r • s)) <| by
     intros; apply sound; apply congr_smul'
     assumption
     assumption
+
+@[expose] public def constHom : V →+* CauchySeq.Completion V 𝕂 where
+  toFun := const
+  map_zero := rfl
+  map_one := rfl
+  map_add _ _ := rfl
+  map_mul _ _ := rfl
 
 end
 
@@ -296,6 +320,80 @@ public instance : IsLawfulRealAbsoluteValue (CauchySeq.Completion 𝕂 𝕂) whe
     induction a with | _ a =>
     apply sound; apply CauchySeq.norm_eq_of_nonneg
     assumption
+
+end
+
+section
+
+variable
+  {V 𝕂: Type*} [LEM]
+  [FieldOps V] [IsField V]
+  [FieldOps 𝕂] [IsField 𝕂]
+  [LE 𝕂] [LT 𝕂] [IsLinearOrder 𝕂]
+  [IsStrictOrderedSemiring 𝕂]
+  [IsOrderedCancelAddCommMonoid 𝕂] [IsZeroLEOne 𝕂]
+  [Norm 𝕂 𝕂] [IsLawfulRealAbsoluteValue 𝕂]
+  [Norm V 𝕂] [SMul 𝕂 V]
+  [IsLawfulNorm V 𝕂]
+  [IsModule 𝕂 V] [IsLawfulSubInvNorm V 𝕂]
+
+public instance : IsZeroNeOne (CauchySeq.Completion V 𝕂) where
+  zero_ne_one h := by
+    replace h := congrArg (fun x => ‖x‖) h.symm
+    rw [norm_zero] at h
+    have : ¬‖(1: V)‖ = 0 := by
+      intro h
+      exact zero_ne_one (of_norm_eq_zero h).symm
+    have ⟨k, hk⟩ := (exact h) (‖(1: V)‖: 𝕂) (by
+      apply lt_of_le_of_ne
+      apply nonneg_norm
+      symm; assumption)
+    replace hk : ‖‖(1: V)‖ - 0‖ < _ := hk k k (le_refl _) (le_refl _)
+    rw [sub_zero, abs_norm] at hk
+    exact lt_irrefl hk
+
+public theorem const_inj : Function.Injective (const (V := V) (𝕂 := 𝕂)) :=
+  field_hom_inj (constHom (V := V) (𝕂 := 𝕂))
+
+variable [DecidableEq V] [IsLawfulSubMulNorm V 𝕂]
+
+public instance : CheckedInv? (CauchySeq.Completion V 𝕂) where
+  checked_inv := hrec (motive := fun a => a ≠ 0 -> CauchySeq.Completion V 𝕂) (
+    fun a ha => mk (a⁻¹?~(fun h => ha (sound h)))) <| by
+    intro a b h; apply Function.hfunext
+    rw [sound h]; intro h₀ h₁ heq; apply heq_of_eq
+    apply sound
+    apply congr_inv
+    assumption
+    exact fun h => h₀ (sound h)
+
+public instance : CheckedDiv? (CauchySeq.Completion V 𝕂) where
+  checked_div a b h := a * b⁻¹?
+
+public instance : CheckedZPow? (CauchySeq.Completion V 𝕂) where
+  checked_pow a n h :=
+    match n with
+    | (n: ℕ) => a ^ n
+    | Int.negSucc n => a⁻¹? ^ (n + 1)
+
+public instance : IsGroupWithZero (CauchySeq.Completion V 𝕂) where
+  div?_eq_mul_inv? _ _ _ := rfl
+  powz?_ofNat _ _ := rfl
+  powz?_negSucc _ _ _ := rfl
+  inv?_mul_cancel a ha := by
+    induction a; apply sound
+    apply CauchySeq.inv?_mul_cancel
+public instance : IsLawfulInv?Right (CauchySeq.Completion V 𝕂) :=
+  inferInstance
+
+public instance : IsLeftCancel₀ (CauchySeq.Completion V 𝕂) where
+  of_mul_left₀ := by
+    intro k a b ha h
+    rwa [←one_mul a, ←one_mul b, ←inv?_mul_cancel k, mul_assoc, mul_assoc, h]
+public instance : NoZeroDivisors (CauchySeq.Completion V 𝕂) :=
+  inferInstance
+
+public instance : IsField (CauchySeq.Completion V 𝕂) where
 
 end
 
