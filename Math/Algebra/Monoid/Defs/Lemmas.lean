@@ -90,3 +90,8 @@ public theorem sub_nsmul_add [AddMonoidOps α] [IsAddMonoid α] (a: α) (n m: �
       rw [Nat.succ_sub_succ, succ_nsmul, ←add_assoc, ih _ h, succ_nsmul]
 public theorem pown_sub_mul [MonoidOps α] [IsMonoid α] (a: α) (n m: ℕ) (h: m ≤ n) : a ^ (n - m) * a ^ m = a ^ n :=
   sub_nsmul_add (α := AddOfMul α) _ _ _ h
+
+public instance [Mul α] [One α] [IsLawfulOne α] (a: α) : IsCommAt a 1 where
+  mul_comm := by rw [one_mul, mul_one]
+public instance [Add α] [Zero α] [IsLawfulZero α] (a: α) : IsAddCommAt a 0 where
+  add_comm := by rw [zero_add, add_zero]

@@ -53,4 +53,26 @@ public theorem mul_sub (a b k: α) : k * (a - b) = k * a - k * b := by
   iterate 2 rw [sub_eq_add_neg]
   rw [mul_add, neg_mul_right]
 
+public theorem sq_sub_sq (a b: α) [IsCommAt a b] : a ^ 2 - b ^ 2 = (a + b) * (a - b) := by
+  rw [pown_two, pown_two, mul_sub, add_mul, add_mul,
+    sub_eq_add_neg (_ + _), ←neg_add_neg, add_assoc,
+    ←add_assoc  (b * a), mul_comm a b, add_neg_cancel, zero_add,
+    sub_eq_add_neg]
+
+public instance [NoZeroDivisors α] : IsLeftCancel₀ α where
+  of_mul_left₀ {a b k} hk h := by
+    replace h := sub_eq_zero.mpr h
+    rw [←mul_sub] at h
+    rcases of_mul_eq_zero h with h | h
+    contradiction
+    exact sub_eq_zero.mp h
+
+public instance [NoZeroDivisors α] : IsRightCancel₀ α where
+  of_mul_right₀ {a b k} hk h := by
+    replace h := sub_eq_zero.mpr h
+    rw [←sub_mul] at h
+    rcases of_mul_eq_zero h with h | h
+    exact sub_eq_zero.mp h
+    contradiction
+
 end Ring

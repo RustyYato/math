@@ -126,3 +126,11 @@ public theorem sub_add_cancel [AddGroupOps α] [IsAddGroup α] (a b: α) : a - b
   rw [sub_eq_add_neg, add_assoc, neg_add_cancel, add_zero]
 public theorem div_mul_cancel [GroupOps α] [IsGroup α] (a b: α) : a / b * b = a :=
   sub_add_cancel (α := AddOfMul α) _ _
+
+public theorem sub_eq_zero [AddGroupOps α] [IsAddGroup α] {a b: α} : a - b = 0 ↔ a = b := by
+  symm; apply Iff.intro
+  intro rfl; rw [sub_self]
+  intro h;
+  rw [←zero_add b, ←h, sub_add_cancel]
+public theorem div_eq_one [GroupOps α] [IsGroup α] {a b: α} : a / b = 1 ↔ a = b :=
+  sub_eq_zero (α := AddOfMul α)
