@@ -6,6 +6,8 @@ public import Math.Data.Rat.Order
 
 import Math.Algebra.Ring.Defs.OfEquiv
 import Math.Algebra.GroupWithZero.Defs.OfEquiv
+import Math.Algebra.Semiring.Char
+import Math.Algebra.Field.Defs.Hom
 
 namespace Math
 
@@ -68,7 +70,21 @@ public instance [LEM] : FieldOps ℝ where
 
 public instance : IsRing ℝ := OfEquiv.instIsRing eqv
 public instance : IsComm ℝ := OfEquiv.instIsComm eqv
+public instance : IsZeroNeOne ℝ := OfEquiv.instIsZeroNeOne eqv
 public instance [LEM] : IsGroupWithZero ℝ := OfEquiv.instIsGroupWithZero eqv
 public instance [LEM] : IsField ℝ where
+
+public def ratCast : ℚ →+* ℝ where
+  toFun a := ⟨.const a⟩
+  map_zero := rfl
+  map_one := rfl
+  map_add _ _ := rfl
+  map_mul _ _ := rfl
+
+public instance : HasChar ℝ 0 :=
+  HasChar.of_ring_emb {
+    toRingHom := ratCast
+    injective := field_hom_inj ratCast
+  }
 
 end Real
