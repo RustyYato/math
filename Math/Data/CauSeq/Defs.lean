@@ -7,10 +7,9 @@ public import Math.Algebra.Module.Defs.Basic
 public import Math.Algebra.Group.Action.Defs.Basic
 
 import Math.Algebra.Norm.Lemmas
-import Math.Algebra.Field.Defs.Lemmas
 import Math.Algebra.Module.Ring
-import Math.Algebra.Semifield.Order.Lemmas
-import Math.Algebra.Ring.Order.Lemmas
+import Math.Algebra.Field.Defs.Lemmas
+import Math.Algebra.Field.Order.Lemmas
 
 namespace Math
 
@@ -552,12 +551,37 @@ theorem congr_is_pos {a b: CauchySeq 𝕂 𝕂} (ab: a ≈ b) (ha: IsPos a) : Is
   apply le_abs
 
 public def lt (a b: CauchySeq 𝕂 𝕂) : Prop := IsPos (b - a)
-public def le (a b: CauchySeq 𝕂 𝕂) : Prop := ¬lt b a
+public def le (a b: CauchySeq 𝕂 𝕂) : Prop := a ≈ b ∨ lt a b
 
 public instance : LE (CauchySeq 𝕂 𝕂) where
   le := le
 public instance : LT (CauchySeq 𝕂 𝕂) where
   lt := lt
+
+public theorem congr_lt {a b c d: CauchySeq 𝕂 𝕂} (ac: a ≈ c) (bd: b ≈ d) (ab: a < b) : c < d := by
+  replace ab : IsPos _ := ab
+  change IsPos _
+  apply congr_is_pos
+  show b - a ≈ _; rw [sub_eq_add_neg, sub_eq_add_neg,
+    ←one_smul (R := 𝕂) a,
+    ←one_smul (R := 𝕂) c,
+    ←neg_smul, ←neg_smul,
+   ]
+  apply congr_add; assumption
+  apply congr_smul
+  assumption
+  assumption
+
+public theorem congr_le {a b c d: CauchySeq 𝕂 𝕂} (ac: a ≈ c) (bd: b ≈ d) (ab: a ≤ b) : c ≤ d := by
+  replace ab : _ ∨ a < b := ab
+  show _ ∨ c < d
+  rcases ab with ab | ab
+  left; apply trans (symm ac)
+  apply trans ab; assumption
+  right; apply congr_lt
+  assumption
+  assumption
+  assumption
 
 public protected theorem lt_connected [LEM] (a b: CauchySeq 𝕂 𝕂) : a < b ∨ a ≈ b ∨ b < a := by
   show IsPos (b - a) ∨ _ ∨ IsPos (a - b)
@@ -569,34 +593,44 @@ public protected theorem lt_connected [LEM] (a b: CauchySeq 𝕂 𝕂) : a < b �
     rwa [sub_add_cancel, zero_add] at this
   · right; right; assumption
 public protected theorem le_refl {a b: CauchySeq 𝕂 𝕂} (h: a ≈ b) : a ≤ b := by
-  show ¬IsPos _
-  intro g
-  have : a + -b ≈ b + -b := congr_add h (-b).IsCauchy
-  rw [add_neg_cancel, ←sub_eq_add_neg] at this
-  exact IsPos.not_zero (congr_is_pos this g)
-public protected theorem le_trans [LEM] {a b c: CauchySeq 𝕂 𝕂} (h: a ≤ b) (g: b ≤ c) : a ≤ c := by
-  show ¬IsPos _
-  replace g : ¬IsPos _ := g
-  replace h : ¬IsPos _ := h
-  intro x
-  rcases IsPos.connected (c - b) with g₀ | g₀ | g₀
-  · rw [neg_sub] at g₀; contradiction
-  · have : (a - c) + (c - b) ≈ (a - c) + 0 := congr_add (a - c).IsCauchy g₀
-    rw [←add_sub_assoc, sub_add_cancel, add_zero] at this
-    have := congr_is_pos (symm this) x
-    contradiction
-  · have := IsPos.add x g₀
-    rw [←add_sub_assoc, sub_add_cancel] at this
-    contradiction
-public protected theorem antisymm [LEM] {a b: CauchySeq 𝕂 𝕂} (ha: a ≤ b) (hb: b ≤ a) : a ≈ b := by
-  replace ha : ¬IsPos _ := ha
-  replace hb : ¬IsPos _ := hb
-  rw [←neg_sub] at hb
-  rcases IsPos.connected (a - b) with _ | h | _
-  contradiction
-  · have : (a - b) + b ≈ 0 + b := congr_add h b.IsCauchy
-    rw [sub_add_cancel, zero_add] at this
+  change _ ∨ _
+  left; assumption
+public protected theorem le_trans {a b c: CauchySeq 𝕂 𝕂} (h: a ≤ b) (g: b ≤ c) : a ≤ c := by
+  change _ ∨ _
+  replace h : _ ∨ _ := h
+  replace g : _ ∨ _ := g
+  rcases h with h | h
+  <;> rcases g with g | g
+  left; exact trans h g
+  right; apply congr_lt; symm; assumption; rfl; assumption
+  right; apply congr_lt; rfl; assumption; assumption
+  right
+  show IsPos _
+  rw [←add_zero c, ←neg_add_cancel b,
+    ←add_assoc, add_sub_assoc, ←sub_eq_add_neg]
+  apply IsPos.add <;> assumption
+public protected theorem antisymm {a b: CauchySeq 𝕂 𝕂} (ha: a ≤ b) (hb: b ≤ a) : a ≈ b := by
+  rcases ha with ha | ha
+  assumption
+  rcases hb with hb | hb
+  symm; assumption
+  have := IsPos.add ha hb
+  rw [←neg_sub, neg_add_cancel] at this
+  nomatch IsPos.not_zero this
+public protected theorem lt_iff_le_and_not_ge {a b: CauchySeq 𝕂 𝕂} : a < b ↔ a ≤ b ∧ ¬b ≤ a := by
+  apply Iff.intro
+  · intro h; apply And.intro
+    right; assumption
+    intro g; rcases g with g | g
+    have : IsPos _ := congr_lt (by rfl) g h
+    rw [sub_self] at this
+    exact IsPos.not_zero this
+    have := IsPos.add g h
+    rw [←neg_sub, neg_add_cancel] at this
+    exact IsPos.not_zero this
+  · intro ⟨h, g⟩
+    rcases h with h | h
+    nomatch g (.inl (symm h))
     assumption
-  contradiction
 
 end
