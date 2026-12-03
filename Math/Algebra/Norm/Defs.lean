@@ -26,6 +26,13 @@ public class IsLawfulSubMulNorm (α: Type*) (κ: outParam Type*)
   : Prop extends IsLawfulSemiNorm α κ where
   norm_mul_le_mul_norm (a b: α) : ‖a * b‖ ≤ ‖a‖ * ‖b‖
 
+public class IsLawfulSubInvNorm (α: Type*) (κ: outParam Type*)
+  [Norm α κ] [Norm κ κ] [SMul κ α] [One α] [Add α] [Mul α] [Zero κ] [Add κ] [Mul κ] [LE κ] [LT κ]
+  : Prop extends IsLawfulSubMulNorm α κ where
+  norm_inv_le_const : ∃k: κ, 0 < k ∧ ∀a b: α, a * b = 1 -> ‖a‖ * ‖b‖ ≤ k
+
+export IsLawfulSubInvNorm (norm_inv_le_const)
+
 public class IsLawfulMulNorm (α: Type*) (κ: outParam Type*)
   [Norm α κ] [Norm κ κ] [SMul κ α] [Add α] [Mul α] [Zero κ] [Add κ] [Mul κ] [LE κ]
   : Prop extends IsLawfulSemiNorm α κ where

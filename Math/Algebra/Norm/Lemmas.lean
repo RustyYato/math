@@ -49,7 +49,7 @@ variable
   [IsLawfulOne γ] [IsLeftCancel₀ γ]
   [IsLawfulNorm α γ] [IsLawfulMulNorm α γ]
 
-@[simp] theorem norm_one : ‖(1: α)‖ = 1 := by
+@[simp] public theorem norm_one : ‖(1: α)‖ = 1 := by
   have : ‖(1: α)‖ = ‖(1: α)‖ * ‖(1: α)‖ := by
     rw (occs := [1]) [←one_mul 1]
     rw [norm_mul]

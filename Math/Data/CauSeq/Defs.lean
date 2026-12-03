@@ -141,6 +141,13 @@ public instance instSetoid : Setoid (CauchySeq V 𝕂) where
 @[symm] public theorem symm {a b: CauchySeq V 𝕂} : a ≈ b -> b ≈ a := instSetoid.symm
 public theorem trans {a b: CauchySeq V 𝕂} : a ≈ b -> b ≈ c -> a ≈ c := instSetoid.trans
 
+public theorem congr_eq (f: CauchySeq V 𝕂) (g: ℕ -> V) (h: Eventually fun i => f i = g i) : IsCauchyEq f g := by
+  intro ε ε_pos
+  have ⟨k, hk⟩ := (f.IsCauchy ε ε_pos).merge h.to₂
+  exists k; intro i j hi hj
+  replace ⟨hk, h⟩ := hk j i hj hi
+  rwa [←h, norm_sub_comm]
+
 @[expose] public def copy (a: CauchySeq V 𝕂) (s: ℕ -> V) (h: ∀i, a i = s i) : CauchySeq V 𝕂 where
   toSeq := s
   isCauchy ε ε_pos := by
@@ -786,5 +793,137 @@ public theorem CauchySeq.norm_eq_of_nonneg {a: CauchySeq 𝕂 𝕂} (ha: 0 ≤ a
   apply hk
   apply le_trans k_le_k'
   assumption
+
+variable [LEM] [DecidableEq V] [IsLawfulSubMulNorm V 𝕂] [IsLawfulSubInvNorm V 𝕂] [IsComm V]
+
+public def safe_inv (a: ℕ -> V) (i: ℕ) : V :=
+  if h:a i = 0 then 0 else (a i)⁻¹?
+
+public theorem congr_inv (a b: CauchySeq V 𝕂) (h: a ≈ b) (ha: ¬a ≈ 0) :
+  IsCauchyEq (safe_inv a) (safe_inv b) := by
+  rcases nonneg_norm a with h | norm_a_pos
+  · nomatch ha <| CauchySeq.norm_eq_zero_iff.mp (symm h)
+  replace norm_a_pos : 0 < ‖a‖ := norm_a_pos
+  have norm_b_pos := congr_lt (d := ‖b‖) (refl _) (congr_norm h) norm_a_pos
+  replace norm_a_pos : IsPos _ := norm_a_pos
+  replace norm_b_pos : IsPos _ := norm_b_pos
+  rw [sub_zero] at norm_a_pos norm_b_pos
+  obtain ⟨A, A_pos, hA⟩ := norm_a_pos
+  obtain ⟨B, B_pos, hB⟩ := norm_b_pos
+  have ⟨K, K_pos, hK⟩ := norm_inv_le_const (α := V)
+  have ⟨n, hn⟩ := hA.merge hB; dsimp at hn
+  intro ε ε_pos
+  have : 0 < A * B := by
+    apply pos_mul_of_pos
+    assumption
+    assumption
+  have ⟨k, n_le_k, hk⟩ := (h (ε * ((A * B) * K⁻¹? ^ (2))) (by
+    apply pos_mul_of_pos
+    assumption
+    apply pos_mul_of_pos
+    assumption
+    erw [pown_two]
+    apply pos_mul_of_pos
+    iterate 2
+      apply pos_inv?
+      assumption)).bound n
+  exists k; intro i j hi hj
+  replace ⟨ha, x⟩ := hn i (le_trans n_le_k hi); clear x
+  replace ⟨x, hb⟩ := hn j (le_trans n_le_k hj); clear x
+  unfold safe_inv
+  rw [dite_eq_right (by
+    intro g
+    rw [g, norm_zero] at ha
+    exact not_lt_of_le ha A_pos), dite_eq_right (by
+    intro g
+    rw [g, norm_zero] at hb
+    exact not_lt_of_le hb B_pos)]
+  rw [←one_div?, ←one_div?, div?_sub_div?, one_mul, one_mul]
+  rw [div?_eq_mul_inv?]
+  apply lt_of_le_of_lt
+  apply norm_mul_le_mul_norm
+  have norma_ne_zero : ‖a i‖ ≠ 0 := by
+    intro h; rw [h] at ha
+    exact not_lt_of_le ha A_pos
+  have normb_ne_zero : ‖b j‖ ≠ 0 := by
+    intro h; rw [h] at hb
+    exact not_lt_of_le hb B_pos
+  have _ : a i ≠ 0 := by
+    intro h; apply norma_ne_zero
+    rw [h, norm_zero]
+  have _ : b j ≠ 0 := by
+    intro h; apply normb_ne_zero
+    rw [h, norm_zero]
+  have : A * B ≤ ‖a i‖ * ‖b j‖ := by
+    apply le_trans
+    apply mul_le_mul_of_nonneg_left
+    assumption; apply le_of_lt; assumption
+    apply mul_le_mul_of_nonneg_right
+    assumption; apply nonneg_norm
+  rw [←mul_one ε, ←mul_inv?_cancel (A * B * K⁻¹? ^ 2) (by invert_tactic), ←mul_assoc ε]
+  rw [norm_sub_comm]
+  apply lt_of_lt_of_le
+  apply mul_lt_mul_of_pos_right
+  apply hk; assumption; assumption
+  · apply norm_pos.mpr
+    invert_tactic
+  apply mul_le_mul_of_nonneg_left
+  · rw (occs := [2]) [inv?_mul_inv?']
+    conv in (_ ^ 2) => {
+      rw [←powz?_negSucc (a := K) _ (by invert_tactic)]
+    }
+    rw [←powz?_neg _ _ (by invert_tactic)]
+    conv in (-Int.negSucc _) => { rw [Int.neg_negSucc] }
+    rw [powz?_ofNat]
+    show _ ≤ _ * K ^ 2
+    apply le_of_mul_le_mul_of_pos_left
+    show _ < A * B; apply pos_mul_of_pos <;> assumption
+    rw [←mul_assoc, mul_inv?_cancel, one_mul]
+    apply le_trans; apply mul_le_mul_of_nonneg_right
+    exact this; apply nonneg_norm
+    rw [inv?_mul_inv?_rev' _ _ (by invert_tactic)]
+    apply le_trans; apply mul_le_mul_of_nonneg_left
+    apply norm_mul_le_mul_norm
+    apply nonneg_mul <;> (apply le_trans _ (by assumption); apply le_of_lt; assumption)
+    rw [←mul_assoc, mul_comm, mul_assoc, ←mul_assoc _ ‖a i‖, mul_comm _ ‖a i‖, pown_two]
+    apply le_trans; apply mul_le_mul_of_nonneg_left
+    · apply hK; rw [mul_inv?_cancel]
+    · apply nonneg_mul
+      apply nonneg_norm
+      apply nonneg_norm
+    apply mul_le_mul_of_nonneg_right
+    · apply hK; rw[ mul_inv?_cancel]
+    · apply le_of_lt; assumption
+  apply le_of_lt
+  apply pos_mul_of_pos
+  assumption
+  apply pos_mul_of_pos
+  assumption
+  rw [pown_two]
+  apply pos_mul_of_pos
+  all_goals
+  apply pos_inv?
+  assumption
+
+public instance : CheckedInv (CauchySeq V 𝕂) (fun a => ¬a ≈ 0) where
+  checked_inv a ha := {
+    toSeq := safe_inv a
+    isCauchy := by apply congr_inv; rfl; assumption
+  }
+
+public protected theorem inv?_mul_cancel (a: CauchySeq V 𝕂) (ha: ¬a ≈ 0) : a⁻¹? * a ≈ 1 := by
+  rcases nonneg_norm a with h | norm_a_pos
+  · nomatch ha <| CauchySeq.norm_eq_zero_iff.mp (symm h)
+  replace norm_a_pos : 0 < ‖a‖ := norm_a_pos
+  replace norm_a_pos : IsPos _ := norm_a_pos
+  rw [sub_zero] at norm_a_pos
+  obtain ⟨A, A_pos, k, hk⟩ := norm_a_pos
+  apply congr_eq
+  exists k; intro i hi
+  replace hk := hk i hi; dsimp at hk
+  show safe_inv a i * a i = 1
+  unfold safe_inv; rw [dite_eq_right (by
+    intro h; rw [h, norm_zero] at hk
+    exact not_lt_of_le hk A_pos), inv?_mul_cancel]
 
 end

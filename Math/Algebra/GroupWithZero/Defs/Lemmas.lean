@@ -272,3 +272,16 @@ public theorem powz?_neg [NoZeroDivisors α] (a: α) (n: ℤ) (h: a ≠ 0) : a ^
 public theorem zero_div? (a: α) (h: a ≠ 0) : 0 /? a = 0 := by
   apply of_mul_right₀ h
   rw [div?_mul_cancel, zero_mul]
+
+public theorem inv?_mul_inv?_rev [NoZeroDivisors α] (a b: α) (ha: a ≠ 0) (hb: b ≠ 0) : a⁻¹? * b⁻¹? = (b * a)⁻¹? := by
+  apply eq_inv?_of_mul
+  rw [mul_assoc, ←mul_assoc _  b, inv?_mul_cancel, one_mul, inv?_mul_cancel]
+
+public theorem inv?_mul_inv? [NoZeroDivisors α] (a b: α) [IsCommAt a b] (ha: a ≠ 0) (hb: b ≠ 0) : a⁻¹? * b⁻¹? = (a * b)⁻¹? := by
+  rw [mul_comm, inv?_mul_inv?_rev]
+
+public theorem inv?_mul_inv?_rev' [NoZeroDivisors α] (a b: α) (h: a * b ≠ 0) : (b * a)⁻¹? = a⁻¹? * b⁻¹? := by
+  symm; rw [inv?_mul_inv?_rev]
+
+public theorem inv?_mul_inv?' [NoZeroDivisors α] (a b: α) [IsCommAt a b] (h: a * b ≠ 0) : (a * b)⁻¹? = a⁻¹? * b⁻¹? := by
+  symm; rw[ inv?_mul_inv?]
