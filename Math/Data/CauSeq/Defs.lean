@@ -346,6 +346,59 @@ variable
   [IsLawfulSubMulNorm V 𝕂] [IsLawfulNorm V 𝕂]
   [IsModule 𝕂 V]
 
+public theorem congr_smul' (a c: CauchySeq 𝕂 𝕂) (b d: CauchySeq V 𝕂) (ac: a ≈ c) (bd: b ≈ d) :
+  IsCauchyEq (fun i => a i • b i) (fun i => c i • d i) := by
+  intro ε ε_pos
+  have ⟨A, A_pos, hA⟩ := a.bounded_with 0
+  have ⟨D, D_pos, hD⟩ := d.bounded_with 0
+  let ε₀ := ε /? (2: ℕ) /? D
+  let ε₁ := ε /? (2: ℕ) /? A
+  have ε₀_pos : 0 < ε₀ := by
+    apply pos_div?
+    apply pos_half
+    assumption
+    assumption
+  have ε₁_pos : 0 < ε₁ := by
+    apply pos_div?
+    apply pos_half
+    assumption
+    assumption
+
+  replace ⟨k, hk⟩ := (ac _ ε₀_pos).merge (bd _ ε₁_pos)
+  exists k; intro i j hi hj; dsimp
+  replace ⟨ac, bd⟩ := hk  i j hi hj; clear hk
+  rw [←add_zero (a i • _),
+    ←neg_add_cancel (a i • d j), ←smul_neg,
+    ←add_assoc, add_sub_assoc, ←smul_add, ←sub_smul,
+    ←sub_eq_add_neg, ←half_add_half ε]
+  apply lt_of_le_of_lt
+  apply norm_add_le_add_norm
+  apply add_lt_add
+  · rw [smul_norm]
+    apply lt_of_le_of_lt
+    apply mul_le_mul_of_nonneg_right
+    apply hA
+    apply nonneg_norm
+    apply lt_of_mul_lt_mul_of_pos_left
+    exact pos_inv? _ A_pos
+    rw [←mul_assoc, inv?_mul_cancel, one_mul, mul_comm _, ←div?_eq_mul_inv?]
+    assumption
+  · rw [smul_norm]
+    apply lt_of_le_of_lt
+    apply mul_le_mul_of_nonneg_left
+    apply hD
+    apply nonneg_norm
+    apply lt_of_mul_lt_mul_of_pos_right
+    exact pos_inv? _ D_pos
+    rw [mul_assoc, mul_inv?_cancel, mul_one, ←div?_eq_mul_inv?]
+    assumption
+
+public instance : SMul (CauchySeq 𝕂 𝕂) (CauchySeq V 𝕂) where
+  smul a b := {
+    toSeq i := a i • b i
+    isCauchy := by apply congr_smul' <;> rfl
+  }
+
 public theorem congr_mul (a b c d: CauchySeq V 𝕂) (ac: a ≈ c) (bd: b ≈ d) :
   IsCauchyEq (fun i => a i * b i) (fun i => c i * d i) := by
   intro ε ε_pos
@@ -449,7 +502,7 @@ end
 section
 
 variable
-  {V 𝕂: Type*}
+  {𝕂: Type*}
   [FieldOps 𝕂] [IsField 𝕂]
   [LE 𝕂] [LT 𝕂] [IsLinearOrder 𝕂]
   [IsStrictOrderedSemiring 𝕂] [IsZeroLEOne 𝕂]
@@ -457,7 +510,6 @@ variable
   [IsOrderedCancelAddCommMonoid 𝕂]
 
 def IsPos (c: CauchySeq 𝕂 𝕂) : Prop := ∃B: 𝕂, 0 < B ∧ Eventually fun i => B ≤ c i
--- def IsNonneg (c: CauchySeq 𝕂 𝕂) : Prop := ∃s: CauchySeq 𝕂 𝕂, c ≈ s ∧ ∀i, 0 ≤ s i
 
 theorem IsPos.add {a b: CauchySeq 𝕂 𝕂} : a.IsPos -> b.IsPos -> (a + b).IsPos := by
   intro ⟨A, A_pos, hA⟩ ⟨B, B_pos, hB⟩
@@ -672,7 +724,23 @@ public protected theorem pointwise_le [LEM] {a b: CauchySeq 𝕂 𝕂} (a_le_b: 
   · left; symm; assumption
   · right; assumption
 
-public instance [LEM] : IsLawfulSemiNorm (CauchySeq 𝕂 𝕂) (CauchySeq 𝕂 𝕂) where
+end
+
+section
+
+variable
+  {V 𝕂: Type*}
+  [FieldOps V] [IsDivisionRing V]
+  [FieldOps 𝕂] [IsField 𝕂]
+  [LE 𝕂] [LT 𝕂] [IsLinearOrder 𝕂]
+  [IsStrictOrderedSemiring 𝕂]
+  [IsOrderedCancelAddCommMonoid 𝕂] [IsZeroLEOne 𝕂]
+  [Norm 𝕂 𝕂] [IsLawfulRealAbsoluteValue 𝕂]
+  [Norm V 𝕂] [SMul 𝕂 V]
+  [IsLawfulNorm V 𝕂]
+  [IsModule 𝕂 V]
+
+public instance [LEM] [IsLawfulSubMulNorm V 𝕂] : IsLawfulSemiNorm (CauchySeq V 𝕂) (CauchySeq 𝕂 𝕂) where
   nonneg_norm a := by
     apply CauchySeq.pointwise_le
     intro i; apply nonneg_norm
@@ -681,7 +749,7 @@ public instance [LEM] : IsLawfulSemiNorm (CauchySeq 𝕂 𝕂) (CauchySeq 𝕂 �
     apply CauchySeq.pointwise_le
     intro i; apply norm_add_le_add_norm
 
-public theorem CauchySeq.norm_eq_zero_iff {a: CauchySeq 𝕂 𝕂} : ‖a‖ ≈ 0 ↔ a ≈ 0 := by
+public theorem CauchySeq.norm_eq_zero_iff {a: CauchySeq V 𝕂} : ‖a‖ ≈ 0 ↔ a ≈ 0 := by
   apply Iff.intro
   · intro h
     intro ε pos
@@ -692,10 +760,10 @@ public theorem CauchySeq.norm_eq_zero_iff {a: CauchySeq 𝕂 𝕂} : ‖a‖ ≈
     rw [sub_zero]; rwa [sub_zero, abs_norm] at h
   · intro h
     apply CauchySeq.trans
-    show ‖a‖ ≈ ‖(0: CauchySeq 𝕂 𝕂)‖
+    show ‖a‖ ≈ ‖(0: CauchySeq V 𝕂)‖
     apply congr_norm h
     intro ε pos; exists 0; intro i j hi hj
-    show ‖‖(0: 𝕂)‖ - 0‖ < ε
+    show ‖‖(0: V)‖ - 0‖ < ε
     rwa [norm_zero, sub_zero, norm_zero]
 
 public theorem CauchySeq.norm_eq_of_nonneg {a: CauchySeq 𝕂 𝕂} (ha: 0 ≤ a) : ‖a‖ ≈ a := by
