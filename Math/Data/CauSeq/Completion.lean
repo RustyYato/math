@@ -166,6 +166,62 @@ public instance : Pow (CauchySeq.Completion V 𝕂) ℕ where
 public instance : IsRing (CauchySeq.Completion V 𝕂) :=
   OfEquiv.instIsRing CauchySeq.Completion.eqv
 
+public instance : SMul (CauchySeq.Completion 𝕂 𝕂) (CauchySeq.Completion V 𝕂) where
+  smul := lift₂ (fun r s => mk (r • s)) <| by
+    intros; apply sound; apply congr_smul'
+    assumption
+    assumption
+
+end
+
+section
+
+variable
+  {𝕂: Type*}
+  [FieldOps 𝕂] [IsField 𝕂]
+  [LE 𝕂] [LT 𝕂] [IsLinearOrder 𝕂]
+  [IsStrictOrderedSemiring 𝕂] [IsZeroLEOne 𝕂]
+  [Norm 𝕂 𝕂] [IsLawfulRealAbsoluteValue 𝕂]
+  [IsOrderedCancelAddCommMonoid 𝕂]
+
+public instance : LT (CauchySeq.Completion 𝕂 𝕂) where
+  lt := lift₂ (fun a b => a < b) <| by
+    intro a b c d h g; simp; apply Iff.intro
+    apply congr_lt; assumption; assumption
+    apply congr_lt; symm; assumption; symm; assumption
+public instance : LE (CauchySeq.Completion 𝕂 𝕂) where
+  le := lift₂ (fun a b => a ≤ b) <| by
+    intro a b c d h g; simp; apply Iff.intro
+    apply congr_le; assumption; assumption
+    apply congr_le; symm; assumption; symm; assumption
+
+public instance : IsPartialOrder (CauchySeq.Completion 𝕂 𝕂) where
+  lt_iff_le_and_not_ge {a b} := by
+    induction a; induction b
+    exact CauchySeq.lt_iff_le_and_not_ge
+  refl a := by
+    induction a;
+    apply CauchySeq.le_refl
+    rfl
+  htrans {a b c} := by
+    induction a; induction b; induction c
+    apply CauchySeq.le_trans
+  antisymm {a b} := by
+    induction a; induction b
+    intro h g
+    apply sound
+    apply CauchySeq.antisymm
+    assumption
+    assumption
+public instance [LEM] : IsLinearOrder (CauchySeq.Completion 𝕂 𝕂) where
+  connected a b := by
+    induction a with | _ a =>
+    induction b with | _ b =>
+    rcases CauchySeq.lt_connected a b with _ | _ | _
+    left; assumption
+    right; left; apply sound; assumption
+    right; right; assumption
+
 end
 
 end Completion
