@@ -145,6 +145,9 @@ public theorem pos_div?_natCast [IsOrderedCancelAddCommMonoid α] {a: α} (ha: 0
   assumption
   apply pos_natCast
 
+public theorem pos_half [IsOrderedCancelAddCommMonoid α] {a: α} (ha: 0 < a) : 0 < a /? (2: ℕ) :=
+  pos_div?_natCast ha 1
+
 public theorem inv?_le_inv? [IsComm α] {a b: α} (ha: 0 < a) (h: a ≤ b) : b⁻¹?~(by
     have := lt_of_lt_of_le ha h
     invert_tactic) ≤ a⁻¹? := by
