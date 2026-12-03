@@ -10,6 +10,7 @@ import Math.Algebra.Norm.Lemmas
 import Math.Algebra.Field.Defs.Lemmas
 import Math.Algebra.Module.Ring
 import Math.Algebra.Semifield.Order.Lemmas
+import Math.Algebra.Ring.Order.Lemmas
 
 namespace Math
 
@@ -123,6 +124,60 @@ public theorem trans {a b: CauchySeq V 𝕂} : a ≈ b -> b ≈ c -> a ≈ c := 
     exists k; intro i j hi hj
     replace hk := hk i j hi hj
     dsimp at hk; rwa [←h, ←h]
+
+public theorem bounded (c: CauchySeq V 𝕂) : ∃B, ∀i, ‖c i‖ ≤ B := by
+  have ⟨k, hk⟩ := c.IsCauchy 1 (zero_lt_one _)
+  have : ∃B: 𝕂, ∀i ≤ k, ‖c i‖ ≤ B := by
+    clear hk
+    induction k with
+    | zero =>
+      exists ‖c 0‖
+      intro i hi; cases Nat.le_zero.mp hi
+      rfl
+    | succ k ih =>
+      obtain ⟨B, hB⟩ := ih
+      rcases le_total B ‖c (k + 1)‖ with h | h
+      exists ‖c (k + 1)‖; intro i hi
+      rcases Nat.le_or_eq_of_le_succ hi with hi | hi
+      apply le_trans (hB _ hi)
+      assumption
+      rw [hi]
+      exists B
+      intro i hi
+      rcases Nat.le_or_eq_of_le_succ hi with hi | hi
+      apply hB i hi
+      rwa [hi]
+  obtain ⟨B, hB⟩ := this
+  dsimp at hk
+  exists B + 1
+  intro i
+  rcases Nat.lt_or_ge k i with hi | hi
+  · apply le_trans
+    show ‖c i‖ ≤ ‖c k‖ + ‖c i - c k‖
+    apply flip le_trans
+    apply norm_add_le_add_norm
+    rw [add_comm, sub_add_cancel]
+    apply add_le_add
+    apply hB; rfl
+    apply le_of_lt; apply hk
+    apply le_of_lt; assumption
+    rfl
+  · apply le_trans
+    apply hB; assumption
+    apply le_add_right
+    apply zero_le_one
+
+public theorem bounded_with (c: CauchySeq V 𝕂) (lb: 𝕂) : ∃B, lb < B ∧ ∀i, ‖c i‖ ≤ B := by
+  obtain ⟨B, hB⟩ := c.bounded
+  rcases em (lb < B) with h | h
+  exists B; rw [not_lt] at h
+  exists lb + 1
+  apply And.intro
+  rw (occs := [1]) [←add_zero lb]; apply add_lt_add_left; exact zero_lt_one _
+  intro i; apply le_trans (hB _)
+  apply le_trans h
+  apply le_add_right
+  exact zero_le_one _
 
 @[expose] public def const (v: V) : CauchySeq V 𝕂 where
   toSeq _ := v
