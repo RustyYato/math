@@ -44,6 +44,17 @@ public theorem Eventually₂.merge (h: Eventually₂ P) (g: Eventually₂ Q) :
   apply h₁; apply le_trans _ hi; apply right_le_max
   apply le_trans _ hj; apply right_le_max
 
+public theorem Eventually₂.bound (h: Eventually₂ P) (n: ℕ) :
+  ∃k, n ≤ k ∧ ∀i j, k ≤ i -> k ≤ j -> P i j := by
+  obtain ⟨k, h⟩ := h
+  exists k ⊔ n
+  apply And.intro
+  apply right_le_max
+  intro i j hi hj
+  apply h
+  apply le_trans _ hi; apply left_le_max
+  apply le_trans _ hj; apply left_le_max
+
 @[expose] public def IsCauchyEq
   [AddGroupOps V] [IsAddGroup V] [IsAddComm V]
   [FieldOps 𝕂] [IsField 𝕂]
@@ -446,6 +457,7 @@ variable
   [IsOrderedCancelAddCommMonoid 𝕂]
 
 def IsPos (c: CauchySeq 𝕂 𝕂) : Prop := ∃B: 𝕂, 0 < B ∧ Eventually fun i => B ≤ c i
+-- def IsNonneg (c: CauchySeq 𝕂 𝕂) : Prop := ∃s: CauchySeq 𝕂 𝕂, c ≈ s ∧ ∀i, 0 ≤ s i
 
 theorem IsPos.add {a b: CauchySeq 𝕂 𝕂} : a.IsPos -> b.IsPos -> (a + b).IsPos := by
   intro ⟨A, A_pos, hA⟩ ⟨B, B_pos, hB⟩
@@ -632,5 +644,79 @@ public protected theorem lt_iff_le_and_not_ge {a b: CauchySeq 𝕂 𝕂} : a < b
     rcases h with h | h
     nomatch g (.inl (symm h))
     assumption
+
+public instance (priority := low) : IsLawfulSubMulNorm 𝕂 𝕂 := inferInstance
+
+public protected theorem lt_iff_pos_sub {a b: CauchySeq 𝕂 𝕂} : a < b ↔ 0 < b - a := by
+  show IsPos _ ↔ IsPos _
+  rw [sub_zero]
+public protected theorem le_iff_eq_or_lt {a b: CauchySeq 𝕂 𝕂} : a ≤ b ↔ a ≈ b ∨ a < b := by rfl
+public protected theorem pos_add {a b: CauchySeq 𝕂 𝕂} : 0 < a -> 0 < b -> 0 < a + b := by
+  show IsPos _ -> IsPos _ -> IsPos _
+  iterate 3 rw [sub_zero]
+  apply IsPos.add
+public protected theorem pos_mul {a b: CauchySeq 𝕂 𝕂} : 0 < a -> 0 < b -> 0 < a * b := by
+  show IsPos _ -> IsPos _ -> IsPos _
+  iterate 3 rw [sub_zero]
+  apply IsPos.mul
+
+public protected theorem pointwise_le [LEM] {a b: CauchySeq 𝕂 𝕂} (a_le_b: ∀i, a i ≤ b i) : a ≤ b := by
+  rcases CauchySeq.lt_connected b a with h | h | h
+  · exfalso; replace h : IsPos (a - b) := h
+    obtain ⟨B, B_pos, k, hk⟩ := h
+    dsimp at hk
+    replace hk := hk k (le_refl _)
+    replace hk := lt_of_lt_of_le B_pos hk
+    rw [lt_sub_iff_add_lt, zero_add] at hk
+    exact not_lt_of_le (a_le_b _) hk
+  · left; symm; assumption
+  · right; assumption
+
+public instance [LEM] : IsLawfulSemiNorm (CauchySeq 𝕂 𝕂) (CauchySeq 𝕂 𝕂) where
+  nonneg_norm a := by
+    apply CauchySeq.pointwise_le
+    intro i; apply nonneg_norm
+  smul_norm k a := by ext; apply smul_norm
+  norm_add_le_add_norm a b := by
+    apply CauchySeq.pointwise_le
+    intro i; apply norm_add_le_add_norm
+
+public theorem CauchySeq.norm_eq_zero_iff {a: CauchySeq 𝕂 𝕂} : ‖a‖ ≈ 0 ↔ a ≈ 0 := by
+  apply Iff.intro
+  · intro h
+    intro ε pos
+    replace ⟨k, h⟩ := h _ pos
+    exists k; intro i j hi hj
+    replace h : ‖‖a i‖ - 0‖ < ε := h i j hi hj
+    show ‖a i - 0‖ < _
+    rw [sub_zero]; rwa [sub_zero, abs_norm] at h
+  · intro h
+    apply CauchySeq.trans
+    show ‖a‖ ≈ ‖(0: CauchySeq 𝕂 𝕂)‖
+    apply congr_norm h
+    intro ε pos; exists 0; intro i j hi hj
+    show ‖‖(0: 𝕂)‖ - 0‖ < ε
+    rwa [norm_zero, sub_zero, norm_zero]
+
+public theorem CauchySeq.norm_eq_of_nonneg {a: CauchySeq 𝕂 𝕂} (ha: 0 ≤ a) : ‖a‖ ≈ a := by
+  rw [CauchySeq.le_iff_eq_or_lt] at ha
+  rcases ha with ha | ha
+  apply trans _ ha
+  replace ha := symm ha
+  apply norm_eq_zero_iff.mpr
+  assumption
+  replace : IsPos (a - 0) := ha
+  rw [sub_zero] at this
+  obtain ⟨B, B_pos, k, hk⟩ := this
+  intro ε ε_pos; dsimp at hk
+  have ⟨k', k_le_k', hk'⟩ := (a.IsCauchy ε ε_pos).bound k
+  exists k'; intro i j hi hj
+  replace hk' := hk' i j hi hj
+  change ‖‖a i‖ - a j‖ < ε
+  rwa [norm_of_nonneg (a i)]
+  apply le_trans (le_of_lt B_pos)
+  apply hk
+  apply le_trans k_le_k'
+  assumption
 
 end
