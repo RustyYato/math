@@ -302,24 +302,69 @@ end
 section
 
 variable
-  {𝕂: Type*} [LEM]
+  {𝕂: Type*}
   [FieldOps 𝕂] [IsField 𝕂]
   [LE 𝕂] [LT 𝕂] [IsLinearOrder 𝕂]
   [IsStrictOrderedSemiring 𝕂]
   [IsOrderedCancelAddCommMonoid 𝕂] [IsZeroLEOne 𝕂]
   [Norm 𝕂 𝕂] [IsLawfulRealAbsoluteValue 𝕂]
 
-public instance : IsLawfulRealAbsoluteValue (CauchySeq.Completion 𝕂 𝕂) where
-  toIsLawfulNorm := cast (by
+public instance [LEM] : IsLawfulNorm (CauchySeq.Completion 𝕂 𝕂) (CauchySeq.Completion 𝕂 𝕂) := cast (by
     congr; unfold instSMul_1 instSMulOfMul
     congr; ext a b
     induction a
     induction b
     rfl) (instIsLawfulNorm (V := 𝕂) (𝕂 := 𝕂))
+public instance [LEM] : IsLawfulRealAbsoluteValue (CauchySeq.Completion 𝕂 𝕂) where
   norm_of_nonneg a ha := by
     induction a with | _ a =>
     apply sound; apply CauchySeq.norm_eq_of_nonneg
     assumption
+
+public instance : IsZeroNeOne (CauchySeq.Completion 𝕂 𝕂) where
+  zero_ne_one h := by
+    have : ¬‖(1: 𝕂)‖ = 0 := by
+      intro h
+      exact zero_ne_one (of_norm_eq_zero h).symm
+    have ⟨k, hk⟩ := (exact h.symm) (‖(1: 𝕂)‖: 𝕂) (by
+      apply lt_of_le_of_ne
+      apply nonneg_norm
+      symm; assumption)
+    replace hk : ‖(1: 𝕂) - 0‖ < _ := hk k k (le_refl _) (le_refl _)
+    rw [sub_zero] at hk
+    exact lt_irrefl hk
+
+end
+
+section
+
+variable
+  {V 𝕂: Type*}
+  [RingOps V] [IsRing V] [IsZeroNeOne V]
+  [FieldOps 𝕂] [IsField 𝕂]
+  [LE 𝕂] [LT 𝕂] [IsLinearOrder 𝕂]
+  [IsStrictOrderedSemiring 𝕂]
+  [IsOrderedCancelAddCommMonoid 𝕂] [IsZeroLEOne 𝕂]
+  [Norm 𝕂 𝕂] [IsLawfulRealAbsoluteValue 𝕂]
+  [Norm V 𝕂] [SMul 𝕂 V]
+  [IsLawfulNorm V 𝕂]
+  [IsModule 𝕂 V] [IsLawfulSubInvNorm V 𝕂]
+
+public instance : IsZeroNeOne (CauchySeq.Completion V 𝕂) where
+  zero_ne_one h := by
+    have : ¬‖(1: 𝕂)‖ = 0 := by
+      intro h
+      exact zero_ne_one (of_norm_eq_zero h).symm
+    have : ‖(1: V)‖ ≠ 0 := by
+      intro g
+      exact zero_ne_one (of_norm_eq_zero g).symm
+    have ⟨k, hk⟩ := (exact h.symm) (‖(1: V)‖: 𝕂) (by
+      apply lt_of_le_of_ne
+      apply nonneg_norm
+      symm; assumption)
+    replace hk : ‖(1: V) - 0‖ < _ := hk k k (le_refl _) (le_refl _)
+    rw [sub_zero] at hk
+    exact lt_irrefl (α := 𝕂) (a := ‖(1: V)‖) hk
 
 end
 
@@ -336,21 +381,6 @@ variable
   [Norm V 𝕂] [SMul 𝕂 V]
   [IsLawfulNorm V 𝕂]
   [IsModule 𝕂 V] [IsLawfulSubInvNorm V 𝕂]
-
-public instance : IsZeroNeOne (CauchySeq.Completion V 𝕂) where
-  zero_ne_one h := by
-    replace h := congrArg (fun x => ‖x‖) h.symm
-    rw [norm_zero] at h
-    have : ¬‖(1: V)‖ = 0 := by
-      intro h
-      exact zero_ne_one (of_norm_eq_zero h).symm
-    have ⟨k, hk⟩ := (exact h) (‖(1: V)‖: 𝕂) (by
-      apply lt_of_le_of_ne
-      apply nonneg_norm
-      symm; assumption)
-    replace hk : ‖‖(1: V)‖ - 0‖ < _ := hk k k (le_refl _) (le_refl _)
-    rw [sub_zero, abs_norm] at hk
-    exact lt_irrefl hk
 
 public theorem const_inj : Function.Injective (const (V := V) (𝕂 := 𝕂)) :=
   field_hom_inj (constHom (V := V) (𝕂 := 𝕂))
