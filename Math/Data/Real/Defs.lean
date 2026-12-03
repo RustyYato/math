@@ -1,0 +1,74 @@
+module
+
+public import Math.Algebra.Field.Defs.Basic
+public import Math.Data.CauSeq.Completion
+public import Math.Data.Rat.Order
+
+import Math.Algebra.Ring.Defs.OfEquiv
+import Math.Algebra.GroupWithZero.Defs.OfEquiv
+
+namespace Math
+
+public structure Real where
+  ofCauchy :: toCauchy : CauchySeq.Completion ℚ ℚ
+
+notation "ℝ" => Real
+
+namespace Real
+
+@[expose] public def eqv : CauchySeq.Completion ℚ ℚ ≃ ℝ where
+  toFun := ofCauchy
+  invFun := toCauchy
+  leftInv _ := rfl
+  rightInv _ := rfl
+
+public instance [SMul R ℚ] [IsScalarTower R ℚ ℚ] : SMul R ℝ :=
+  OfEquiv.instSMul (f := eqv)
+
+public instance : RingOps ℝ where
+  toNSMul := inferInstance
+  toZSMul := inferInstance
+  zero := ⟨0⟩
+  one := ⟨1⟩
+  natCast n := ⟨n⟩
+  intCast n := ⟨n⟩
+  add a b := ⟨a.toCauchy + b.toCauchy⟩
+  mul a b := ⟨a.toCauchy * b.toCauchy⟩
+  neg a := ⟨-a.toCauchy⟩
+  sub a b := ⟨a.toCauchy - b.toCauchy⟩
+  toPowN := ⟨fun a n => ⟨a.toCauchy ^ n⟩⟩
+
+public instance : LE ℝ where
+  le a b := a.toCauchy ≤ b.toCauchy
+public instance : LT ℝ where
+  lt a b := a.toCauchy < b.toCauchy
+
+public instance : IsPartialOrder ℝ where
+  lt_iff_le_and_not_ge {_ _} := lt_iff_le_and_not_ge (α := CauchySeq.Completion ℚ ℚ)
+  refl _ := le_refl (α := CauchySeq.Completion ℚ ℚ) _
+  htrans := le_trans (α := CauchySeq.Completion ℚ ℚ)
+  antisymm {_ _} h g := eqv.symm.inj (le_antisymm (α := CauchySeq.Completion ℚ ℚ) h g)
+public instance [LEM] : IsLinearOrder ℝ where
+  connected a b := by
+    rcases lt_connected a.toCauchy b.toCauchy with h | h | h
+    left; assumption
+    right; left; cases a; congr
+    right; right; assumption
+
+public theorem toCauchy_ne_zero (r: ℝ) (h: r ≠ 0) : r.toCauchy ≠ 0 := by
+  cases r; intro g; apply h; congr
+
+macro_rules
+| `(tactic|invert_tactic_trivial) => `(tactic|apply toCauchy_ne_zero <;> invert_tactic)
+
+public instance [LEM] : FieldOps ℝ where
+  checked_inv a ha := ⟨a.toCauchy⁻¹?⟩
+  checked_div a b hb := ⟨a.toCauchy /? b.toCauchy⟩
+  checked_pow a n h := ⟨a.toCauchy ^? n⟩
+
+public instance : IsRing ℝ := OfEquiv.instIsRing eqv
+public instance : IsComm ℝ := OfEquiv.instIsComm eqv
+public instance [LEM] : IsGroupWithZero ℝ := OfEquiv.instIsGroupWithZero eqv
+public instance [LEM] : IsField ℝ where
+
+end Real

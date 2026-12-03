@@ -2,8 +2,8 @@ module
 
 public import Math.Data.CauSeq.Defs
 public import Math.Algebra.Ring.Congruence
-public import Math.Algebra.Ring.Defs.OfEquiv
 
+import Math.Algebra.Ring.Defs.OfEquiv
 import Math.Algebra.Field.Defs.Hom
 import Math.Algebra.Ring.Defs.Lemmas
 import Math.Algebra.Field.Order.Lemmas

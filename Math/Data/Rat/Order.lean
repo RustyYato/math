@@ -10,6 +10,7 @@ import Math.Algebra.Semiring.Order.Lemmas
 import Math.Algebra.Semiring.Hom
 import Math.Algebra.Semiring.Char
 import Math.Algebra.Ring.Order.Lemmas
+import Math.Algebra.Norm.Lemmas
 
 namespace Math
 
@@ -307,5 +308,10 @@ public instance : IsLawfulRealAbsoluteValue ℚ where
       exact neg_le_of_nonneg ha
 public instance : IsLawfulSubMulNorm ℚ ℚ where
   norm_mul_le_mul_norm _ _ := by rw [norm_mul]
+public instance : IsLawfulSubInvNorm ℚ ℚ where
+  norm_inv_le_const := by
+    exists 1; apply And.intro
+    decide; intro a b h
+    rw [←norm_mul, h, norm_one]
 
 end Rational
