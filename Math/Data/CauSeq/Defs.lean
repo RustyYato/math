@@ -29,6 +29,10 @@ public theorem Eventually.merge (h: Eventually P) (g: Eventually Q) :
   apply h₀; apply le_trans _ hi; apply left_le_max
   apply h₁; apply le_trans _ hi; apply right_le_max
 
+public theorem Eventually.to₂ (h: Eventually P) : Eventually₂ fun i _ => P i := by
+  obtain ⟨k, h⟩ := h
+  exists k; intros; apply h; assumption
+
 public theorem Eventually₂.merge (h: Eventually₂ P) (g: Eventually₂ Q) :
   Eventually₂ fun i j => P i j ∧ Q i j := by
   obtain ⟨k₀, h₀⟩ := h
@@ -429,5 +433,170 @@ public instance : IsRing (CauchySeq V 𝕂) where
   pown_succ _ _ := by ext; apply pown_succ
   intCast_ofNat _ := by ext; apply intCast_ofNat
   intCast_negSucc _ := by ext; apply intCast_negSucc
+
+end
+
+section
+
+variable
+  {V 𝕂: Type*}
+  [FieldOps 𝕂] [IsField 𝕂]
+  [LE 𝕂] [LT 𝕂] [IsLinearOrder 𝕂]
+  [IsStrictOrderedSemiring 𝕂] [IsZeroLEOne 𝕂]
+  [Norm 𝕂 𝕂] [IsLawfulRealAbsoluteValue 𝕂]
+  [IsOrderedCancelAddCommMonoid 𝕂]
+
+def IsPos (c: CauchySeq 𝕂 𝕂) : Prop := ∃B: 𝕂, 0 < B ∧ Eventually fun i => B ≤ c i
+
+theorem IsPos.add {a b: CauchySeq 𝕂 𝕂} : a.IsPos -> b.IsPos -> (a + b).IsPos := by
+  intro ⟨A, A_pos, hA⟩ ⟨B, B_pos, hB⟩
+  have ⟨k, hk⟩ := hA.merge hB
+  exists A + B
+  apply And.intro
+  apply pos_add <;> assumption
+  exists k; intro i hi
+  obtain ⟨hA, hB⟩ := hk i hi
+  apply add_le_add <;> assumption
+
+theorem IsPos.mul {a b: CauchySeq 𝕂 𝕂} : a.IsPos -> b.IsPos -> (a * b).IsPos := by
+  intro ⟨A, A_pos, hA⟩ ⟨B, B_pos, hB⟩
+  have ⟨k, hk⟩ := hA.merge hB
+  exists A * B
+  apply And.intro
+  apply pos_mul_of_pos <;> assumption
+  exists k; intro i hi
+  obtain ⟨hA, hB⟩ := hk i hi
+  apply le_trans
+  apply mul_le_mul_of_nonneg_left; assumption; apply le_of_lt; assumption
+  apply mul_le_mul_of_nonneg_right; assumption
+  apply le_trans; apply le_of_lt; assumption; assumption
+
+theorem IsPos.connected [LEM] (a: CauchySeq 𝕂 𝕂) : (-a).IsPos ∨ a ≈ 0 ∨ a.IsPos := by
+  rcases (em ‖a‖.IsPos).symm with h | h
+  · right; left
+    replace h := not_exists.mp h
+    dsimp only [apply_norm, not_exists, Eventually] at h
+    intro ε pos
+    have ⟨k, hk⟩ := a.IsCauchy _ (pos_half pos)
+    replace h := not_and.mp (h _) (pos_half pos)
+    replace h := not_exists.mp h k
+    replace ⟨l, hl⟩ := LEM.not_forall.mp h
+    replace ⟨hl, h⟩ := LEM.not_imp.mp hl
+    replace h := not_le.mp h
+    exists k; intro i j hi hj
+    change ‖a i - 0‖ < ε; rw [sub_zero]
+    rw [←sub_add_cancel (b := a l) (a i)]
+    apply lt_of_le_of_lt
+    apply norm_add_le_add_norm
+    rw [←half_add_half ε]
+    apply add_lt_add
+    apply hk
+    assumption
+    assumption
+    assumption
+  · suffices (-a).IsPos ∨ a.IsPos by rcases this with h | h; left; assumption; right; right; assumption
+    obtain ⟨B, B_pos, h⟩ := h
+    have ⟨k, hk⟩ := h.to₂.merge <| a.IsCauchy _ (pos_half B_pos)
+    dsimp at hk
+    rcases le_total 0 (a k) with h | h
+    · right; exists B; apply And.intro
+      exact B_pos
+      exists k; intro i hi
+      replace ⟨h₁, h₀⟩ := hk _ _ (le_refl _) hi; clear h₀
+      replace ⟨h₀, hk⟩ := hk _ _ hi (le_refl _)
+      replace h₀ : B ≤ ‖a i‖ := h₀
+      rw [norm_of_nonneg] at h₀; assumption
+      rw [norm_of_nonneg _ h] at h₁
+      rw [←half_add_half B] at h₁
+      have := sub_le_sub h₁ (le_of_lt hk)
+      rw [add_sub_assoc, sub_self, add_zero] at this
+      apply le_trans (le_of_lt (pos_half B_pos))
+      apply le_trans this
+      rw [sub_le_iff_le_add, add_comm, ← sub_le_iff_le_add]
+      rw [norm_sub_comm]
+      apply le_abs
+    · left; exists B; apply And.intro
+      exact B_pos
+      exists k; intro i hi
+      replace ⟨h₁, h₀⟩ := hk _ _ (le_refl _) hi; clear h₀
+      replace ⟨h₀, hk⟩ := hk _ _ hi (le_refl _)
+      replace h₀ : B ≤ ‖a i‖ := h₀
+      rw [←norm_neg, norm_of_nonneg] at h₀; assumption
+      rw [←neg_le_neg_iff, neg_zero] at h
+      rw [←norm_neg, norm_of_nonneg _ h] at h₁
+      rw [←half_add_half B] at h₁
+      have := sub_le_sub h₁ (le_of_lt hk)
+      rw [add_sub_assoc, sub_self, add_zero] at this
+      apply le_trans (le_of_lt (pos_half B_pos))
+      apply le_trans this
+      rw [sub_le_iff_le_add, add_comm, ← sub_le_iff_le_add]
+      rw [sub_eq_add_neg, neg_neg, add_comm, ←sub_eq_add_neg]
+      apply le_abs
+
+theorem IsPos.not_zero : ¬IsPos (0: CauchySeq 𝕂 𝕂) := by
+  intro ⟨B, B_pos, k, hk⟩
+  replace hk := hk k (le_refl _)
+  exact not_lt_of_le hk B_pos
+
+theorem congr_is_pos {a b: CauchySeq 𝕂 𝕂} (ab: a ≈ b) (ha: IsPos a) : IsPos b := by
+  obtain ⟨B, B_pos, hB⟩ := ha
+  replace ⟨k, hB⟩ := hB.to₂.merge (ab _ (pos_half B_pos))
+  exists B /? (2: ℕ); apply And.intro (pos_half B_pos)
+  exists k; intro i hi
+  replace ⟨hB, ab⟩ := hB k i (le_refl _) hi
+  rw [←half_add_half B] at hB
+  have := sub_le_sub hB (le_of_lt ab)
+  rw [add_sub_assoc, sub_self, add_zero] at this
+  apply le_trans this
+  rw [sub_le_iff_le_add, add_comm, ←sub_le_iff_le_add]
+  apply le_abs
+
+public def lt (a b: CauchySeq 𝕂 𝕂) : Prop := IsPos (b - a)
+public def le (a b: CauchySeq 𝕂 𝕂) : Prop := ¬lt b a
+
+public instance : LE (CauchySeq 𝕂 𝕂) where
+  le := le
+public instance : LT (CauchySeq 𝕂 𝕂) where
+  lt := lt
+
+public protected theorem lt_connected [LEM] (a b: CauchySeq 𝕂 𝕂) : a < b ∨ a ≈ b ∨ b < a := by
+  show IsPos (b - a) ∨ _ ∨ IsPos (a - b)
+  rw [←neg_sub]
+  rcases IsPos.connected (a - b) with h | h | h
+  · left; assumption
+  · right; left
+    have : (a - b) + b ≈ 0 + b := congr_add h b.IsCauchy
+    rwa [sub_add_cancel, zero_add] at this
+  · right; right; assumption
+public protected theorem le_refl {a b: CauchySeq 𝕂 𝕂} (h: a ≈ b) : a ≤ b := by
+  show ¬IsPos _
+  intro g
+  have : a + -b ≈ b + -b := congr_add h (-b).IsCauchy
+  rw [add_neg_cancel, ←sub_eq_add_neg] at this
+  exact IsPos.not_zero (congr_is_pos this g)
+public protected theorem le_trans [LEM] {a b c: CauchySeq 𝕂 𝕂} (h: a ≤ b) (g: b ≤ c) : a ≤ c := by
+  show ¬IsPos _
+  replace g : ¬IsPos _ := g
+  replace h : ¬IsPos _ := h
+  intro x
+  rcases IsPos.connected (c - b) with g₀ | g₀ | g₀
+  · rw [neg_sub] at g₀; contradiction
+  · have : (a - c) + (c - b) ≈ (a - c) + 0 := congr_add (a - c).IsCauchy g₀
+    rw [←add_sub_assoc, sub_add_cancel, add_zero] at this
+    have := congr_is_pos (symm this) x
+    contradiction
+  · have := IsPos.add x g₀
+    rw [←add_sub_assoc, sub_add_cancel] at this
+    contradiction
+public protected theorem antisymm [LEM] {a b: CauchySeq 𝕂 𝕂} (ha: a ≤ b) (hb: b ≤ a) : a ≈ b := by
+  replace ha : ¬IsPos _ := ha
+  replace hb : ¬IsPos _ := hb
+  rw [←neg_sub] at hb
+  rcases IsPos.connected (a - b) with _ | h | _
+  contradiction
+  · have : (a - b) + b ≈ 0 + b := congr_add h b.IsCauchy
+    rw [sub_add_cancel, zero_add] at this
+    assumption
+  contradiction
 
 end

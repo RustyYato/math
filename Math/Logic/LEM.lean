@@ -47,6 +47,16 @@ public theorem not_forall [LEM] {P: α -> Prop} : (¬∀a, P a) ↔ ∃a, ¬P a 
   intro ⟨a, ha⟩ g
   exact ha (g _)
 
+public theorem not_imp [ExcludedMiddle P] : ¬(P → Q) ↔ P ∧ ¬Q := by
+  apply Iff.intro
+  intro h; rcases em P with p | np
+  apply And.intro; assumption
+  intro q; apply h; intro; assumption
+  have := h fun p => nomatch (np p)
+  contradiction
+  intro ⟨p, nq⟩ h
+  exact nq (h p)
+
 public theorem not_iff_not : ∀ {a b : Prop} [ExcludedMiddle a] [ExcludedMiddle b], (¬a ↔ ¬b) ↔ (a ↔ b) := by
   intro P Q _ _
   apply Iff.intro <;> (intro h; apply Iff.intro <;> intro g)
