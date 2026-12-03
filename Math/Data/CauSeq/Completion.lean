@@ -371,7 +371,7 @@ end
 section
 
 variable
-  {V 𝕂: Type*} [LEM]
+  {V 𝕂: Type*}
   [FieldOps V] [IsField V]
   [FieldOps 𝕂] [IsField 𝕂]
   [LE 𝕂] [LT 𝕂] [IsLinearOrder 𝕂]
@@ -382,10 +382,10 @@ variable
   [IsLawfulNorm V 𝕂]
   [IsModule 𝕂 V] [IsLawfulSubInvNorm V 𝕂]
 
-public theorem const_inj : Function.Injective (const (V := V) (𝕂 := 𝕂)) :=
+public theorem const_inj [ExcludedMiddleEq V] : Function.Injective (const (V := V) (𝕂 := 𝕂)) :=
   field_hom_inj (constHom (V := V) (𝕂 := 𝕂))
 
-variable [DecidableEq V] [IsLawfulSubMulNorm V 𝕂]
+variable [LEM] [DecidableEq V] [IsLawfulSubMulNorm V 𝕂]
 
 public instance : CheckedInv? (CauchySeq.Completion V 𝕂) where
   checked_inv := hrec (motive := fun a => a ≠ 0 -> CauchySeq.Completion V 𝕂) (
