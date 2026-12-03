@@ -746,7 +746,7 @@ section
 
 variable
   {V 𝕂: Type*}
-  [FieldOps V] [IsDivisionRing V]
+  [RingOps V] [IsRing V]
   [FieldOps 𝕂] [IsField 𝕂]
   [LE 𝕂] [LT 𝕂] [IsLinearOrder 𝕂]
   [IsStrictOrderedSemiring 𝕂]
@@ -756,7 +756,7 @@ variable
   [IsLawfulNorm V 𝕂]
   [IsModule 𝕂 V]
 
-public instance [LEM] [IsLawfulSubMulNorm V 𝕂] : IsLawfulSemiNorm (CauchySeq V 𝕂) (CauchySeq 𝕂 𝕂) where
+public instance [LEM] [IsLawfulSubMulNorm V 𝕂] : IsLawfulSubMulNorm (CauchySeq V 𝕂) (CauchySeq 𝕂 𝕂) where
   nonneg_norm a := by
     apply CauchySeq.pointwise_le
     intro i; apply nonneg_norm
@@ -764,6 +764,9 @@ public instance [LEM] [IsLawfulSubMulNorm V 𝕂] : IsLawfulSemiNorm (CauchySeq 
   norm_add_le_add_norm a b := by
     apply CauchySeq.pointwise_le
     intro i; apply norm_add_le_add_norm
+  norm_mul_le_mul_norm a b := by
+    apply CauchySeq.pointwise_le
+    intro i; apply norm_mul_le_mul_norm
 
 public theorem CauchySeq.norm_eq_zero_iff {a: CauchySeq V 𝕂} : ‖a‖ ≈ 0 ↔ a ≈ 0 := by
   apply Iff.intro
@@ -803,7 +806,21 @@ public theorem CauchySeq.norm_eq_of_nonneg {a: CauchySeq 𝕂 𝕂} (ha: 0 ≤ a
   apply le_trans k_le_k'
   assumption
 
-variable [LEM] [DecidableEq V] [IsLawfulSubMulNorm V 𝕂] [IsLawfulSubInvNorm V 𝕂] [IsComm V]
+end
+section
+
+variable
+  {V 𝕂: Type*} [LEM]
+  [FieldOps V] [IsField V]
+  [FieldOps 𝕂] [IsField 𝕂]
+  [LE 𝕂] [LT 𝕂] [IsLinearOrder 𝕂]
+  [IsStrictOrderedSemiring 𝕂]
+  [IsOrderedCancelAddCommMonoid 𝕂] [IsZeroLEOne 𝕂]
+  [Norm 𝕂 𝕂] [IsLawfulRealAbsoluteValue 𝕂]
+  [Norm V 𝕂] [SMul 𝕂 V]
+  [IsLawfulNorm V 𝕂]
+  [IsModule 𝕂 V] [DecidableEq V]
+  [IsLawfulSubMulNorm V 𝕂] [IsLawfulSubInvNorm V 𝕂]
 
 public def safe_inv (a: ℕ -> V) (i: ℕ) : V :=
   if h:a i = 0 then 0 else (a i)⁻¹?
