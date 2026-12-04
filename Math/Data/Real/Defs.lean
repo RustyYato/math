@@ -110,6 +110,14 @@ public instance : Coe ℚ ℝ where
 public instance : Norm ℝ ℝ where
   norm r := ⟨‖r.toCauchy‖⟩
 
+public theorem ratCast_strictMono : IsStrictMonotone ratCast := by
+  intro a b; apply CauchySeq.Completion.const_lt_const_iff.mp
+
+public theorem ratCast_le_iff {a b: ℚ} : (a: ℝ) ≤ b ↔ a ≤ b :=
+  ratCast_strictMono.le_iff_le
+public theorem ratCast_lt_iff {a b: ℚ} : (a: ℝ) < b ↔ a < b := by
+  simp [ratCast_le_iff, lt_iff_le_and_not_ge]
+
 variable [LEM]
 
 public instance : IsLawfulNorm ℝ ℝ where
@@ -143,6 +151,13 @@ public theorem exists_rat_gt (r: ℝ) : ∃q: ℚ, r < q := by
   apply lt_of_le_of_lt _ hq
   show r ≤ ‖r‖
   exact le_abs r
+
+public theorem exists_rat_lt (r: ℝ) : ∃q: ℚ, q < r := by
+  have ⟨q, hq⟩ := exists_rat_gt (-r)
+  exists -q ; rw [←neg_neg r]
+  show (-q: ℝ) < - -r
+  apply neg_lt_neg
+  assumption
 
 public def max (a b: ℝ) : ℝ := (a + b + ‖a - b‖) /? (2: ℕ)
 public def min (a b: ℝ) : ℝ := (a + b - ‖a - b‖) /? (2: ℕ)

@@ -416,6 +416,42 @@ variable
   [IsLawfulNorm V 𝕂]
   [IsModule 𝕂 V]
 
+theorem const_lt_const {a b: 𝕂} : a < b -> const a < const b := by
+  intro h
+  show CauchySeq.const a < CauchySeq.const b
+  rw [CauchySeq.lt_iff_pos_sub, CauchySeq.pos_iff]
+  exists b - a
+  apply And.intro
+  rwa [lt_sub_iff_add_lt, zero_add]
+  exists 0; intro i h;
+  rfl
+
+public theorem const_lt_const_iff {a b: 𝕂} : a < b ↔ const a < const b := by
+  apply Iff.intro const_lt_const
+  intro a_lt_b
+  rcases lt_connected a b with h | h | h
+  assumption
+  rw [h] at a_lt_b; nomatch lt_irrefl a_lt_b
+  nomatch lt_asymm a_lt_b (const_lt_const h)
+
+public theorem const_le_const_iff {a b: 𝕂} : a ≤ b ↔ const a ≤ const b := by
+  apply Iff.intro
+  intro h
+  rcases lt_or_eq_of_le h with h | h
+  apply le_of_lt; apply const_lt_const; assumption
+  rw [h]
+  intro h
+  rcases eq_or_lt_of_le h with h | h
+  · rcases lt_connected a b with g | g | g
+    have := const_lt_const g
+    rw [h] at this; nomatch lt_irrefl this
+    rw[ g]
+    have := const_lt_const g
+    rw [h] at this; nomatch lt_irrefl this
+  · apply le_of_lt
+    apply const_lt_const_iff.mpr
+    assumption
+
 public theorem norm_bounded (a: CauchySeq.Completion V 𝕂) : ∃q: 𝕂, ‖a‖ < const q := by
   induction a with | mk a =>
   have ⟨B, hB⟩ := a.bounded
