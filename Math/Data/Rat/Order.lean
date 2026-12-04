@@ -141,17 +141,23 @@ public theorem mk_lt (a b: Fraction) : (mk a < mk b) = (a < b) := by
   rw [lt_iff_le_and_not_ge, lt_iff_le_and_not_ge]
   simp [mk_le]
 
-public theorem exists_nat_ge (q: ℚ) : ∃n: ℕ, q ≤ n := by
-  exists q.num.natAbs
-  show (_  * _: ℤ) ≤ _
-  show q.num * 1 ≤ q.num.natAbs * q.den
+public theorem exists_nat_gt (q: ℚ) : ∃n: ℕ, q < n := by
+  exists q.num.natAbs + 1
+  show (_  * _: ℤ) < _
+  show q.num * 1 < (q.num.natAbs + 1: ℕ) * q.den
   rw [mul_one]
-  apply le_trans Int.le_natAbs
-  rw [←Int.natCast_mul, Int.ofNat_le]
+  apply lt_of_le_of_lt Int.le_natAbs
+  rw [←Int.natCast_mul, Int.ofNat_lt]
   match q.den, q.den_pos with
-  | _ + 1, _ =>
-  apply Nat.le_mul_of_pos_right
-  apply Nat.zero_lt_succ
+  | k + 1, h =>
+  clear h; generalize q.num.natAbs = n; clear q
+  simp [mul_add, add_mul]
+  apply Nat.lt_succ_of_le
+  exact Nat.le_add_left _ _
+
+public theorem exists_nat_ge (q: ℚ) : ∃n: ℕ, q ≤ n := by
+  obtain ⟨n, hn⟩ := exists_nat_gt q
+  exists n; exact le_of_lt hn
 
 theorem mul_nonneg (a b: ℚ) : 0 ≤ a -> 0 ≤ b -> 0 ≤ a * b := by
   intro ha hb

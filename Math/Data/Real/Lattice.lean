@@ -179,16 +179,21 @@ theorem difference {U: Set ℝ} (g: Generator U) (i: ℕ) : upperBounds g i - lo
     simp [ih, step_difference]
     rw [mul_assoc, pown_succ_left]
 
+theorem lowerBound_range'' (U: Set ℝ) (g: Generator U)
+  (i j: ℕ) : lowerBounds g j - lowerBounds g i < (g.upper - g.lower) * ((2: ℕ)⁻¹?: ℚ) ^ i := by
+  rw [sub_eq_add_neg]
+  apply lt_of_lt_of_eq
+  apply add_lt_add_right
+  apply lowerBound_lt_upperBound (j := i)
+  rw [←sub_eq_add_neg, difference]
+
 theorem lowerBound_range' (U: Set ℝ) (g: Generator U)
   (i j: ℕ) (hi: i ≤ j) : ‖lowerBounds g i - lowerBounds g j‖ < (g.upper - g.lower) * ((2: ℕ)⁻¹?: ℚ) ^ i := by
   rw [norm_sub_comm, norm_of_nonneg _ (by
     rw [le_sub_iff_add_le, zero_add]
     apply lowerBounds_monotone
-    assumption), sub_eq_add_neg]
-  apply lt_of_lt_of_eq
-  apply add_lt_add_right
-  apply lowerBound_lt_upperBound (j := i)
-  rw [←sub_eq_add_neg, difference]
+    assumption)]
+  apply lowerBound_range''
 
 theorem lowerBound_range (U: Set ℝ) (g: Generator U) (i j: ℕ) : ‖lowerBounds g i - lowerBounds g j‖ < (g.upper - g.lower) * ((2: ℕ)⁻¹?: ℚ) ^ (i ⊓ j) := by
   rcases le_total i j
@@ -199,17 +204,22 @@ theorem lowerBound_range (U: Set ℝ) (g: Generator U) (i j: ℕ) : ‖lowerBoun
     assumption
     assumption
 
-theorem upperBound_range' (U: Set ℝ) (g: Generator U)
-  (i j: ℕ) (hi: i ≤ j) : ‖upperBounds g i - upperBounds g j‖ < (g.upper - g.lower) * ((2: ℕ)⁻¹?: ℚ) ^ i := by
-  rw [norm_of_nonneg _ (by
-    rw [le_sub_iff_add_le, zero_add]
-    apply upperBounds_antitone
-    assumption), sub_eq_add_neg]
+theorem upperBound_range'' (U: Set ℝ) (g: Generator U)
+  (i j: ℕ) : upperBounds g i - upperBounds g j < (g.upper - g.lower) * ((2: ℕ)⁻¹?: ℚ) ^ i := by
+  rw [sub_eq_add_neg]
   apply lt_of_lt_of_eq
   apply add_lt_add_left
   apply neg_lt_neg
   apply lowerBound_lt_upperBound (i := i)
   rw [←sub_eq_add_neg, difference]
+
+theorem upperBound_range' (U: Set ℝ) (g: Generator U)
+  (i j: ℕ) (hi: i ≤ j) : ‖upperBounds g i - upperBounds g j‖ < (g.upper - g.lower) * ((2: ℕ)⁻¹?: ℚ) ^ i := by
+  rw [norm_of_nonneg _ (by
+    rw [le_sub_iff_add_le, zero_add]
+    apply upperBounds_antitone
+    assumption)]
+  apply upperBound_range''
 
 theorem upperBound_range (U: Set ℝ) (g: Generator U) (i j: ℕ) : ‖upperBounds g i - upperBounds g j‖ < (g.upper - g.lower) * ((2: ℕ)⁻¹?: ℚ) ^ (i ⊓ j) := by
   rcases le_total i j
@@ -219,6 +229,15 @@ theorem upperBound_range (U: Set ℝ) (g: Generator U) (i j: ℕ) : ‖upperBoun
   · rw [min_eq_right, norm_sub_comm]; apply upperBound_range'
     assumption
     assumption
+
+theorem bounds_range (U: Set ℝ) (g: Generator U) (i j: ℕ) : upperBounds g i - lowerBounds g j ≤ (g.upper - g.lower) * ((2: ℕ)⁻¹?: ℚ) ^ (i ⊓ j) := by
+  apply le_trans
+  apply sub_le_sub
+  apply upperBounds_antitone
+  apply min_le_left _ j
+  apply lowerBounds_monotone
+  apply min_le_right i
+  rw [difference]
 
 theorem half_pown_strictantitone : IsStrictAntitone (fun i: ℕ => ((2: ℕ)⁻¹?: ℚ) ^ i) := by
   intro n i hi; dsimp
@@ -259,6 +278,89 @@ theorem eventually_half_pown_lt_half_pown (n: ℕ) : Eventually fun i => ((2: �
     apply pos_inv?
     decide
   · decide
+
+theorem eventually_half_pown_lt (ε: ℚ) (pos: 0 < ε) : Eventually fun i => ((2: ℕ)⁻¹?: ℚ) ^ i < ε := by
+  have ⟨n, hn⟩ := Rational.exists_nat_gt (ε⁻¹?)
+  exists n; intro i hi
+  apply of_inv?_lt_inv?
+  rw [←inv?_pown, inv?_inv?]
+  · apply lt_of_lt_of_le hn
+    rw [←natCast_pown]
+    apply (natCast_le_natCast _ _).mpr
+    apply le_trans hi
+    clear hi n hn pos ε
+    induction i with
+    | zero => simp
+    | succ i ih =>
+      rw [pown_succ, Nat.mul_two]
+      apply add_le_add ih
+      exact Nat.one_le_two_pow
+  · symm; apply ne_of_lt; decide +kernel
+  · assumption
+
+def of_lowerBound (g: Generator U) : ℝ where
+  toCauchy := CauchySeq.Completion.mk {
+    toSeq := lowerBounds g
+    isCauchy := by
+      intro ε ε_pos
+      have : 0 < g.upper - g.lower := by
+        rw [lt_sub_iff_add_lt, zero_add]
+        exact g.lower_lt_upper
+      have ⟨k, hk⟩ := eventually_half_pown_lt (ε /? (g.upper - g.lower)) <| by
+        apply pos_div?
+        assumption
+        assumption
+      dsimp at hk
+      exists k; intro i j hi hj
+      apply lt_trans
+      apply lowerBound_range
+      replace hk := hk (i ⊓ j) (by apply le_min <;> assumption)
+      have := mul_lt_mul_of_pos_right _ _ hk (g.upper - g.lower) (by assumption)
+      rwa [mul_comm, div?_mul_cancel] at this
+  }
+def of_upperBound (g: Generator U) : ℝ where
+  toCauchy := CauchySeq.Completion.mk {
+    toSeq := upperBounds g
+    isCauchy := by
+      intro ε ε_pos
+      have : 0 < g.upper - g.lower := by
+        rw [lt_sub_iff_add_lt, zero_add]
+        exact g.lower_lt_upper
+      have ⟨k, hk⟩ := eventually_half_pown_lt (ε /? (g.upper - g.lower)) <| by
+        apply pos_div?
+        assumption
+        assumption
+      dsimp at hk
+      exists k; intro i j hi hj
+      apply lt_trans
+      apply upperBound_range
+      replace hk := hk (i ⊓ j) (by apply le_min <;> assumption)
+      have := mul_lt_mul_of_pos_right _ _ hk (g.upper - g.lower) (by assumption)
+      rwa [mul_comm, div?_mul_cancel] at this
+  }
+
+theorem of_lowerBound_eq_of_upperBound (g: Generator U) : of_upperBound g = of_lowerBound g := by
+  unfold of_lowerBound of_upperBound; congr 1; apply CauchySeq.Completion.sound
+  intro ε ε_pos
+  have : 0 < g.upper - g.lower := by
+    rw [lt_sub_iff_add_lt, zero_add]
+    exact g.lower_lt_upper
+  have ⟨k, hk⟩ := eventually_half_pown_lt (ε /? (g.upper - g.lower)) <| by
+    apply pos_div?
+    assumption
+    assumption
+  dsimp at hk
+  exists k; intro i j hi hj
+  replace hk := hk (i ⊓ j) (by apply le_min <;> assumption)
+  have := mul_lt_mul_of_pos_right _ _ hk (g.upper - g.lower) (by assumption)
+  rw [mul_comm, div?_mul_cancel] at this
+  apply lt_of_le_of_lt _ this
+  clear this ε ε_pos hk
+  show ‖upperBounds g i - lowerBounds g j‖ ≤ _
+  rw [norm_of_nonneg _ (by
+    rw [le_sub_iff_add_le, zero_add]
+    apply le_of_lt; exact lowerBound_lt_upperBound g j i)]
+  exact bounds_range U g i j
 
 theorem exists_sup (U: Set ℝ) (hU: U.Nonempty) (ub: U.boundedAbove) : ∃r, U.isLUB r := by
   obtain ⟨a, ha⟩ := hU
