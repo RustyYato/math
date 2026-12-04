@@ -730,6 +730,10 @@ public protected theorem zero_lt_one : (0: CauchySeq 𝕂 𝕂) < (1: CauchySeq 
   refine (natCast_le_natCast 1 2).mpr ?_
   decide
 
+public theorem pos_iff {a: CauchySeq 𝕂 𝕂} : 0 < a ↔ ∃B, 0 < B ∧ Eventually fun i => B ≤ a i := by
+  show IsPos (a - 0) ↔ _
+  rw [sub_zero]; rfl
+
 public protected theorem lt_iff_pos_sub {a b: CauchySeq 𝕂 𝕂} : a < b ↔ 0 < b - a := by
   show IsPos _ ↔ IsPos _
   rw [sub_zero]

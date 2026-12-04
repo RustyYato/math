@@ -213,6 +213,10 @@ variable
   [Norm 𝕂 𝕂] [IsLawfulRealAbsoluteValue 𝕂]
   [IsOrderedCancelAddCommMonoid 𝕂]
 
+@[simp] public theorem smul_eq_mul (a b: CauchySeq.Completion 𝕂 𝕂) : HSMul.hSMul (self := @instHSMul _ _ (instSMul_1)) a b = a * b := by
+  induction a; induction b
+  rfl
+
 public instance : LT (CauchySeq.Completion 𝕂 𝕂) where
   lt := lift₂ (fun a b => a < b) <| by
     intro a b c d h g; simp; apply Iff.intro
@@ -402,7 +406,7 @@ section
 
 variable
   {V 𝕂: Type*}
-  [RingOps V] [IsRing V] [IsZeroNeOne V]
+  [RingOps V] [IsRing V]
   [FieldOps 𝕂] [IsField 𝕂]
   [LE 𝕂] [LT 𝕂] [IsLinearOrder 𝕂]
   [IsStrictOrderedSemiring 𝕂]
@@ -410,9 +414,22 @@ variable
   [Norm 𝕂 𝕂] [IsLawfulRealAbsoluteValue 𝕂]
   [Norm V 𝕂] [SMul 𝕂 V]
   [IsLawfulNorm V 𝕂]
-  [IsModule 𝕂 V] [IsLawfulSubInvNorm V 𝕂]
+  [IsModule 𝕂 V]
 
-public instance : IsZeroNeOne (CauchySeq.Completion V 𝕂) where
+public theorem norm_bounded (a: CauchySeq.Completion V 𝕂) : ∃q: 𝕂, ‖a‖ < const q := by
+  induction a with | mk a =>
+  have ⟨B, hB⟩ := a.bounded
+  exists B + 1
+  show ‖a‖ < CauchySeq.const (B + 1)
+  rw [CauchySeq.lt_iff_pos_sub, CauchySeq.pos_iff]
+  exists 1; apply And.intro (zero_lt_one _)
+  exists 0; intro i hi
+  show 1 ≤ (B + 1) - ‖a i‖
+  rw [le_sub_iff_add_le, add_comm]
+  apply add_le_add_right
+  apply hB
+
+public instance [IsZeroNeOne V] : IsZeroNeOne (CauchySeq.Completion V 𝕂) where
   zero_ne_one h := by
     have : ¬‖(1: 𝕂)‖ = 0 := by
       intro h
