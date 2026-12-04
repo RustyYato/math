@@ -606,4 +606,7 @@ public instance : IsGroupWithZero ℚ where
 
 public instance : IsField ℚ where
 
+public instance : NeZero ((2: ℕ): ℚ) where
+  out := by decide
+
 end Rational

@@ -118,6 +118,8 @@ public theorem ratCast_le_iff {a b: ℚ} : (a: ℝ) ≤ b ↔ a ≤ b :=
 public theorem ratCast_lt_iff {a b: ℚ} : (a: ℝ) < b ↔ a < b := by
   simp [ratCast_le_iff, lt_iff_le_and_not_ge]
 
+public instance : NeZero ((2: ℕ): ℝ) := inferInstance
+
 variable [LEM]
 
 public instance : IsLawfulNorm ℝ ℝ where

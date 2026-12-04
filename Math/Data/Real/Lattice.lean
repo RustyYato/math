@@ -4,8 +4,9 @@ public import Math.Data.Real.Defs
 public import Math.Order.ConditionallyCompleteLattice.Defs
 
 import Math.Logic.UniqueChoice
+import Math.Algebra.Field.Order.Lemmas
 
-namespace Math
+namespace Math.Real
 
 noncomputable section
 
@@ -13,7 +14,91 @@ variable [LEM]
 
 open Classical.UniqueChoice
 
+structure Generator (U: Set ℝ) where
+  lower: ℚ
+  upper: ℚ
+  lower_lt_upper: lower < upper
+  lower_mem: (lower: ℝ) ∈ U.upperBounds.lowerBounds
+  upper_mem: (upper: ℝ) ∈ U.upperBounds
+
+protected def Generator.midpoint (g: Generator U) : ℚ := midpoint g.lower g.upper
+
+def Generator.step_up (g: Generator U) (hm: (g.midpoint: ℝ) ∈ U.upperBounds.lowerBounds) : Generator U where
+  lower := g.midpoint
+  upper := g.upper
+  lower_lt_upper := midpoint_lt g.lower_lt_upper
+  lower_mem := hm
+  upper_mem := g.upper_mem
+
+def Generator.step_down (g: Generator U) (hm: (g.midpoint: ℝ) ∈ U.upperBounds) : Generator U where
+  lower := g.lower
+  upper := g.midpoint
+  lower_lt_upper := lt_midpoint g.lower_lt_upper
+  lower_mem := g.lower_mem
+  upper_mem := hm
+
+def Generator.step (g: Generator U) : Generator U :=
+  if hm:(g.midpoint: ℝ) ∈ U.upperBounds then
+    g.step_down hm
+  else
+    g.step_up <| by
+      intro r hr; rw [←not_lt]; intro h
+      apply hm
+      intro x hx
+      apply le_trans; apply hr
+      assumption
+      apply le_of_lt; assumption
+
+def generate {U: Set ℝ} (g: Generator U) : ℕ -> ℚ × ℚ
+| 0 => (g.lower, g.upper)
+| i + 1 => generate g.step i
+
+def lowerBounds {U: Set ℝ} (g: Generator U) (i: ℕ) : ℚ :=
+  (generate g i).fst
+
+def upperBounds {U: Set ℝ} (g: Generator U) (i: ℕ) : ℚ :=
+  (generate g i).snd
+
+@[simp] theorem lowerBounds_zero
+  {U: Set ℝ} (g: Generator U) :
+  lowerBounds g 0 = g.lower := rfl
+@[simp] theorem lowerBounds_succ
+  {U: Set ℝ} (g: Generator U) i :
+  lowerBounds g (i + 1) = lowerBounds g.step i := rfl
+
+@[simp] theorem upperBounds_zero
+  {U: Set ℝ} (g: Generator U) :
+  upperBounds g 0 = g.upper := rfl
+@[simp] theorem upperBounds_succ
+  {U: Set ℝ} (g: Generator U) i :
+  upperBounds g (i + 1) = upperBounds g.step i := rfl
+
 theorem exists_sup (U: Set ℝ) (hU: U.Nonempty) (ub: U.boundedAbove) : ∃r, U.isLUB r := by
+  obtain ⟨a, ha⟩ := hU
+  obtain ⟨b, hb⟩ := ub
+  have : a ≤ b := by apply hb; assumption
+  rcases (lt_or_eq_of_le this).symm with h | h
+  subst b; exists a; apply And.intro
+  assumption; intro x hx; apply hx; assumption
+  clear this
+  have ⟨qa, hqa⟩ := exists_rat_lt a
+  have ⟨qb, hqb⟩ := exists_rat_gt b
+  let g: Generator U := {
+    lower := qa
+    upper := qb
+    lower_lt_upper := by
+      rw [←ratCast_lt_iff]
+      apply lt_trans hqa
+      apply lt_trans h
+      assumption
+    lower_mem := by
+      intro r hr; apply le_trans
+      apply le_of_lt hqa
+      apply hr; assumption
+    upper_mem := by
+      intro r hr; apply le_trans _ (le_of_lt hqb)
+      apply hb; assumption
+  }
   sorry
 theorem exists_unique_sup (U: Set ℝ) (hU: U.Nonempty) (ub: U.boundedAbove) : exists_unique fun r => U.isLUB r := by
   obtain ⟨r, hr⟩ := exists_sup U hU ub
