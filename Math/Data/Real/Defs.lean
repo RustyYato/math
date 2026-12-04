@@ -1,6 +1,7 @@
 module
 
 public import Math.Algebra.Field.Defs.Basic
+public import Math.Algebra.Algebra.Defs.Basic
 public import Math.Data.CauSeq.Completion
 public import Math.Data.Rat.Order
 
@@ -94,5 +95,11 @@ public instance : IsStrictOrderedSemiring ℝ where
   mul_le_mul_of_nonneg_right h _ := mul_le_mul_of_nonneg_right (α := CauchySeq.Completion ℚ ℚ) h _
 public instance : IsOrderedCancelAddCommMonoid ℝ where
   le_of_add_le_add_left := le_of_add_le_add_left (α := CauchySeq.Completion ℚ ℚ)
+
+public instance : AlgebraMap ℚ ℝ := ⟨ratCast.toRingHom⟩
+public instance : IsAlgebra ℚ ℝ where
+  commutes _ _ := mul_comm _ _
+  smul_def _ _ := rfl
+public instance : IsModule ℚ ℝ := inferInstance
 
 end Real
