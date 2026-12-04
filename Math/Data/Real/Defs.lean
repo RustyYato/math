@@ -85,4 +85,14 @@ public instance [LEM] : IsField ℝ where
 public instance : HasChar ℝ 0 :=
   HasChar.of_ring_emb ratCast
 
+public instance : IsZeroLEOne ℝ where
+  zero_le_one := zero_le_one (α := CauchySeq.Completion ℚ ℚ)
+public instance : IsStrictOrderedSemiring ℝ where
+  add_le_add_left h _ := add_le_add_left (α := CauchySeq.Completion ℚ ℚ) h _
+  mul_pos := mul_pos (α := CauchySeq.Completion ℚ ℚ)
+  mul_le_mul_of_nonneg_left h _ := mul_le_mul_of_nonneg_left (α := CauchySeq.Completion ℚ ℚ) h _
+  mul_le_mul_of_nonneg_right h _ := mul_le_mul_of_nonneg_right (α := CauchySeq.Completion ℚ ℚ) h _
+public instance : IsOrderedCancelAddCommMonoid ℝ where
+  le_of_add_le_add_left := le_of_add_le_add_left (α := CauchySeq.Completion ℚ ℚ)
+
 end Real

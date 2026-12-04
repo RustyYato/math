@@ -334,6 +334,68 @@ public instance : IsZeroNeOne (CauchySeq.Completion 𝕂 𝕂) where
     rw [sub_zero] at hk
     exact lt_irrefl hk
 
+theorem eq_or_lt_of_le {a b: CauchySeq.Completion 𝕂 𝕂} : a ≤ b -> a = b ∨ a < b := by
+  induction a; induction b
+  intro h; rcases CauchySeq.le_iff_eq_or_lt.mp h with h | h
+  left; apply sound; assumption
+  right; assumption
+
+theorem mul_le_mul_of_nonneg_left : ∀{a b}, a ≤ b → ∀ (c : CauchySeq.Completion 𝕂 𝕂), 0 ≤ c → c * a ≤ c * b := by
+  intro a b h c hc
+  induction a with | mk a =>
+  induction b with | mk b =>
+  induction c with | mk c =>
+  change c * a ≤ c * b
+  rw [CauchySeq.le_iff_nonnneg_sub, ←mul_sub]
+  change 0 ≤ (mk c) * (mk b - mk a)
+  rcases eq_or_lt_of_le hc with hc | hc
+  rw [←hc, zero_mul]
+  rcases eq_or_lt_of_le h with h | h
+  rw [h, sub_self, mul_zero]
+  apply CauchySeq.le_iff_eq_or_lt.mpr
+  right; apply CauchySeq.pos_mul
+  assumption
+  rwa [←CauchySeq.lt_iff_pos_sub]
+
+public instance : IsZeroLEOne (CauchySeq.Completion 𝕂 𝕂) where
+  zero_le_one := by
+    show (0: CauchySeq 𝕂 𝕂) ≤ (1: CauchySeq 𝕂 𝕂)
+    rw [CauchySeq.le_iff_eq_or_lt]; right
+    apply CauchySeq.zero_lt_one
+public instance : IsStrictOrderedSemiring (CauchySeq.Completion 𝕂 𝕂) where
+  mul_le_mul_of_nonneg_left := mul_le_mul_of_nonneg_left
+  mul_le_mul_of_nonneg_right := by
+    intro a b h c hc
+    rw [mul_comm _ c, mul_comm _ c]
+    apply mul_le_mul_of_nonneg_left
+    assumption
+    assumption
+  mul_pos := by
+    intro a b ha hb
+    induction a
+    induction b
+    apply CauchySeq.pos_mul
+    assumption
+    assumption
+  add_le_add_left {a b} h k := by
+    induction a with | mk a =>
+    induction b with | mk b =>
+    induction k with | mk k =>
+    change k + a ≤ k + b
+    replace h : a ≤ b := h
+    rwa [CauchySeq.le_iff_nonnneg_sub, sub_eq_add_neg, ←neg_add_neg,
+      add_comm_add, add_neg_cancel, zero_add, ←sub_eq_add_neg, ←CauchySeq.le_iff_nonnneg_sub]
+public instance : IsOrderedCancelAddCommMonoid (CauchySeq.Completion 𝕂 𝕂) where
+  le_of_add_le_add_left := by
+    intro k a b h
+    induction a with | mk a =>
+    induction b with | mk b =>
+    induction k with | mk k =>
+    change a ≤ b
+    replace h : k + a ≤ k + b := h
+    rwa [CauchySeq.le_iff_nonnneg_sub, sub_eq_add_neg, ←neg_add_neg,
+      add_comm_add, add_neg_cancel, zero_add, ←sub_eq_add_neg, ←CauchySeq.le_iff_nonnneg_sub] at h
+
 end
 
 section

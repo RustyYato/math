@@ -715,10 +715,38 @@ public protected theorem lt_iff_le_and_not_ge {a b: CauchySeq 𝕂 𝕂} : a < b
 
 public instance (priority := low) : IsLawfulSubMulNorm 𝕂 𝕂 := inferInstance
 
+public protected theorem zero_lt_one : (0: CauchySeq 𝕂 𝕂) < (1: CauchySeq 𝕂 𝕂) := by
+  exists (2: ℕ)⁻¹?;
+  apply And.intro
+  apply pos_inv?
+  exact pos_natCast 1
+  exists 0; intro  _ _;
+  dsimp
+  show ((2: ℕ)⁻¹?: 𝕂) ≤ (1 - 0: 𝕂)
+  rw [sub_zero, ←one_inv?]
+  apply inv?_le_inv?
+  apply zero_lt_one
+  rw [←natCast_one]
+  refine (natCast_le_natCast 1 2).mpr ?_
+  decide
+
 public protected theorem lt_iff_pos_sub {a b: CauchySeq 𝕂 𝕂} : a < b ↔ 0 < b - a := by
   show IsPos _ ↔ IsPos _
   rw [sub_zero]
 public protected theorem le_iff_eq_or_lt {a b: CauchySeq 𝕂 𝕂} : a ≤ b ↔ a ≈ b ∨ a < b := by rfl
+public protected theorem le_iff_nonnneg_sub {a b: CauchySeq 𝕂 𝕂} : a ≤ b ↔ 0 ≤ b - a := by
+  apply Iff.intro
+  · intro h; rcases h with h | h
+    · left; have : b + -b ≈ b + -a := congr_add (refl b) (congr_neg (symm h))
+      rwa [add_neg_cancel, ←sub_eq_add_neg] at this
+    · right;
+      show 0 < b - a
+      rwa [←CauchySeq.lt_iff_pos_sub]
+  · intro h; rcases h with h | h
+    · have : a + 0 ≈ a + (b - a) := congr_add (refl a) h
+      left; rwa [←add_sub_assoc, add_sub_cancel, add_zero] at this
+    · right; change a < b
+      rwa [CauchySeq.lt_iff_pos_sub]
 public protected theorem pos_add {a b: CauchySeq 𝕂 𝕂} : 0 < a -> 0 < b -> 0 < a + b := by
   show IsPos _ -> IsPos _ -> IsPos _
   iterate 3 rw [sub_zero]
