@@ -2,14 +2,13 @@ module
 
 public import Math.Order.Set
 public import Math.Order.Monotone
+public import Math.Order.ConditionallyCompleteLattice.Defs
 
 namespace Math
 
 section Property
 
-public class SupLatticeOps (α: Type*) extends SupSemilatticeOps α, SupSet α where
-public class InfLatticeOps (α: Type*) extends InfSemilatticeOps α, InfSet α where
-public class CompleteLatticeOps (α: Type*) extends LatticeOps α, SupLatticeOps α, InfLatticeOps α, Top α, Bot α where
+public class CompleteLatticeOps (α: Type*) extends ConditionallyCompleteLatticeOps α, Top α, Bot α where
 
 public instance [SupSemilatticeOps α] [SupSet α] : SupLatticeOps α where
 public instance [InfSemilatticeOps α] [InfSet α] : InfLatticeOps α where
