@@ -130,6 +130,29 @@ theorem upperBounds_antitone
     apply Nat.le_of_succ_le_succ
     assumption
 
+theorem lowerBound_lt_upperBound {U: Set ℝ} (g: Generator U) (i j: ℕ) : lowerBounds g i < upperBounds g j := by
+  induction i generalizing g j with
+  | zero =>
+    simp; induction j generalizing g with
+    | zero => simp; exact g.lower_lt_upper
+    | succ i ih =>
+      simp; apply lt_of_le_of_lt
+      apply lower_le_step
+      apply ih
+  | succ i ih =>
+    cases j with
+    | succ j => simp; apply ih
+    | zero =>
+      simp; apply flip lt_of_lt_of_le
+      apply step_le_upper
+      generalize g.step = G; clear g ih
+      induction i generalizing G with
+      | zero => simp; exact G.lower_lt_upper
+      | succ i ih =>
+        simp; apply lt_of_lt_of_le
+        apply ih
+        apply step_le_upper
+
 theorem exists_sup (U: Set ℝ) (hU: U.Nonempty) (ub: U.boundedAbove) : ∃r, U.isLUB r := by
   obtain ⟨a, ha⟩ := hU
   obtain ⟨b, hb⟩ := ub
