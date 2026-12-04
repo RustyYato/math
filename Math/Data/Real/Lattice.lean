@@ -73,6 +73,63 @@ def upperBounds {U: Set ℝ} (g: Generator U) (i: ℕ) : ℚ :=
   {U: Set ℝ} (g: Generator U) i :
   upperBounds g (i + 1) = upperBounds g.step i := rfl
 
+theorem lower_le_step (g: Generator U) : g.lower ≤ g.step.lower := by
+  unfold Generator.step
+  split;
+  rfl; apply le_of_lt
+  apply lt_midpoint g.lower_lt_upper
+
+theorem step_le_upper (g: Generator U) : g.step.upper ≤ g.upper := by
+  unfold Generator.step
+  split;
+  apply le_of_lt
+  apply midpoint_lt g.lower_lt_upper
+  rfl
+
+theorem lowerBounds_monotone
+  {U: Set ℝ} (g: Generator U)
+  : IsMonotone (lowerBounds g) := by
+  intro i j i_le_j
+  induction i generalizing g j with
+  | zero =>
+    clear i_le_j
+    show g.lower ≤ _
+    induction j generalizing g with
+    | zero => rfl
+    | succ j ih =>
+      simp
+      apply le_trans _ (ih _)
+      apply lower_le_step
+  | succ i ih =>
+    match j with
+    | j + 1 =>
+    simp
+    apply ih
+    apply Nat.le_of_succ_le_succ
+    assumption
+
+theorem upperBounds_antitone
+  {U: Set ℝ} (g: Generator U)
+  : IsAntitone (upperBounds g) := by
+  intro i j i_le_j
+  induction i generalizing g j with
+  | zero =>
+    clear i_le_j
+    show _ ≤ g.upper
+    induction j generalizing g with
+    | zero => rfl
+    | succ j ih =>
+      simp
+      apply le_trans (ih _)
+      apply step_le_upper
+  | succ i ih =>
+    match j with
+    | j + 1 =>
+    simp
+    apply ih
+    apply Nat.le_of_succ_le_succ
+    assumption
+
 theorem exists_sup (U: Set ℝ) (hU: U.Nonempty) (ub: U.boundedAbove) : ∃r, U.isLUB r := by
   obtain ⟨a, ha⟩ := hU
   obtain ⟨b, hb⟩ := ub
