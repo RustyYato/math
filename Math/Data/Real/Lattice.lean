@@ -5,6 +5,7 @@ public import Math.Order.ConditionallyCompleteLattice.Defs
 
 import Math.Logic.UniqueChoice
 import Math.Algebra.Field.Order.Lemmas
+import Math.Algebra.Norm.Lemmas
 
 namespace Math.Real
 
@@ -152,6 +153,71 @@ theorem lowerBound_lt_upperBound {U: Set ℝ} (g: Generator U) (i j: ℕ) : lowe
         simp; apply lt_of_lt_of_le
         apply ih
         apply step_le_upper
+
+theorem step_difference (g: Generator U) : g.step.upper - g.step.lower = (g.upper - g.lower) * ((2: ℕ)⁻¹?: ℚ) := by
+  unfold Generator.step
+  split
+  · unfold Generator.step_down Generator.midpoint midpoint; dsimp
+    rw [div?_eq_mul_inv?, add_mul, add_comm, add_sub_assoc,
+      sub_mul, ←neg_sub, ←sub_eq_add_neg]
+    rw (occs := [1]) [←mul_one g.lower, ←mul_sub]
+    rfl
+  · unfold Generator.step_up Generator.midpoint midpoint; dsimp
+    rw [div?_eq_mul_inv?, add_mul, add_comm,
+      sub_eq_add_neg, ←neg_add_neg,
+      ←add_assoc, ←sub_eq_add_neg,
+      ←sub_eq_add_neg,
+      sub_mul]
+    rw (occs := [1]) [←mul_one g.upper, ←mul_sub]
+    rfl
+
+theorem difference {U: Set ℝ} (g: Generator U) (i: ℕ) : upperBounds g i - lowerBounds g i = (g.upper - g.lower) * ((2: ℕ)⁻¹?: ℚ) ^ i := by
+  induction i generalizing g with
+  | zero => simp [pown_zero, mul_one]
+  | succ i ih =>
+    simp [ih, step_difference]
+    rw [mul_assoc, pown_succ_left]
+
+theorem lowerBound_range' (U: Set ℝ) (g: Generator U)
+  (i j: ℕ) (hi: i ≤ j) : ‖lowerBounds g i - lowerBounds g j‖ < (g.upper - g.lower) * ((2: ℕ)⁻¹?: ℚ) ^ i := by
+  rw [norm_sub_comm, norm_of_nonneg _ (by
+    rw [le_sub_iff_add_le, zero_add]
+    apply lowerBounds_monotone
+    assumption), sub_eq_add_neg]
+  apply lt_of_lt_of_eq
+  apply add_lt_add_right
+  apply lowerBound_lt_upperBound (j := i)
+  rw [←sub_eq_add_neg, difference]
+
+theorem lowerBound_range (U: Set ℝ) (g: Generator U) (i j: ℕ) : ‖lowerBounds g i - lowerBounds g j‖ < (g.upper - g.lower) * ((2: ℕ)⁻¹?: ℚ) ^ (i ⊓ j) := by
+  rcases le_total i j
+  · rw [min_eq_left]; apply lowerBound_range'
+    assumption
+    assumption
+  · rw [min_eq_right, norm_sub_comm]; apply lowerBound_range'
+    assumption
+    assumption
+
+theorem upperBound_range' (U: Set ℝ) (g: Generator U)
+  (i j: ℕ) (hi: i ≤ j) : ‖upperBounds g i - upperBounds g j‖ < (g.upper - g.lower) * ((2: ℕ)⁻¹?: ℚ) ^ i := by
+  rw [norm_of_nonneg _ (by
+    rw [le_sub_iff_add_le, zero_add]
+    apply upperBounds_antitone
+    assumption), sub_eq_add_neg]
+  apply lt_of_lt_of_eq
+  apply add_lt_add_left
+  apply neg_lt_neg
+  apply lowerBound_lt_upperBound (i := i)
+  rw [←sub_eq_add_neg, difference]
+
+theorem upperBound_range (U: Set ℝ) (g: Generator U) (i j: ℕ) : ‖upperBounds g i - upperBounds g j‖ < (g.upper - g.lower) * ((2: ℕ)⁻¹?: ℚ) ^ (i ⊓ j) := by
+  rcases le_total i j
+  · rw [min_eq_left]; apply upperBound_range'
+    assumption
+    assumption
+  · rw [min_eq_right, norm_sub_comm]; apply upperBound_range'
+    assumption
+    assumption
 
 theorem exists_sup (U: Set ℝ) (hU: U.Nonempty) (ub: U.boundedAbove) : ∃r, U.isLUB r := by
   obtain ⟨a, ha⟩ := hU

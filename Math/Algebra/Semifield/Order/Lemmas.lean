@@ -75,6 +75,14 @@ public theorem pos_mul_of_pos (a b: α) (ha: 0 < a) (hb: 0 < b) : 0 < a * b := b
   intro g
   rcases of_mul_eq_zero (le_antisymm g (nonneg_mul ha hb)) with rfl | rfl <;> contradiction
 
+public theorem pos_pown [IsZeroNeOne α] [IsZeroLEOne α] (a: α) (n: ℕ) (ha: 0 < a) : 0 < a ^ n := by
+  induction n with
+  | zero => rw [pown_zero]; exact zero_lt_one _
+  | succ n ih =>
+    rw [pown_succ]
+    apply pos_mul_of_pos _ _ ih
+    assumption
+
 variable [IsLinearOrder α] [IsZeroLEOne α]
 
 public theorem pos_inv? (a: α) (ha: 0 < a) : 0 < a⁻¹? := by

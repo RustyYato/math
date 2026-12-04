@@ -18,7 +18,7 @@ private theorem xgcdAux.fueled_rec_lemma (r r': ℕ) (fuel: ℕ) (hfuel: r' < fu
   apply Nat.le_of_lt_succ
   assumption
 
-private def xgcdAux.fueled (r r': ℕ) (s s' t t': ℤ) (fuel: ℕ) (hfuel: r' < fuel) : ℤ × ℤ × ℕ :=
+@[expose] public def xgcdAux.fueled (r r': ℕ) (s s' t t': ℤ) (fuel: ℕ) (hfuel: r' < fuel) : ℤ × ℤ × ℕ :=
   match fuel with
   | fuel + 1 =>
   if hr':r' = 0 then
@@ -46,7 +46,7 @@ theorem xgcdAux.fueled_irrel (r r': ℕ) (s s' t t': ℤ) (fuel₀ fuel₁: ℕ)
   apply ih
   apply Nat.lt_succ_self
 
-def xgcdAux (r r': ℕ) (s s' t t': ℤ) : ℤ × ℤ × ℕ :=
+@[expose] public def xgcdAux (r r': ℕ) (s s' t t': ℤ) : ℤ × ℤ × ℕ :=
   xgcdAux.fueled r r' s s' t t' (r' + 1) (Nat.lt_succ_self _)
 
 theorem xgcdAux.fueled_eq (r r': ℕ) (s s' t t': ℤ) (fuel: ℕ) (hfuel: r' < fuel) :
@@ -66,12 +66,12 @@ theorem xgcdAux_ne_zero (h: r' ≠ 0) : xgcdAux r r' s s' t t' =
   rw [xgcdAux.fueled_eq]
   rfl
 
-def xgcd (a b: ℕ) : ℤ × ℤ × ℕ :=
+@[expose] public def xgcd (a b: ℕ) : ℤ × ℤ × ℕ :=
   xgcdAux b a 0 1 1 0
 
 public def gcdA (a b: ℕ) : ℤ := (xgcd a b).1
 public def gcdB (a b: ℕ) : ℤ := (xgcd a b).2.1
-public def gcd (a b: ℕ) : ℕ := (xgcd a b).2.2
+@[expose] public def gcd (a b: ℕ) : ℕ := (xgcd a b).2.2
 
 @[simp] theorem gcdA_zero_left : gcdA 0 b = 0 := by
   simp [gcdA, xgcd, xgcdAux_zero]

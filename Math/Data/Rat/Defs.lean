@@ -64,7 +64,7 @@ public theorem trans {a b: Fraction} : a ≈ b -> b ≈ c -> a ≈ c := instSeto
 @[expose] public def is_reduced (q: Fraction) : Prop :=
   Nat.gcd q.num.natAbs q.den = 1
 
-public def reduce (q: Fraction) : Fraction :=
+@[expose] public def reduce (q: Fraction) : Fraction :=
   let r := Nat.gcd q.num.natAbs q.den
   {
     num := q.num / r
@@ -294,14 +294,14 @@ public theorem ind
   | mk a => apply mk
   | heq => apply Subsingleton.helim; congr 1; apply sound; assumption
 
-public def lift (f: Fraction -> α) (_hf: ∀a b, a ≈ b -> f a = f b) (q: ℚ) : α :=
+@[expose] public def lift (f: Fraction -> α) (_hf: ∀a b, a ≈ b -> f a = f b) (q: ℚ) : α :=
   f q.rep
 
 @[simp] public theorem lift_mk (f: Fraction -> α) (hf) (q: Fraction) : lift f hf (mk q) = f q := by
   unfold lift; apply hf;
   apply Fraction.reduce_spec
 
-public def lift₂ (f: Fraction -> Fraction -> α) (_hf: ∀a b c d, a ≈ c -> b ≈ d -> f a b = f c d) (a b: ℚ) : α :=
+@[expose] public def lift₂ (f: Fraction -> Fraction -> α) (_hf: ∀a b c d, a ≈ c -> b ≈ d -> f a b = f c d) (a b: ℚ) : α :=
   f a.rep b.rep
 
 @[simp] public theorem lift₂_mk (f: Fraction -> Fraction -> α) (hf) (a b: Fraction) : lift₂ f hf (mk a) (mk b) = f a b := by
