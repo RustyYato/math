@@ -6,6 +6,7 @@ public import Math.Order.ConditionallyCompleteLattice.Defs
 import Math.Logic.UniqueChoice
 import Math.Algebra.Field.Order.Lemmas
 import Math.Algebra.Norm.Lemmas
+import Math.Algebra.Field.Defs.Lemmas
 
 namespace Math.Real
 
@@ -218,6 +219,46 @@ theorem upperBound_range (U: Set ℝ) (g: Generator U) (i j: ℕ) : ‖upperBoun
   · rw [min_eq_right, norm_sub_comm]; apply upperBound_range'
     assumption
     assumption
+
+theorem half_pown_strictantitone : IsStrictAntitone (fun i: ℕ => ((2: ℕ)⁻¹?: ℚ) ^ i) := by
+  intro n i hi; dsimp
+  rw [←one_mul (_ ^ n), ←Nat.sub_add_cancel (le_of_lt hi), pown_add]
+  apply mul_lt_mul_of_pos_right
+  · generalize hk:i - n = k
+    cases k with
+    | zero => nomatch not_lt_of_le (Nat.le_of_sub_eq_zero hk) hi
+    | succ k =>
+    clear n i hi hk
+    apply of_inv?_lt_inv?
+    rw [one_inv?, ←inv?_pown, inv?_inv?]
+    · rw [←natCast_pown, ←natCast_one]
+      apply (natCast_lt_natCast _ _).mpr
+      exact Nat.one_lt_two_pow' k
+    · symm; apply ne_of_lt
+      apply pos_inv?
+      decide
+    · decide
+  · apply pos_pown
+    apply pos_inv?
+    decide
+
+theorem half_pown_antitone : IsAntitone (fun i: ℕ => ((2: ℕ)⁻¹?: ℚ) ^ i) :=
+  half_pown_strictantitone.IsAntitone
+
+theorem eventually_half_pown_le_half_pown (n: ℕ) : Eventually fun i => ((2: ℕ)⁻¹?: ℚ) ^ i ≤ ((2: ℕ)⁻¹?: ℚ) ^ n := by
+  exists n; intro i hi
+  apply half_pown_antitone; assumption
+
+theorem eventually_half_pown_lt_half_pown (n: ℕ) : Eventually fun i => ((2: ℕ)⁻¹?: ℚ) ^ i < ((2: ℕ)⁻¹?: ℚ) ^ n := by
+  have ⟨k, hk⟩ := eventually_half_pown_le_half_pown (n + 1)
+  exists k; intro i hi
+  apply lt_of_le_of_lt (hk i hi)
+  rw [←mul_one (_ ^ n), pown_succ, ←zero_add (_ * _), add_lt_iff_lt_sub, ←mul_sub]
+  apply pos_mul_of_pos
+  · apply pos_pown
+    apply pos_inv?
+    decide
+  · decide
 
 theorem exists_sup (U: Set ℝ) (hU: U.Nonempty) (ub: U.boundedAbove) : ∃r, U.isLUB r := by
   obtain ⟨a, ha⟩ := hU
