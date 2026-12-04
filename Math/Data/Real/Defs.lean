@@ -10,6 +10,8 @@ import Math.Algebra.GroupWithZero.Defs.OfEquiv
 import Math.Algebra.Semiring.Char
 import Math.Algebra.Norm.Lemmas
 import Math.Algebra.Field.Defs.Hom
+import Math.Algebra.Field.Defs.Lemmas
+import Math.Algebra.Field.Order.Lemmas
 
 namespace Math
 
@@ -141,5 +143,83 @@ public theorem exists_rat_gt (r: ℝ) : ∃q: ℚ, r < q := by
   apply lt_of_le_of_lt _ hq
   show r ≤ ‖r‖
   exact le_abs r
+
+public def max (a b: ℝ) : ℝ := (a + b + ‖a - b‖) /? (2: ℕ)
+public def min (a b: ℝ) : ℝ := (a + b - ‖a - b‖) /? (2: ℕ)
+
+public instance : Max ℝ where
+  max := max
+public instance : Min ℝ where
+  min := min
+
+theorem min_def (a b: ℝ) : a ⊓ b = (a + b - ‖a - b‖) /? (2: ℕ) := rfl
+theorem max_def (a b: ℝ) : a ⊔ b = (a + b + ‖a - b‖) /? (2: ℕ) := rfl
+
+protected theorem max_comm (a b: ℝ) : a ⊔ b = b ⊔ a := by
+  rw [max_def, max_def, add_comm a, norm_sub_comm]
+protected theorem min_comm (a b: ℝ) : a ⊓ b = b ⊓ a := by
+  rw [min_def, min_def, add_comm a, norm_sub_comm]
+protected theorem min_le_left (a b: ℝ) : a ⊓ b ≤ a := by
+    rw [min_def]
+    have := mul_le_mul_of_nonneg_right (b := a * (2: ℕ)) (a := a + b - ‖a - b‖) (c := (2: ℕ)⁻¹?)
+    rw [mul_assoc, mul_inv?_cancel, mul_one, ←div?_eq_mul_inv?] at this
+    apply this
+    · rw [←nsmul_eq_mul_natCast, succ_nsmul, one_nsmul, add_sub_assoc]
+      apply add_le_add_left
+      apply le_of_add_le_add_right
+      rw [sub_add_assoc, neg_add_cancel, add_zero]
+      apply le_of_add_le_add_left
+      rw [←add_assoc, neg_add_cancel a, zero_add, add_comm, norm_sub_comm, ←sub_eq_add_neg]
+      apply le_abs
+    · apply le_of_lt
+      apply pos_inv?
+      apply pos_natCast
+
+protected theorem left_le_max (a b: ℝ) : a ≤ a ⊔ b := by
+    rw [max_def]
+    have := mul_le_mul_of_nonneg_right (a := a * (2: ℕ)) (b := a + b + ‖a - b‖) (c := (2: ℕ)⁻¹?)
+    rw [mul_assoc, mul_inv?_cancel, mul_one, ←div?_eq_mul_inv?] at this
+    apply this
+    · rw [←nsmul_eq_mul_natCast, succ_nsmul, one_nsmul, add_assoc]
+      apply add_le_add_left
+      rw [add_comm]
+      apply le_of_add_le_add_right
+      rw [add_assoc, add_neg_cancel b, add_zero, ←sub_eq_add_neg]
+      apply le_abs
+    · apply le_of_lt
+      apply pos_inv?
+      apply pos_natCast
+
+protected theorem max_eq_of_le {a b: ℝ} (h: a ≤ b) : a ⊔ b = b := by
+  rw [max_def, norm_sub_comm, norm_of_nonneg, add_comm, sub_add_assoc, ←add_assoc (-a), neg_add_cancel, zero_add]
+  rw (occs := [1]) [←one_nsmul b, ←succ_nsmul, nsmul_eq_mul_natCast, mul_div?_assoc, div?_self, mul_one]
+  apply le_of_add_le_add_right
+  rwa [sub_add_assoc, neg_add_cancel, add_zero, zero_add]
+protected theorem max_eq (a b: ℝ) : a ⊔ b = a ∨ a ⊔ b = b := by
+  rcases le_total a b with h | h
+  right; rw [max_eq_of_le h]
+  left; rw [max_comm, max_eq_of_le h]
+
+protected theorem min_eq_of_le {a b: ℝ} (h: a ≤ b) : a ⊓ b = a := by
+  rw [min_def, norm_sub_comm, norm_of_nonneg, sub_eq_add_neg, neg_sub, sub_eq_add_neg, add_assoc, add_left_comm b, add_neg_cancel, add_zero]
+  rw (occs := [1]) [←one_nsmul a, ←succ_nsmul, nsmul_eq_mul_natCast, mul_div?_assoc, div?_self, mul_one]
+  apply le_of_add_le_add_right
+  rwa [sub_add_assoc, neg_add_cancel, add_zero, zero_add]
+protected theorem min_eq (a b: ℝ) : a ⊓ b = a ∨ a ⊓ b = b := by
+  rcases le_total a b with h | h
+  left; rw [min_eq_of_le h]
+  right; rw [min_comm, min_eq_of_le h]
+
+public instance : IsLattice ℝ where
+    left_le_max _ _ := Real.left_le_max _ _
+    right_le_max := by intro a b; rw [max_comm]; apply Real.left_le_max
+    max_le := by
+      intro x a b ha hb
+      rcases max_eq a b with h | h <;> rwa [h]
+    min_le_left _ _ := Real.min_le_left _ _
+    min_le_right := by intro a b; rw [min_comm]; apply Real.min_le_left
+    le_min := by
+      intro x a b ha hb
+      rcases min_eq a b with h | h <;> rwa [h]
 
 end Real
