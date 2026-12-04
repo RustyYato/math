@@ -7,6 +7,7 @@ public import Math.Data.Rat.Order
 
 import Math.Algebra.Ring.Defs.OfEquiv
 import Math.Algebra.GroupWithZero.Defs.OfEquiv
+import Math.Algebra.GroupWithZero.Defs.Hom
 import Math.Algebra.Semiring.Char
 import Math.Algebra.Norm.Lemmas
 import Math.Algebra.Field.Defs.Hom
@@ -120,6 +121,68 @@ public theorem ratCast_lt_iff {a b: ℚ} : (a: ℝ) < b ↔ a < b := by
 
 public instance : NeZero ((2: ℕ): ℝ) := inferInstance
 
+public theorem half_pown_strictantitone : IsStrictAntitone (fun i: ℕ => ((2: ℕ)⁻¹?: ℚ) ^ i) := by
+  intro n i hi; dsimp
+  rw [←one_mul (_ ^ n), ←Nat.sub_add_cancel (le_of_lt hi), pown_add]
+  apply mul_lt_mul_of_pos_right
+  · generalize hk:i - n = k
+    cases k with
+    | zero => nomatch not_lt_of_le (Nat.le_of_sub_eq_zero hk) hi
+    | succ k =>
+    clear n i hi hk
+    apply of_inv?_lt_inv?
+    rw [one_inv?, ←inv?_pown, inv?_inv?]
+    · rw [←natCast_pown, ←natCast_one]
+      apply (natCast_lt_natCast _ _).mpr
+      exact Nat.one_lt_two_pow' k
+    · symm; apply ne_of_lt
+      apply pos_inv?
+      decide
+    · decide
+  · apply pos_pown
+    apply pos_inv?
+    decide
+
+public theorem half_pown_antitone : IsAntitone (fun i: ℕ => ((2: ℕ)⁻¹?: ℚ) ^ i) :=
+  half_pown_strictantitone.IsAntitone
+
+public theorem eventually_half_pown_le_half_pown (n: ℕ) : Eventually fun i => ((2: ℕ)⁻¹?: ℚ) ^ i ≤ ((2: ℕ)⁻¹?: ℚ) ^ n := by
+  exists n; intro i hi
+  apply half_pown_antitone; assumption
+
+public theorem eventually_half_pown_lt_half_pown (n: ℕ) : Eventually fun i => ((2: ℕ)⁻¹?: ℚ) ^ i < ((2: ℕ)⁻¹?: ℚ) ^ n := by
+  have ⟨k, hk⟩ := eventually_half_pown_le_half_pown (n + 1)
+  exists k; intro i hi
+  apply lt_of_le_of_lt (hk i hi)
+  rw [←mul_one (_ ^ n), pown_succ, ←zero_add (_ * _), add_lt_iff_lt_sub, ←mul_sub]
+  apply pos_mul_of_pos
+  · apply pos_pown
+    apply pos_inv?
+    decide
+  · decide
+
+public theorem eventually_half_pown_lt (ε: ℚ) (pos: 0 < ε) : Eventually fun i => ((2: ℕ)⁻¹?: ℚ) ^ i < ε := by
+  have ⟨n, hn⟩ := Rational.exists_nat_gt (ε⁻¹?)
+  exists n; intro i hi
+  apply of_inv?_lt_inv?
+  rw [←inv?_pown, inv?_inv?]
+  · apply lt_of_lt_of_le hn
+    rw [←natCast_pown]
+    apply (natCast_le_natCast _ _).mpr
+    apply le_trans hi
+    clear hi n hn pos ε
+    induction i with
+    | zero => simp
+    | succ i ih =>
+      rw [pown_succ, Nat.mul_two]
+      apply add_le_add ih
+      exact Nat.one_le_two_pow
+  · symm; apply ne_of_lt; decide +kernel
+  · assumption
+
+public theorem IsLimit (a: CauchySeq ℚ ℚ) : ∀ε: ℚ, 0 < ε -> Eventually fun i => ‖ofCauchy (.mk a) - ratCast (a i)‖ < ratCast ε := by
+  apply CauchySeq.Completion.IsLimit
+
 variable [LEM]
 
 public instance : IsLawfulNorm ℝ ℝ where
@@ -160,6 +223,59 @@ public theorem exists_rat_lt (r: ℝ) : ∃q: ℚ, q < r := by
   show (-q: ℝ) < - -r
   apply neg_lt_neg
   assumption
+
+public theorem eventually_half_pown_lt' (ε: ℝ) (pos: 0 < ε) : Eventually fun i => ((2: ℕ)⁻¹?: ℚ) ^ i < ε := by
+  have ⟨q, hq⟩ := exists_rat_gt (ε⁻¹?)
+  have q_pos := ratCast_lt_iff.mp (lt_trans (pos_inv? _ pos) hq)
+  have ⟨n, hn⟩ := eventually_half_pown_lt _ (pos_inv? _ q_pos)
+  exists n; intro i hi
+  show ratCast (((2: ℕ): ℚ)⁻¹? ^ i) < ε
+  have := inv?_lt_inv? (pos_inv? _ pos) hq
+  rw [inv?_inv?] at this
+  apply lt_trans _ this; clear this
+  rw [show (ratCast q)⁻¹?~(_) = ratCast (q⁻¹?) by
+    apply inv?_eq_of_mul
+    show ratCast (q * q⁻¹?) = 1
+    rw [mul_inv?_cancel]; rfl]
+  apply ratCast_lt_iff.mpr
+  apply hn
+  assumption
+
+public theorem le_of_pointwise_right (a: ℝ) (b: CauchySeq ℚ ℚ) :
+  (∀i, a ≤ (b i)) -> a ≤ ofCauchy (.mk b) := by
+  let b' : ℝ := ⟨CauchySeq.Completion.mk b⟩
+  intro pointwise; rw [←not_lt]
+  show ¬b' < a; intro h
+  let δ := a - b'
+  have δ_pos : 0 < δ := by rwa [lt_sub_iff_add_lt, zero_add]
+  have ⟨ε, ε_pos, ε_lt_δ⟩: ∃ε: ℚ, 0 < ε ∧ ε < δ := by
+    have ⟨ε, hε⟩ := exists_rat_gt δ⁻¹?
+    have := ratCast_lt_iff.mp (lt_trans (pos_inv? _ δ_pos) hε)
+    exists ε⁻¹?
+    apply And.intro (pos_inv? _ this)
+    rw [←inv?_inv? δ, map_inv?]
+    apply inv?_lt_inv?
+    apply pos_inv?; assumption
+    assumption
+  replace ⟨k, hk⟩ := IsLimit b ε ε_pos; dsimp at hk
+  replace hk : ∀i, k ≤ i -> ‖b' - ratCast (b i)‖ < ratCast ε := hk
+  replace hk := hk _ (le_refl _)
+  apply not_lt.mpr (pointwise k)
+  rw [←sub_add_cancel a b']
+  rw [lt_add_iff_sub_lt]
+  apply lt_of_le_of_lt
+  apply le_abs
+  rw [norm_sub_comm]
+  apply lt_trans hk
+  assumption
+
+public theorem le_of_pointwise_left (a: ℝ) (b: CauchySeq ℚ ℚ) :
+  (∀i, (b i: ℝ) ≤ a) -> ofCauchy (.mk b) ≤ a := by
+  intro h
+  have := le_of_pointwise_right (-a) (-b) ?_
+  apply neg_le_neg_iff.mp; assumption
+  intro i; show -a ≤ -ratCast (b i); apply neg_le_neg
+  apply h
 
 public def max (a b: ℝ) : ℝ := (a + b + ‖a - b‖) /? (2: ℕ)
 public def min (a b: ℝ) : ℝ := (a + b - ‖a - b‖) /? (2: ℕ)

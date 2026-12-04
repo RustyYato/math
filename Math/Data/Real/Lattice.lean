@@ -132,6 +132,17 @@ theorem upperBounds_antitone
     apply Nat.le_of_succ_le_succ
     assumption
 
+theorem lowerBounds_mem (g: Generator U) (i: ℕ) :
+  (lowerBounds g i: ℝ) ∈ U.upperBounds.lowerBounds := by
+  induction i generalizing g with
+  | zero => exact g.lower_mem
+  | succ g ih => apply ih
+theorem upperBounds_mem (g: Generator U) (i: ℕ) :
+  (upperBounds g i: ℝ) ∈ U.upperBounds := by
+  induction i generalizing g with
+  | zero => exact g.upper_mem
+  | succ g ih => apply ih
+
 theorem lowerBound_lt_upperBound {U: Set ℝ} (g: Generator U) (i j: ℕ) : lowerBounds g i < upperBounds g j := by
   induction i generalizing g j with
   | zero =>
@@ -239,65 +250,6 @@ theorem bounds_range (U: Set ℝ) (g: Generator U) (i j: ℕ) : upperBounds g i 
   apply min_le_right i
   rw [difference]
 
-theorem half_pown_strictantitone : IsStrictAntitone (fun i: ℕ => ((2: ℕ)⁻¹?: ℚ) ^ i) := by
-  intro n i hi; dsimp
-  rw [←one_mul (_ ^ n), ←Nat.sub_add_cancel (le_of_lt hi), pown_add]
-  apply mul_lt_mul_of_pos_right
-  · generalize hk:i - n = k
-    cases k with
-    | zero => nomatch not_lt_of_le (Nat.le_of_sub_eq_zero hk) hi
-    | succ k =>
-    clear n i hi hk
-    apply of_inv?_lt_inv?
-    rw [one_inv?, ←inv?_pown, inv?_inv?]
-    · rw [←natCast_pown, ←natCast_one]
-      apply (natCast_lt_natCast _ _).mpr
-      exact Nat.one_lt_two_pow' k
-    · symm; apply ne_of_lt
-      apply pos_inv?
-      decide
-    · decide
-  · apply pos_pown
-    apply pos_inv?
-    decide
-
-theorem half_pown_antitone : IsAntitone (fun i: ℕ => ((2: ℕ)⁻¹?: ℚ) ^ i) :=
-  half_pown_strictantitone.IsAntitone
-
-theorem eventually_half_pown_le_half_pown (n: ℕ) : Eventually fun i => ((2: ℕ)⁻¹?: ℚ) ^ i ≤ ((2: ℕ)⁻¹?: ℚ) ^ n := by
-  exists n; intro i hi
-  apply half_pown_antitone; assumption
-
-theorem eventually_half_pown_lt_half_pown (n: ℕ) : Eventually fun i => ((2: ℕ)⁻¹?: ℚ) ^ i < ((2: ℕ)⁻¹?: ℚ) ^ n := by
-  have ⟨k, hk⟩ := eventually_half_pown_le_half_pown (n + 1)
-  exists k; intro i hi
-  apply lt_of_le_of_lt (hk i hi)
-  rw [←mul_one (_ ^ n), pown_succ, ←zero_add (_ * _), add_lt_iff_lt_sub, ←mul_sub]
-  apply pos_mul_of_pos
-  · apply pos_pown
-    apply pos_inv?
-    decide
-  · decide
-
-theorem eventually_half_pown_lt (ε: ℚ) (pos: 0 < ε) : Eventually fun i => ((2: ℕ)⁻¹?: ℚ) ^ i < ε := by
-  have ⟨n, hn⟩ := Rational.exists_nat_gt (ε⁻¹?)
-  exists n; intro i hi
-  apply of_inv?_lt_inv?
-  rw [←inv?_pown, inv?_inv?]
-  · apply lt_of_lt_of_le hn
-    rw [←natCast_pown]
-    apply (natCast_le_natCast _ _).mpr
-    apply le_trans hi
-    clear hi n hn pos ε
-    induction i with
-    | zero => simp
-    | succ i ih =>
-      rw [pown_succ, Nat.mul_two]
-      apply add_le_add ih
-      exact Nat.one_le_two_pow
-  · symm; apply ne_of_lt; decide +kernel
-  · assumption
-
 def of_lowerBound (g: Generator U) : ℝ where
   toCauchy := CauchySeq.Completion.mk {
     toSeq := lowerBounds g
@@ -339,7 +291,7 @@ def of_upperBound (g: Generator U) : ℝ where
       rwa [mul_comm, div?_mul_cancel] at this
   }
 
-theorem of_lowerBound_eq_of_upperBound (g: Generator U) : of_upperBound g = of_lowerBound g := by
+theorem of_upperBound_eq_of_lowerBound (g: Generator U) : of_upperBound g = of_lowerBound g := by
   unfold of_lowerBound of_upperBound; congr 1; apply CauchySeq.Completion.sound
   intro ε ε_pos
   have : 0 < g.upper - g.lower := by
@@ -388,7 +340,18 @@ theorem exists_sup (U: Set ℝ) (hU: U.Nonempty) (ub: U.boundedAbove) : ∃r, U.
       intro r hr; apply le_trans _ (le_of_lt hqb)
       apply hb; assumption
   }
-  sorry
+  exists of_upperBound g
+  apply And.intro
+  · intro x hx
+    apply Real.le_of_pointwise_right
+    intro i
+    apply upperBounds_mem
+    assumption
+  · rw [of_upperBound_eq_of_lowerBound g]
+    intro x hx
+    apply Real.le_of_pointwise_left
+    intro i; apply lowerBounds_mem
+    assumption
 theorem exists_unique_sup (U: Set ℝ) (hU: U.Nonempty) (ub: U.boundedAbove) : exists_unique fun r => U.isLUB r := by
   obtain ⟨r, hr⟩ := exists_sup U hU ub
   exists r; apply And.intro hr

@@ -7,6 +7,7 @@ import Math.Algebra.Ring.Defs.OfEquiv
 import Math.Algebra.Field.Defs.Hom
 import Math.Algebra.Ring.Defs.Lemmas
 import Math.Algebra.Field.Order.Lemmas
+import Math.Algebra.Field.Defs.Lemmas
 import Math.Algebra.Norm.Lemmas
 
 namespace Math.CauchySeq
@@ -415,6 +416,21 @@ variable
   [Norm V 𝕂] [SMul 𝕂 V]
   [IsLawfulNorm V 𝕂]
   [IsModule 𝕂 V]
+
+public theorem IsLimit (a: CauchySeq V 𝕂) : ∀ε: 𝕂, 0 < ε -> Eventually fun i => ‖mk a - const (a i)‖ < const ε := by
+  intro ε ε_pos
+  have ⟨k, hk⟩ := a.IsCauchy _ (pos_half ε_pos)
+  dsimp at hk; exists k; intro i hi
+  change ‖a - CauchySeq.const (a i)‖ < CauchySeq.const ε
+  rw [CauchySeq.lt_iff_pos_sub, CauchySeq.pos_iff]
+  exists ε /? (2: ℕ); apply And.intro (pos_half ε_pos)
+  exists k; intro j hj
+  change _ ≤ ε - ‖a j - a i‖
+  rw [le_sub_iff_add_le, add_comm, ←le_sub_iff_add_le]
+  rw (occs := [1]) [←half_add_half ε, add_sub_cancel]
+  apply le_of_lt; apply hk
+  assumption
+  assumption
 
 theorem const_lt_const {a b: 𝕂} : a < b -> const a < const b := by
   intro h
