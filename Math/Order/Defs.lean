@@ -264,6 +264,12 @@ public theorem of_lt_max {k a b: α} (h: k < a ⊔ b) : k < a ∨ k < b := by
   · right; assumption
   · left; assumption
 
+public theorem max_lt {x a b: α} : a < x -> b < x -> a ⊔ b < x := by
+  intro ha hb
+  rcases le_total a b with h | h
+  rwa [max_eq_right h]
+  rwa [max_eq_left h]
+
 end
 
 section
@@ -308,6 +314,9 @@ public theorem min_eq (a b: α) : a ⊓ b = a ∨ a ⊓ b = b :=
 
 public theorem of_min_lt {k a b: α} (h: a ⊓ b < k) : a < k ∨ b < k :=
   of_lt_max (α := αᵒᵖ) h
+
+public theorem lt_min {x a b: α} : x < a -> x < b -> x < a ⊓ b :=
+  max_lt (α := αᵒᵖ)
 
 end
 section
