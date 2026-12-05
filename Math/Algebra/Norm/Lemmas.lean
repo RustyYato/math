@@ -90,8 +90,10 @@ end
 
 section
 
-variable
-  [Norm α κ] [Norm κ κ] [SMul κ α] [LE κ] [LT κ]
+variable [Norm α κ] [AddGroupOps α] [IsAddGroup α]
+
+public instance
+  [Norm κ κ] [SMul κ α] [LE κ] [LT κ]
   [AddGroupOps α] [IsAddGroup α]
   [RingOps κ] [IsRing κ]
   [IsLawfulNorm α κ]
@@ -102,12 +104,14 @@ variable
   [IsLawfulOneSMul κ α]
   [IsLawfulZeroSMul κ α]
   [IsLeftDistribSMul κ α]
+: IsLawfulNormNeg α κ where
+  norm_neg a := by
+    rw (occs := [1]) [←one_smul (R := κ) a]
+    rw [←neg_smul, smul_norm, norm_neg_one, one_mul]
 
-@[simp] public theorem norm_neg (a: α) : ‖-a‖ = ‖a‖ := by
-  rw (occs := [1]) [←one_smul (R := κ) a]
-  rw [←neg_smul, smul_norm, norm_neg_one, one_mul]
+attribute [simp] norm_neg
 
-public theorem norm_sub_comm (a b: α) : ‖a - b‖ = ‖b - a‖ := by
+public theorem norm_sub_comm [IsLawfulNormNeg α κ] (a b: α) : ‖a - b‖ = ‖b - a‖ := by
   rw [←norm_neg, neg_sub]
 
 end
@@ -123,12 +127,12 @@ variable
   [IsLinearOrder κ]
   [NoZeroDivisors κ]
 
-@[simp] public theorem norm_le {a x: κ} :
-  -a ≤ x -> a ≤ x -> ‖a‖ ≤ x := by
-  intro ha hb
-  rcases le_total a 0
-  rwa [←norm_neg, norm_of_nonneg]
-  rw [←neg_neg 0, neg_zero]; apply neg_le_neg; assumption
-  rwa [norm_of_nonneg]
+public instance : IsLawfulNormLe κ where
+  norm_le {a x: κ} := by
+    intro ha hb
+    rcases le_total a 0
+    rwa [←norm_neg, norm_of_nonneg]
+    rw [←neg_neg 0, neg_zero]; apply neg_le_neg; assumption
+    rwa [norm_of_nonneg]
 
 end

@@ -302,6 +302,12 @@ public instance [IsLawfulMulNorm V 𝕂] : IsLawfulMulNorm (CauchySeq.Completion
     show mk ‖a * b‖ = mk (‖a‖ * ‖b‖)
     congr; ext; apply norm_mul
 
+public instance : IsLawfulNormLe (CauchySeq.Completion 𝕂 𝕂) where
+  norm_le {a x} := by
+    induction a with | _ a =>
+    induction x with | _ x =>
+    apply CauchySeq.norm_le
+
 end
 
 section
@@ -411,6 +417,10 @@ variable
   [IsLawfulNorm V 𝕂]
   [IsModule 𝕂 V]
 
+public instance : IsLawfulNormNeg (CauchySeq.Completion V 𝕂) (CauchySeq.Completion 𝕂 𝕂) where
+  norm_neg a := by
+    induction a with | _ a =>
+    show mk ‖-a‖ = mk _; congr 1; ext; apply norm_neg
 public theorem IsLimit (a: CauchySeq V 𝕂) : ∀ε: 𝕂, 0 < ε -> Eventually fun i => ‖mk a - const (a i)‖ < const ε := by
   intro ε ε_pos
   have ⟨k, hk⟩ := a.IsCauchy _ (pos_half ε_pos)

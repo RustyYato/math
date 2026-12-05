@@ -518,6 +518,22 @@ public instance : IsRing (CauchySeq V 𝕂) where
   intCast_ofNat _ := by ext; apply intCast_ofNat
   intCast_negSucc _ := by ext; apply intCast_negSucc
 
+public theorem eventually_pointwise {a b: CauchySeq 𝕂 𝕂} :
+  (∀ε: 𝕂, 0 < ε -> Eventually fun i => ‖a i - b i‖ < ε) ->
+  a ≈ b := by
+  intro hp ε ε_pos
+  have ⟨k, hk⟩  := (hp _ (pos_half ε_pos)).to₂.merge <|
+    (a.IsCauchy _ (pos_half ε_pos))
+  exists k; intro i j hi hj
+  replace ⟨hp, ha⟩ := hk j i hj hi; clear hk
+  rw [←add_zero (a i), ←neg_add_cancel (a j), ←add_assoc, ←sub_eq_add_neg, add_sub_assoc]
+  apply lt_of_le_of_lt
+  apply norm_add_le_add_norm
+  rw [←half_add_half ε]
+  apply add_lt_add
+  rwa [norm_sub_comm]
+  assumption
+
 end
 
 section
@@ -782,7 +798,10 @@ public instance : LT (CauchySeq 𝕂 𝕂) where
 
 theorem lt_of_is_pos {a b: CauchySeq 𝕂 𝕂} : IsPos (b - a) -> a < b := by
   intro h
-  sorry
+  apply And.intro
+  apply nonneg_of_pos; assumption
+  apply not_nonneg_and_neg
+  rwa [neg_sub]
 
 public theorem congr_le {a b c d: CauchySeq 𝕂 𝕂} (ac: a ≈ c) (bd: b ≈ d) (ab: a ≤ b) : c ≤ d := by
   apply congr_is_nonneg
@@ -807,22 +826,6 @@ public protected theorem le_trans {a b c: CauchySeq 𝕂 𝕂} : a ≤ b -> b �
   show IsNonneg _
   rw [←add_zero c, ←neg_add_cancel b, ←add_assoc, add_sub_assoc, ←sub_eq_add_neg]
   apply IsNonneg.add <;> assumption
-
-public theorem eventually_pointwise {a b: CauchySeq 𝕂 𝕂} :
-  (∀ε: 𝕂, 0 < ε -> Eventually fun i => ‖a i - b i‖ < ε) ->
-  a ≈ b := by
-  intro hp ε ε_pos
-  have ⟨k, hk⟩  := (hp _ (pos_half ε_pos)).to₂.merge <|
-    (a.IsCauchy _ (pos_half ε_pos))
-  exists k; intro i j hi hj
-  replace ⟨hp, ha⟩ := hk j i hj hi; clear hk
-  rw [←add_zero (a i), ←neg_add_cancel (a j), ←add_assoc, ←sub_eq_add_neg, add_sub_assoc]
-  apply lt_of_le_of_lt
-  apply norm_add_le_add_norm
-  rw [←half_add_half ε]
-  apply add_lt_add
-  rwa [norm_sub_comm]
-  assumption
 
 public protected theorem le_antisymm {a b: CauchySeq 𝕂 𝕂} : a ≤ b -> b ≤ a -> a ≈ b := by
   intro h g; apply eventually_pointwise; intro ε ε_pos
@@ -890,10 +893,6 @@ theorem pos_of_lt [LEM] {a b: CauchySeq 𝕂 𝕂} : a < b -> IsPos (b - a) := b
     rfl; rw [neg_zero]; apply nonneg_zero
   · assumption
 
--- public protected theorem lt_iff_pos_sub {a b: CauchySeq 𝕂 𝕂} : a < b ↔ 0 < b - a := by
---   show IsPos _ ↔ IsPos _
---   rw [sub_zero]
--- public protected theorem le_iff_eq_or_lt {a b: CauchySeq 𝕂 𝕂} : a ≤ b ↔ a ≈ b ∨ a < b := by rfl
 public protected theorem le_iff_nonnneg_sub {a b: CauchySeq 𝕂 𝕂} : a ≤ b ↔ 0 ≤ b - a := by
   show IsNonneg _ ↔ IsNonneg _
   rw [sub_zero]
@@ -917,15 +916,6 @@ public protected theorem eqv_or_lt_of_le [LEM] {a b: CauchySeq 𝕂 𝕂} : a �
   intro g; apply eqv
   apply CauchySeq.le_antisymm <;> assumption
 
--- public protected theorem pos_add {a b: CauchySeq 𝕂 𝕂} : 0 < a -> 0 < b -> 0 < a + b := by
---   show IsPos _ -> IsPos _ -> IsPos _
---   iterate 3 rw [sub_zero]
---   apply IsPos.add
--- public protected theorem pos_mul {a b: CauchySeq 𝕂 𝕂} : 0 < a -> 0 < b -> 0 < a * b := by
---   show IsPos _ -> IsPos _ -> IsPos _
---   iterate 3 rw [sub_zero]
---   apply IsPos.mul
-
 public protected theorem eventually_pointwise_le {a b: CauchySeq 𝕂 𝕂} (a_le_b: Eventually fun i => a i ≤ b i) : a ≤ b := by
   obtain ⟨k, hk⟩ := a_le_b
   intro ε ε_neg; exists k; intro i hi
@@ -935,6 +925,17 @@ public protected theorem eventually_pointwise_le {a b: CauchySeq 𝕂 𝕂} (a_l
 public protected theorem pointwise_le {a b: CauchySeq 𝕂 𝕂} (a_le_b: ∀i, a i ≤ b i) : a ≤ b := by
   apply CauchySeq.eventually_pointwise_le
   exists 0; intro i hi; apply a_le_b
+
+public protected theorem norm_le {a x: CauchySeq 𝕂 𝕂} : -a ≤ x -> a ≤ x -> ‖a‖ ≤ x := by
+  intro hn hp ε ε_neg
+  dsimp
+  have ⟨k, hk⟩ := (hn ε ε_neg).merge (hp ε ε_neg)
+  exists k; intro i hi
+  replace ⟨hn, hp⟩ := hk i hi; clear hk; dsimp at hp hn
+  rw [le_sub_iff_add_le, add_comm, ←le_sub_iff_add_le]
+  apply norm_le
+  rwa [le_sub_iff_add_le, add_comm, ←le_sub_iff_add_le]
+  rwa [le_sub_iff_add_le, add_comm, ←le_sub_iff_add_le]
 
 end
 
@@ -964,7 +965,7 @@ public instance [IsLawfulSubMulNorm V 𝕂] : IsLawfulSubMulNorm (CauchySeq V �
     apply CauchySeq.pointwise_le
     intro i; apply norm_mul_le_mul_norm
 
-public theorem CauchySeq.norm_eq_zero_iff {a: CauchySeq V 𝕂} : ‖a‖ ≈ 0 ↔ a ≈ 0 := by
+public protected theorem norm_eq_zero_iff {a: CauchySeq V 𝕂} : ‖a‖ ≈ 0 ↔ a ≈ 0 := by
   apply Iff.intro
   · intro h
     intro ε pos
@@ -981,7 +982,7 @@ public theorem CauchySeq.norm_eq_zero_iff {a: CauchySeq V 𝕂} : ‖a‖ ≈ 0 
     show ‖‖(0: V)‖ - 0‖ < ε
     rwa [norm_zero, sub_zero, norm_zero]
 
-public theorem CauchySeq.norm_eq_of_nonneg {a: CauchySeq 𝕂 𝕂} (ha: 0 ≤ a) : ‖a‖ ≈ a := by
+public protected theorem norm_eq_of_nonneg {a: CauchySeq 𝕂 𝕂} (ha: 0 ≤ a) : ‖a‖ ≈ a := by
   apply eventually_pointwise
   intro ε ε_pos
   replace ha : IsNonneg _ := ha; rw [sub_zero] at ha

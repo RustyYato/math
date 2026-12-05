@@ -49,6 +49,11 @@ public class IsLawfulRealAbsoluteValue (α: Type*)
   norm_of_nonneg (a: α) (h: 0 ≤ a) : ‖a‖ = a
   le_abs (a: α) : a ≤ ‖a‖
 
+public class IsLawfulNormNeg (α: Type*) (κ: outParam Type*) [Norm α κ] [Neg α] : Prop  where
+  norm_neg (a: α) : ‖-a‖ = ‖a‖
+public class IsLawfulNormLe (α: Type*) [Norm α α] [Neg α] [LE α] : Prop  where
+  norm_le {a x: α} : -a ≤ x -> a ≤ x -> ‖a‖ ≤ x
+
 export IsLawfulSemiNorm (
   nonneg_norm
   smul_norm
@@ -58,6 +63,8 @@ export IsLawfulNorm (norm_eq_zero_iff)
 export IsLawfulRealAbsoluteValue (norm_of_nonneg le_abs)
 export IsLawfulSubMulNorm (norm_mul_le_mul_norm)
 export IsLawfulMulNorm (norm_mul)
+export IsLawfulNormNeg (norm_neg)
+export IsLawfulNormLe (norm_le)
 
 public theorem of_norm_eq_zero
   [Norm α κ] [Norm κ κ] [SMul κ α] [Zero α] [Add α] [Zero κ] [Add κ] [Mul κ] [LE κ]
