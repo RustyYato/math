@@ -407,3 +407,66 @@ public instance : IsConditionallyCompleteLattice ℝ where
     assumption
     intro x hx
     apply hx; assumption
+
+-- theorem equiv_nonempty (s: CauchySeq.Completion ℝ ℝ) : ((Set.Iio s).preimage CauchySeq.Completion.const).Nonempty := by
+--   have ⟨r, hr⟩ := s.norm_bounded
+--   exists -r
+--   change -CauchySeq.Completion.const r < s
+--   rw [←neg_lt_neg_iff, neg_neg]
+--   apply lt_of_le_of_lt _ hr
+--   rw [←norm_neg]
+--   apply le_abs
+-- theorem equiv_bounded_above (s: CauchySeq.Completion ℝ ℝ) : ((Set.Iio s).preimage CauchySeq.Completion.const).boundedAbove := by
+--   have ⟨r, hr⟩ := s.norm_bounded
+--   exists r
+--   intro x hx
+--   apply CauchySeq.Completion.const_le_const_iff.mpr
+--   apply le_trans
+--   apply le_of_lt hx
+--   apply le_trans _ (le_of_lt hr)
+--   apply le_abs
+
+-- instance : HasChar (CauchySeq.Completion ℝ ℝ) 0 :=
+--   HasChar.of_ring_emb {
+--     CauchySeq.Completion.constHom with
+--     injective := CauchySeq.Completion.const_inj'
+--   }
+
+-- def equiv : ℝ ≃ (CauchySeq.Completion ℝ ℝ) where
+--   toFun := CauchySeq.Completion.const
+--   invFun s := ⨆ (Set.Iio s).preimage CauchySeq.Completion.const
+--   rightInv r := by
+--     dsimp; rw [show
+--       Set.preimage CauchySeq.Completion.const (Set.Iio (CauchySeq.Completion.const r)) =
+--       Set.Iio r by
+--         ext x; show CauchySeq.Completion.const x < CauchySeq.Completion.const r ↔ x < r
+--         exact CauchySeq.Completion.const_lt_const_iff.symm]
+--     apply (Set.Iio r).isLUB_unique
+--     · apply csSup_isLUB
+--       exists r - 1; show r - 1 < r; rw [sub_eq_add_neg, add_comm, add_lt_iff_lt_sub, sub_self, ←neg_zero]
+--       apply neg_lt_neg; exact zero_lt_one _
+--       exists r; intro x hx; apply le_of_lt; assumption
+--     · apply And.intro; intro x hx; apply le_of_lt; assumption
+--       intro x hx
+--       rw [←not_lt]; intro h
+--       exact not_lt.mpr (hx (midpoint x r) (midpoint_lt h)) (lt_midpoint h)
+--   leftInv s := by
+--     dsimp; symm; apply (Set.Iio s).isLUB_unique
+--     · apply And.intro; intro x hx; apply le_of_lt; assumption
+--       intro x hx
+--       rw [←not_lt]; intro h
+--       exact not_lt.mpr (hx (midpoint x s) (midpoint_lt h)) (lt_midpoint h)
+--     · apply And.intro
+--       · intro r r_lt_s
+--         -- have := CauchySeq.lt_iff_pos_sub
+--         sorry
+--       · intro r hr
+--         sorry
+
+-- @[expose] public def bij_completion : Bijection ℝ (CauchySeq.Completion ℝ ℝ) where
+--   toFun := CauchySeq.Completion.const
+--   injective := by exact equiv.inj
+--   surjective := by exact equiv.surj
+
+-- public theorem IsLimit (s: CauchySeq.Completion ℝ ℝ) : ∃r: ℝ, CauchySeq.Completion.const r = s :=
+--   bij_completion.surj s

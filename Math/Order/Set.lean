@@ -114,6 +114,15 @@ public def isMin (a: α) (U: Set α) := a ∈ U ∩ U.lowerBounds
 public def isGLB (a: α) (U: Set α) := U.lowerBounds.isMax a
 public def isLUB (a: α) (U: Set α) := U.upperBounds.isMin a
 
+public theorem isLUB_unique [LT α] [IsPartialOrder α] (a b: α) (U: Set α) (ha: U.isLUB a) (hb: U.isLUB b) : a = b := by
+  apply le_antisymm
+  apply ha.right
+  apply hb.left
+  apply hb.right
+  apply ha.left
+public theorem isGLB_unique [LT α] [IsPartialOrder α] (a b: α) (U: Set α) (ha: U.isGLB a) (hb: U.isGLB b) : a = b :=
+  isLUB_unique (α := αᵒᵖ) a b U ha hb
+
 variable [LT α]
 
 public def Iio (a: α) : Set α where

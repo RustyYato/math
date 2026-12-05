@@ -180,7 +180,7 @@ public theorem eventually_half_pown_lt (ε: ℚ) (pos: 0 < ε) : Eventually fun 
   · symm; apply ne_of_lt; decide +kernel
   · assumption
 
-public theorem IsLimit (a: CauchySeq ℚ ℚ) : ∀ε: ℚ, 0 < ε -> Eventually fun i => ‖ofCauchy (.mk a) - ratCast (a i)‖ < ratCast ε := by
+public theorem IsRatLimit (a: CauchySeq ℚ ℚ) : ∀ε: ℚ, 0 < ε -> Eventually fun i => ‖ofCauchy (.mk a) - ratCast (a i)‖ < ratCast ε := by
   apply CauchySeq.Completion.IsLimit
 
 variable [LEM]
@@ -243,39 +243,11 @@ public theorem eventually_half_pown_lt' (ε: ℝ) (pos: 0 < ε) : Eventually fun
 
 public theorem le_of_pointwise_right (a: ℝ) (b: CauchySeq ℚ ℚ) :
   (∀i, a ≤ (b i)) -> a ≤ ofCauchy (.mk b) := by
-  let b' : ℝ := ⟨CauchySeq.Completion.mk b⟩
-  intro pointwise; rw [←not_lt]
-  show ¬b' < a; intro h
-  let δ := a - b'
-  have δ_pos : 0 < δ := by rwa [lt_sub_iff_add_lt, zero_add]
-  have ⟨ε, ε_pos, ε_lt_δ⟩: ∃ε: ℚ, 0 < ε ∧ ε < δ := by
-    have ⟨ε, hε⟩ := exists_rat_gt δ⁻¹?
-    have := ratCast_lt_iff.mp (lt_trans (pos_inv? _ δ_pos) hε)
-    exists ε⁻¹?
-    apply And.intro (pos_inv? _ this)
-    rw [←inv?_inv? δ, map_inv?]
-    apply inv?_lt_inv?
-    apply pos_inv?; assumption
-    assumption
-  replace ⟨k, hk⟩ := IsLimit b ε ε_pos; dsimp at hk
-  replace hk : ∀i, k ≤ i -> ‖b' - ratCast (b i)‖ < ratCast ε := hk
-  replace hk := hk _ (le_refl _)
-  apply not_lt.mpr (pointwise k)
-  rw [←sub_add_cancel a b']
-  rw [lt_add_iff_sub_lt]
-  apply lt_of_le_of_lt
-  apply le_abs
-  rw [norm_sub_comm]
-  apply lt_trans hk
-  assumption
+  apply CauchySeq.Completion.le_of_pointwise_right
 
 public theorem le_of_pointwise_left (a: ℝ) (b: CauchySeq ℚ ℚ) :
   (∀i, (b i: ℝ) ≤ a) -> ofCauchy (.mk b) ≤ a := by
-  intro h
-  have := le_of_pointwise_right (-a) (-b) ?_
-  apply neg_le_neg_iff.mp; assumption
-  intro i; show -a ≤ -ratCast (b i); apply neg_le_neg
-  apply h
+  apply CauchySeq.Completion.le_of_pointwise_left
 
 public def max (a b: ℝ) : ℝ := (a + b + ‖a - b‖) /? (2: ℕ)
 public def min (a b: ℝ) : ℝ := (a + b - ‖a - b‖) /? (2: ℕ)

@@ -8,6 +8,7 @@ import Math.Algebra.Field.Defs.Hom
 import Math.Algebra.Ring.Defs.Lemmas
 import Math.Algebra.Field.Order.Lemmas
 import Math.Algebra.Field.Defs.Lemmas
+import Math.Algebra.GroupWithZero.Defs.Hom
 import Math.Algebra.Norm.Lemmas
 
 namespace Math.CauchySeq
@@ -497,6 +498,13 @@ public instance [IsZeroNeOne V] : IsZeroNeOne (CauchySeq.Completion V 𝕂) wher
     rw [sub_zero] at hk
     exact lt_irrefl (α := 𝕂) (a := ‖(1: V)‖) hk
 
+public theorem const_inj' : Function.Injective (const (V := 𝕂) (𝕂 := 𝕂)) := by
+  intro a b g
+  rcases lt_connected a b with h | h | h
+  · nomatch lt_irrefl (g ▸ const_lt_const h)
+  · assumption
+  · nomatch lt_irrefl (g ▸ const_lt_const h)
+
 end
 
 section
@@ -555,6 +563,80 @@ public instance : NoZeroDivisors (CauchySeq.Completion V 𝕂) :=
   inferInstance
 
 public instance : IsField (CauchySeq.Completion V 𝕂) where
+
+end
+
+section
+
+variable
+  {𝕂: Type*} [LEM]
+  [FieldOps 𝕂] [IsField 𝕂]
+  [LE 𝕂] [LT 𝕂] [IsLinearOrder 𝕂]
+  [IsStrictOrderedSemiring 𝕂]
+  [IsOrderedCancelAddCommMonoid 𝕂] [IsZeroLEOne 𝕂]
+  [Norm 𝕂 𝕂] [IsLawfulRealAbsoluteValue 𝕂]
+  [IsLawfulSubInvNorm 𝕂 𝕂] [DecidableEq 𝕂]
+
+public theorem le_of_pointwise_right
+  (a: CauchySeq.Completion 𝕂 𝕂) (b: CauchySeq 𝕂 𝕂) :
+  (∀i, a ≤ .const (b i)) -> a ≤ (.mk b) := by
+  let ops : SemifieldOps (CauchySeq.Completion 𝕂 𝕂) :=
+    instSemifieldOpsOfCheckedInv?OfCheckedDiv?OfCheckedZPow?
+  have := instIsField (V := 𝕂)
+  let constEmb : 𝕂 ↪+* CauchySeq.Completion 𝕂 𝕂 := {
+    constHom with
+    injective := const_inj'
+  }
+  have exists_gt: ∀s: CauchySeq.Completion 𝕂 𝕂, ∃r: 𝕂, s < .const r := by
+    intro s
+    induction s with | _ s =>
+    have ⟨B, B_pos, hB⟩ := s.bounded_with 0
+    exists B + 1
+    show s < _
+    rw [CauchySeq.lt_iff_pos_sub, CauchySeq.pos_iff]
+    dsimp; exists 1; apply And.intro (zero_lt_one _)
+    exists 0; intro i hi
+    show 1 ≤ (B + 1) - s i
+    rw [le_sub_iff_add_le, add_comm]
+    apply add_le_add_right
+    apply le_trans _ (hB i)
+    apply le_abs
+  let b' := CauchySeq.Completion.mk b
+  intro pointwise; rw [←not_lt]
+  show ¬b' < a; intro h
+  let δ := a - b'
+  have δ_pos : 0 < δ := by rwa [lt_sub_iff_add_lt, zero_add]
+  have ⟨ε, ε_pos, ε_lt_δ⟩: ∃ε: 𝕂, 0 < ε ∧ .const ε < δ := by
+    have ⟨ε, hε⟩ := exists_gt δ⁻¹?
+    have := (lt_trans (pos_inv? δ δ_pos) hε)
+    have := CauchySeq.Completion.const_lt_const_iff.mpr this
+    exists ε⁻¹?
+    apply And.intro (pos_inv? _ this)
+    show constEmb _ < δ
+    rw [←inv?_inv? δ, map_inv?]
+    apply inv?_lt_inv?
+    apply pos_inv?; assumption
+    assumption
+  replace ⟨k, hk⟩ := IsLimit b ε ε_pos; dsimp at hk
+  replace hk : ∀i, k ≤ i -> ‖b' - constEmb (b i)‖ < constEmb ε := hk
+  replace hk := hk _ (le_refl _)
+  apply not_lt.mpr (pointwise k)
+  rw [←sub_add_cancel a b']
+  rw [lt_add_iff_sub_lt]
+  apply lt_of_le_of_lt
+  apply le_abs
+  rw [norm_sub_comm]
+  apply lt_trans hk
+  assumption
+
+public theorem le_of_pointwise_left
+  (a: CauchySeq.Completion 𝕂 𝕂) (b: CauchySeq 𝕂 𝕂) :
+  (∀i, .const (b i) ≤ a) -> .mk b ≤ a := by
+  intro h
+  have := le_of_pointwise_right (-a) (-b) ?_
+  apply neg_le_neg_iff.mp; assumption
+  intro i; show -a ≤ -const (b i); apply neg_le_neg
+  apply h
 
 end
 
