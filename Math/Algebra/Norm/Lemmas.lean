@@ -132,16 +132,3 @@ variable
   rwa [norm_of_nonneg]
 
 end
-
-section
-
-variable [Norm κ κ]
-  [Zero κ] [Add κ] [Mul κ] [LE κ] [LT κ]
-  [IsLawfulRealAbsoluteValue κ] [IsLinearOrder κ]
-
-public theorem le_abs (a: κ) : a ≤ ‖a‖ := by
-  rcases le_total 0 a with h | h
-  rwa [norm_of_nonneg]
-  apply le_trans h; apply nonneg_norm
-
-end

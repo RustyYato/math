@@ -47,6 +47,7 @@ public class IsLawfulRealAbsoluteValue (α: Type*)
   [Norm α α] [Zero α] [Add α] [Mul α] [LE α]
   : Prop extends IsLawfulAbsoluteValue α where
   norm_of_nonneg (a: α) (h: 0 ≤ a) : ‖a‖ = a
+  le_abs (a: α) : a ≤ ‖a‖
 
 export IsLawfulSemiNorm (
   nonneg_norm
@@ -54,7 +55,7 @@ export IsLawfulSemiNorm (
   norm_add_le_add_norm
 )
 export IsLawfulNorm (norm_eq_zero_iff)
-export IsLawfulRealAbsoluteValue (norm_of_nonneg)
+export IsLawfulRealAbsoluteValue (norm_of_nonneg le_abs)
 export IsLawfulSubMulNorm (norm_mul_le_mul_norm)
 export IsLawfulMulNorm (norm_mul)
 
@@ -83,6 +84,7 @@ public instance : IsLawfulRealAbsoluteValue ℕ where
   norm_add_le_add_norm _ _ := Nat.le_refl _
   norm_eq_zero_iff := Iff.rfl
   norm_of_nonneg _ _ := rfl
+  le_abs := Nat.le_refl
 public instance : IsLawfulSubMulNorm ℕ ℕ where
   norm_mul_le_mul_norm _ _ := Nat.le_refl _
 
@@ -92,6 +94,7 @@ public instance : IsLawfulRealAbsoluteValue ℤ where
     show (Int.natAbs (k * a): ℤ) = Int.natAbs k * Int.natAbs a
     rw [Int.natAbs_mul, Int.natCast_mul]
   norm_of_nonneg _ := Int.natAbs_of_nonneg
+  le_abs _ := Int.le_natAbs
   norm_eq_zero_iff := Int.ofNat_inj.trans Int.natAbs_eq_zero
   norm_add_le_add_norm a b := by
     show (Int.natAbs (a + b): ℤ) ≤ Int.natAbs a + Int.natAbs b

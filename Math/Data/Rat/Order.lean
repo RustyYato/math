@@ -278,6 +278,10 @@ public instance : IsLawfulRealAbsoluteValue ℚ where
     apply Int.natAbs_of_nonneg
     exact num_nonneg_of_nonneg ha
     rfl
+  le_abs a := by
+    show _ ≤ (_: ℤ)
+    apply mul_le_mul_of_nonneg_right
+    apply le_abs; apply Int.natCast_nonneg
   norm_eq_zero_iff {a} := by
     symm; apply Iff.intro
     intro rfl; rfl

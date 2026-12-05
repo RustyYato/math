@@ -237,7 +237,6 @@ public instance : IsPartialOrder (CauchySeq.Completion 𝕂 𝕂) where
   refl a := by
     induction a;
     apply CauchySeq.le_refl
-    rfl
   htrans {a b c} := by
     induction a; induction b; induction c
     apply CauchySeq.le_trans
@@ -245,7 +244,7 @@ public instance : IsPartialOrder (CauchySeq.Completion 𝕂 𝕂) where
     induction a; induction b
     intro h g
     apply sound
-    apply CauchySeq.antisymm
+    apply CauchySeq.le_antisymm
     assumption
     assumption
 public instance [LEM] : IsLinearOrder (CauchySeq.Completion 𝕂 𝕂) where
@@ -315,17 +314,21 @@ variable
   [IsOrderedCancelAddCommMonoid 𝕂] [IsZeroLEOne 𝕂]
   [Norm 𝕂 𝕂] [IsLawfulRealAbsoluteValue 𝕂]
 
-public instance [LEM] : IsLawfulNorm (CauchySeq.Completion 𝕂 𝕂) (CauchySeq.Completion 𝕂 𝕂) := cast (by
+public instance : IsLawfulNorm (CauchySeq.Completion 𝕂 𝕂) (CauchySeq.Completion 𝕂 𝕂) := cast (by
     congr; unfold instSMul_1 instSMulOfMul
     congr; ext a b
     induction a
     induction b
     rfl) (instIsLawfulNorm (V := 𝕂) (𝕂 := 𝕂))
-public instance [LEM] : IsLawfulRealAbsoluteValue (CauchySeq.Completion 𝕂 𝕂) where
+public instance : IsLawfulRealAbsoluteValue (CauchySeq.Completion 𝕂 𝕂) where
   norm_of_nonneg a ha := by
     induction a with | _ a =>
     apply sound; apply CauchySeq.norm_eq_of_nonneg
     assumption
+  le_abs a := by
+    induction a with | _ =>
+    apply CauchySeq.pointwise_le
+    intro; apply le_abs
 
 public instance : IsZeroNeOne (CauchySeq.Completion 𝕂 𝕂) where
   zero_ne_one h := by
@@ -340,12 +343,6 @@ public instance : IsZeroNeOne (CauchySeq.Completion 𝕂 𝕂) where
     rw [sub_zero] at hk
     exact lt_irrefl hk
 
-theorem eq_or_lt_of_le {a b: CauchySeq.Completion 𝕂 𝕂} : a ≤ b -> a = b ∨ a < b := by
-  induction a; induction b
-  intro h; rcases CauchySeq.le_iff_eq_or_lt.mp h with h | h
-  left; apply sound; assumption
-  right; assumption
-
 theorem mul_le_mul_of_nonneg_left : ∀{a b}, a ≤ b → ∀ (c : CauchySeq.Completion 𝕂 𝕂), 0 ≤ c → c * a ≤ c * b := by
   intro a b h c hc
   induction a with | mk a =>
@@ -354,33 +351,21 @@ theorem mul_le_mul_of_nonneg_left : ∀{a b}, a ≤ b → ∀ (c : CauchySeq.Com
   change c * a ≤ c * b
   rw [CauchySeq.le_iff_nonnneg_sub, ←mul_sub]
   change 0 ≤ (mk c) * (mk b - mk a)
-  rcases eq_or_lt_of_le hc with hc | hc
-  rw [←hc, zero_mul]
-  rcases eq_or_lt_of_le h with h | h
-  rw [h, sub_self, mul_zero]
-  apply CauchySeq.le_iff_eq_or_lt.mpr
-  right; apply CauchySeq.pos_mul
+  apply CauchySeq.nonneg_mul
   assumption
-  rwa [←CauchySeq.lt_iff_pos_sub]
+  exact CauchySeq.le_iff_nonnneg_sub.mp h
 
 public instance : IsZeroLEOne (CauchySeq.Completion 𝕂 𝕂) where
   zero_le_one := by
     show (0: CauchySeq 𝕂 𝕂) ≤ (1: CauchySeq 𝕂 𝕂)
-    rw [CauchySeq.le_iff_eq_or_lt]; right
-    apply CauchySeq.zero_lt_one
-public instance : IsStrictOrderedSemiring (CauchySeq.Completion 𝕂 𝕂) where
+    apply CauchySeq.pointwise_le
+    intro; apply zero_le_one
+public instance : IsOrderedSemiring (CauchySeq.Completion 𝕂 𝕂) where
   mul_le_mul_of_nonneg_left := mul_le_mul_of_nonneg_left
   mul_le_mul_of_nonneg_right := by
     intro a b h c hc
     rw [mul_comm _ c, mul_comm _ c]
     apply mul_le_mul_of_nonneg_left
-    assumption
-    assumption
-  mul_pos := by
-    intro a b ha hb
-    induction a
-    induction b
-    apply CauchySeq.pos_mul
     assumption
     assumption
   add_le_add_left {a b} h k := by
@@ -391,6 +376,14 @@ public instance : IsStrictOrderedSemiring (CauchySeq.Completion 𝕂 𝕂) where
     replace h : a ≤ b := h
     rwa [CauchySeq.le_iff_nonnneg_sub, sub_eq_add_neg, ←neg_add_neg,
       add_comm_add, add_neg_cancel, zero_add, ←sub_eq_add_neg, ←CauchySeq.le_iff_nonnneg_sub]
+public instance [LEM] : IsStrictOrderedSemiring (CauchySeq.Completion 𝕂 𝕂) where
+  mul_pos := by
+    intro a b ha hb
+    induction a
+    induction b
+    apply CauchySeq.pos_mul
+    assumption
+    assumption
 public instance : IsOrderedCancelAddCommMonoid (CauchySeq.Completion 𝕂 𝕂) where
   le_of_add_le_add_left := by
     intro k a b h
@@ -423,7 +416,7 @@ public theorem IsLimit (a: CauchySeq V 𝕂) : ∀ε: 𝕂, 0 < ε -> Eventually
   have ⟨k, hk⟩ := a.IsCauchy _ (pos_half ε_pos)
   dsimp at hk; exists k; intro i hi
   change ‖a - CauchySeq.const (a i)‖ < CauchySeq.const ε
-  rw [CauchySeq.lt_iff_pos_sub, CauchySeq.pos_iff]
+  apply CauchySeq.lt_of
   exists ε /? (2: ℕ); apply And.intro (pos_half ε_pos)
   exists k; intro j hj
   change _ ≤ ε - ‖a j - a i‖
@@ -436,7 +429,7 @@ public theorem IsLimit (a: CauchySeq V 𝕂) : ∀ε: 𝕂, 0 < ε -> Eventually
 theorem const_lt_const {a b: 𝕂} : a < b -> const a < const b := by
   intro h
   show CauchySeq.const a < CauchySeq.const b
-  rw [CauchySeq.lt_iff_pos_sub, CauchySeq.pos_iff]
+  apply CauchySeq.lt_of
   exists b - a
   apply And.intro
   rwa [lt_sub_iff_add_lt, zero_add]
@@ -458,23 +451,18 @@ public theorem const_le_const_iff {a b: 𝕂} : a ≤ b ↔ const a ≤ const b 
   apply le_of_lt; apply const_lt_const; assumption
   rw [h]
   intro h
-  rcases eq_or_lt_of_le h with h | h
-  · rcases lt_connected a b with g | g | g
-    have := const_lt_const g
-    rw [h] at this; nomatch lt_irrefl this
-    rw[ g]
-    have := const_lt_const g
-    rw [h] at this; nomatch lt_irrefl this
-  · apply le_of_lt
-    apply const_lt_const_iff.mpr
-    assumption
+  rcases lt_connected a b with g | g | g
+  have := const_lt_const g
+  apply le_of_lt; assumption
+  rw [g]
+  nomatch not_le_of_lt (const_lt_const g) h
 
 public theorem norm_bounded (a: CauchySeq.Completion V 𝕂) : ∃q: 𝕂, ‖a‖ < const q := by
   induction a with | mk a =>
   have ⟨B, hB⟩ := a.bounded
   exists B + 1
   show ‖a‖ < CauchySeq.const (B + 1)
-  rw [CauchySeq.lt_iff_pos_sub, CauchySeq.pos_iff]
+  apply CauchySeq.lt_of
   exists 1; apply And.intro (zero_lt_one _)
   exists 0; intro i hi
   show 1 ≤ (B + 1) - ‖a i‖
@@ -593,8 +581,8 @@ public theorem le_of_pointwise_right
     have ⟨B, B_pos, hB⟩ := s.bounded_with 0
     exists B + 1
     show s < _
-    rw [CauchySeq.lt_iff_pos_sub, CauchySeq.pos_iff]
-    dsimp; exists 1; apply And.intro (zero_lt_one _)
+    apply CauchySeq.lt_of
+    exists 1; apply And.intro (zero_lt_one _)
     exists 0; intro i hi
     show 1 ≤ (B + 1) - s i
     rw [le_sub_iff_add_le, add_comm]

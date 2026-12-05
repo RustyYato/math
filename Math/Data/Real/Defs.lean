@@ -92,11 +92,12 @@ public instance : HasChar ℝ 0 :=
 
 public instance : IsZeroLEOne ℝ where
   zero_le_one := zero_le_one (α := CauchySeq.Completion ℚ ℚ)
-public instance : IsStrictOrderedSemiring ℝ where
+public instance : IsOrderedSemiring ℝ where
   add_le_add_left h _ := add_le_add_left (α := CauchySeq.Completion ℚ ℚ) h _
-  mul_pos := mul_pos (α := CauchySeq.Completion ℚ ℚ)
   mul_le_mul_of_nonneg_left h _ := mul_le_mul_of_nonneg_left (α := CauchySeq.Completion ℚ ℚ) h _
   mul_le_mul_of_nonneg_right h _ := mul_le_mul_of_nonneg_right (α := CauchySeq.Completion ℚ ℚ) h _
+public instance [LEM] : IsStrictOrderedSemiring ℝ where
+  mul_pos := mul_pos (α := CauchySeq.Completion ℚ ℚ)
 public instance : IsOrderedCancelAddCommMonoid ℝ where
   le_of_add_le_add_left := le_of_add_le_add_left (α := CauchySeq.Completion ℚ ℚ)
 
@@ -183,9 +184,7 @@ public theorem eventually_half_pown_lt (ε: ℚ) (pos: 0 < ε) : Eventually fun 
 public theorem IsRatLimit (a: CauchySeq ℚ ℚ) : ∀ε: ℚ, 0 < ε -> Eventually fun i => ‖ofCauchy (.mk a) - ratCast (a i)‖ < ratCast ε := by
   apply CauchySeq.Completion.IsLimit
 
-variable [LEM]
-
-public instance : IsLawfulNorm ℝ ℝ where
+public instance : IsLawfulRealAbsoluteValue ℝ where
   nonneg_norm _ := nonneg_norm (α := CauchySeq.Completion ℚ ℚ) _
   smul_norm a b := by
     have := smul_norm (α := CauchySeq.Completion ℚ ℚ) (κ := CauchySeq.Completion ℚ ℚ) a.toCauchy b.toCauchy
@@ -197,18 +196,12 @@ public instance : IsLawfulNorm ℝ ℝ where
     apply eqv.symm.inj.eq_iff.symm.trans
     apply Iff.trans (norm_eq_zero_iff (α := CauchySeq.Completion ℚ ℚ))
     exact eqv.symm.inj.eq_iff
-
-public instance : IsLawfulRealAbsoluteValue ℝ where
   norm_of_nonneg _ h := by
     have := norm_of_nonneg (α := CauchySeq.Completion ℚ ℚ) _ h
     exact eqv.symm.inj this
+  le_abs _ := le_abs (α := CauchySeq.Completion ℚ ℚ) _
 
 public instance : IsLawfulSubMulNorm ℝ ℝ := inferInstance
-public instance : IsLawfulSubInvNorm ℝ ℝ where
-  norm_inv_le_const := by
-    exists 1; apply And.intro (zero_lt_one _)
-    intro a b h
-    rw [←norm_mul, h, norm_one]
 
 public theorem exists_rat_gt (r: ℝ) : ∃q: ℚ, r < q := by
   have ⟨q, hq⟩ := r.toCauchy.norm_bounded
@@ -217,6 +210,12 @@ public theorem exists_rat_gt (r: ℝ) : ∃q: ℚ, r < q := by
   show r ≤ ‖r‖
   exact le_abs r
 
+public instance [LEM] : IsLawfulSubInvNorm ℝ ℝ where
+  norm_inv_le_const := by
+    exists 1; apply And.intro (zero_lt_one _)
+    intro a b h
+    rw [←norm_mul, h, norm_one]
+
 public theorem exists_rat_lt (r: ℝ) : ∃q: ℚ, q < r := by
   have ⟨q, hq⟩ := exists_rat_gt (-r)
   exists -q ; rw [←neg_neg r]
@@ -224,41 +223,22 @@ public theorem exists_rat_lt (r: ℝ) : ∃q: ℚ, q < r := by
   apply neg_lt_neg
   assumption
 
-public theorem eventually_half_pown_lt' (ε: ℝ) (pos: 0 < ε) : Eventually fun i => ((2: ℕ)⁻¹?: ℚ) ^ i < ε := by
-  have ⟨q, hq⟩ := exists_rat_gt (ε⁻¹?)
-  have q_pos := ratCast_lt_iff.mp (lt_trans (pos_inv? _ pos) hq)
-  have ⟨n, hn⟩ := eventually_half_pown_lt _ (pos_inv? _ q_pos)
-  exists n; intro i hi
-  show ratCast (((2: ℕ): ℚ)⁻¹? ^ i) < ε
-  have := inv?_lt_inv? (pos_inv? _ pos) hq
-  rw [inv?_inv?] at this
-  apply lt_trans _ this; clear this
-  rw [show (ratCast q)⁻¹?~(_) = ratCast (q⁻¹?) by
-    apply inv?_eq_of_mul
-    show ratCast (q * q⁻¹?) = 1
-    rw [mul_inv?_cancel]; rfl]
-  apply ratCast_lt_iff.mpr
-  apply hn
-  assumption
-
-public theorem le_of_pointwise_right (a: ℝ) (b: CauchySeq ℚ ℚ) :
-  (∀i, a ≤ (b i)) -> a ≤ ofCauchy (.mk b) := by
-  apply CauchySeq.Completion.le_of_pointwise_right
-
-public theorem le_of_pointwise_left (a: ℝ) (b: CauchySeq ℚ ℚ) :
-  (∀i, (b i: ℝ) ≤ a) -> ofCauchy (.mk b) ≤ a := by
-  apply CauchySeq.Completion.le_of_pointwise_left
-
-public def max (a b: ℝ) : ℝ := (a + b + ‖a - b‖) /? (2: ℕ)
-public def min (a b: ℝ) : ℝ := (a + b - ‖a - b‖) /? (2: ℕ)
+public def max (a b: ℝ) : ℝ := (a + b + ‖a - b‖) * ((2: ℕ)⁻¹?: ℚ)
+public def min (a b: ℝ) : ℝ := (a + b - ‖a - b‖) * ((2: ℕ)⁻¹?: ℚ)
 
 public instance : Max ℝ where
   max := max
 public instance : Min ℝ where
   min := min
 
-theorem min_def (a b: ℝ) : a ⊓ b = (a + b - ‖a - b‖) /? (2: ℕ) := rfl
-theorem max_def (a b: ℝ) : a ⊔ b = (a + b + ‖a - b‖) /? (2: ℕ) := rfl
+variable [LEM]
+
+theorem min_def (a b: ℝ) : a ⊓ b = (a + b - ‖a - b‖) /? (2: ℕ) := by
+  show min _ _ = _; unfold min; rw [div?_eq_mul_inv?]; congr
+  rw [map_inv?]; rfl
+theorem max_def (a b: ℝ) : a ⊔ b = (a + b + ‖a - b‖) /? (2: ℕ) := by
+  show max _ _ = _; unfold max; rw [div?_eq_mul_inv?]; congr
+  rw [map_inv?]; rfl
 
 protected theorem max_comm (a b: ℝ) : a ⊔ b = b ⊔ a := by
   rw [max_def, max_def, add_comm a, norm_sub_comm]
@@ -326,5 +306,30 @@ public instance : IsLattice ℝ where
     le_min := by
       intro x a b ha hb
       rcases min_eq a b with h | h <;> rwa [h]
+
+public theorem eventually_half_pown_lt' (ε: ℝ) (pos: 0 < ε) : Eventually fun i => ((2: ℕ)⁻¹?: ℚ) ^ i < ε := by
+  have ⟨q, hq⟩ := exists_rat_gt (ε⁻¹?)
+  have q_pos := ratCast_lt_iff.mp (lt_trans (pos_inv? _ pos) hq)
+  have ⟨n, hn⟩ := eventually_half_pown_lt _ (pos_inv? _ q_pos)
+  exists n; intro i hi
+  show ratCast (((2: ℕ): ℚ)⁻¹? ^ i) < ε
+  have := inv?_lt_inv? (pos_inv? _ pos) hq
+  rw [inv?_inv?] at this
+  apply lt_trans _ this; clear this
+  rw [show (ratCast q)⁻¹?~(_) = ratCast (q⁻¹?) by
+    apply inv?_eq_of_mul
+    show ratCast (q * q⁻¹?) = 1
+    rw [mul_inv?_cancel]; rfl]
+  apply ratCast_lt_iff.mpr
+  apply hn
+  assumption
+
+public theorem le_of_pointwise_right (a: ℝ) (b: CauchySeq ℚ ℚ) :
+  (∀i, a ≤ (b i)) -> a ≤ ofCauchy (.mk b) := by
+  apply CauchySeq.Completion.le_of_pointwise_right
+
+public theorem le_of_pointwise_left (a: ℝ) (b: CauchySeq ℚ ℚ) :
+  (∀i, (b i: ℝ) ≤ a) -> ofCauchy (.mk b) ≤ a := by
+  apply CauchySeq.Completion.le_of_pointwise_left
 
 end Real
