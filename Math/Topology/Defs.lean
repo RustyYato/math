@@ -112,6 +112,17 @@ public theorem open_bot (t: Topology α) : ⊥ ∈ t.OpenSets := by
 public instance : GaloisConnection.CompleteLattice (Topology α) :=
   gci.dual.instCompleteLattice.dual
 
+public theorem mem_sup {a b: Topology α} : ∀{x}, x ∈ (a ⊔ b).OpenSets ↔ x ∈ a.OpenSets ∧ x ∈ b.OpenSets := Iff.rfl
+public theorem mem_sSup {U: Set (Topology α)} : ∀{x}, x ∈ (⨆ U).OpenSets ↔ ∀u ∈ U, x ∈ u.OpenSets := by
+  intro x; apply Iff.intro
+  · intro h
+    intro u hu ; apply h;
+    exists u
+  · intro h; intro u hu
+    simp at hu; obtain ⟨_, hu, rfl⟩ := hu
+    apply h; assumption
+public theorem mem_inf {a b: Topology α} : ∀{x}, x ∈ (a ⊓ b).OpenSets ↔ x ∈ (generate (a.OpenSets ∪ b.OpenSets)).OpenSets := Iff.rfl
+
 public theorem of_mem_top [LEM] {s: Set α} : s ∈ (⊤: Topology α).OpenSets -> s ∈ ({⊤, ⊥}: Set (Set α)) := by
   intro hs; induction hs with
   | of u hu => contradiction
@@ -195,6 +206,9 @@ public instance cont_to_bot : IsContinuous t ⊤ f where
         exact ⟨t.preimage f, s_in_u, open_t, rfl⟩
         assumption
 
+@[simp] public theorem mem_induced {f: α -> β} {tb: Topology β} :
+  ∀{x}, x ∈ (tb.induced f).OpenSets ↔ x ∈ tb.OpenSets.image (Set.preimage f) := Iff.rfl
+
 @[expose] public def coinduced (f: α -> β) (ta: Topology α) : Topology β where
   OpenSets := ta.OpenSets.preimage (·.preimage f)
   open_top := by apply open_top
@@ -207,9 +221,9 @@ public instance cont_to_bot : IsContinuous t ⊤ f where
     rintro _ ⟨s, s_in_U, rfl⟩
     apply hU; assumption
 
-instance cont_induced_dom (tb: Topology β) (f: α -> β) : IsContinuous (tb.induced f) tb f where
+public instance cont_induced_dom (tb: Topology β) (f: α -> β) : IsContinuous (tb.induced f) tb f where
   isOpen_preimage s hs := by exists s
-instance cont_coinduced_rng (ta: Topology α) (f: α -> β) : IsContinuous ta (ta.coinduced f) f where
+public instance cont_coinduced_rng (ta: Topology α) (f: α -> β) : IsContinuous ta (ta.coinduced f) f where
   isOpen_preimage _ hs := hs
 
 public theorem cont_le_dom (ta ta': Topology α) {tb: Topology β} {f: α -> β} (h: ta' ≤ ta) (hcont: IsContinuous ta tb f) : IsContinuous ta' tb f where
