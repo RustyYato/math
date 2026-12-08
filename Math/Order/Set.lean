@@ -123,6 +123,8 @@ public theorem isLUB_unique [LT α] [IsPartialOrder α] (a b: α) (U: Set α) (h
 public theorem isGLB_unique [LT α] [IsPartialOrder α] (a b: α) (U: Set α) (ha: U.isGLB a) (hb: U.isGLB b) : a = b :=
   isLUB_unique (α := αᵒᵖ) a b U ha hb
 
+section
+
 variable [LT α]
 
 public def Iio (a: α) : Set α where
@@ -137,6 +139,42 @@ public def Ioo (a b: α) : Set α := Ioi a ∩ Iio b
 public def Ioc (a b: α) : Set α := Ioi a ∩ Iic b
 public def Ico (a b: α) : Set α := Ici a ∩ Iio b
 public def Icc (a b: α) : Set α := Ici a ∩ Iic b
+
+end
+
+public def IsInterval (s: Set α) : Prop := ∀a b, a ∈ s -> b ∈ s -> ∀x, a ≤ x -> x ≤ b -> x ∈ s
+
+public theorem IsInterval.top : IsInterval (⊤: Set α) := by intros _ _ _ _ _ _ _; trivial
+public theorem IsInterval.bot : IsInterval (⊥: Set α) := nofun
+
+public theorem IsInterval.inter {s t: Set α} (hs: Set.IsInterval s) (ht: Set.IsInterval t) : IsInterval (s ∩ t) := by
+  intro x y ⟨_, _⟩ ⟨_, _⟩ z xz zy
+  apply And.intro
+  apply hs x y _ _ z <;> assumption
+  apply ht x y _ _ z <;> assumption
+
+variable [LT α] [IsPreorder α]
+
+public theorem IsInterval.Iic (a: α) : IsInterval (Set.Iic a) := by
+  intro x y hx hy z xz zy
+  apply le_trans zy
+  assumption
+public theorem IsInterval.Ici (a: α) : IsInterval (Set.Ici a) := by
+  intro x y hx hy z xz zy
+  apply le_trans _ xz
+  assumption
+public theorem IsInterval.Iio (a: α) : IsInterval (Set.Iio a) := by
+  intro x y hx hy z xz zy
+  apply lt_of_le_of_lt zy
+  assumption
+public theorem IsInterval.Ioi (a: α) : IsInterval (Set.Ioi a) := by
+  intro x y hx hy z xz zy
+  apply lt_of_lt_of_le _ xz
+  assumption
+public theorem IsInterval.Icc (a b: α) : IsInterval (Set.Icc a b) := inter (Ici _) (Iic _)
+public theorem IsInterval.Ico (a b: α) : IsInterval (Set.Ico a b) := inter (Ici _) (Iio _)
+public theorem IsInterval.Ioc (a b: α) : IsInterval (Set.Ioc a b) := inter (Ioi _) (Iic _)
+public theorem IsInterval.Ioo (a b: α) : IsInterval (Set.Ioo a b) := inter (Ioi _) (Iio _)
 
 end Set
 

@@ -61,6 +61,8 @@ public instance (priority := 700) [SetLike S α] : Membership α S where
 public instance (priority := 700) [SetLike S α] : HasSubset S where
   Subset a b := (a: Set α) ⊆ b
 
+@[simp] public theorem coe_mem [SetLike S α] (s: S) : ∀{x}, (x ∈ (s: Set α)) = (x ∈ s) := rfl
+
 @[ext] public theorem ext (a b : Set α) : (∀x, x ∈ a ↔ x ∈ b) -> a = b := by
   intro h;
   cases a; cases b
