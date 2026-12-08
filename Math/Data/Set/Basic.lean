@@ -183,3 +183,12 @@ public theorem inter_preimage (a b: Set β) (f: α -> β) :
 public theorem union_preimage (a b: Set β) (f: α -> β) :
   (a ∪ b).preimage f = a.preimage f ∪ b.preimage f := by
   ext a; simp
+
+public theorem inter_distrib_union_right (a b: Set α) (s: Set α) : (a ∪ b) ∩ s = (a ∩ s) ∪ (b ∩ s) := by
+  ext x; simp [or_and_right]
+public theorem inter_distrib_union_left (a b: Set α) (s: Set α) : s ∩ (a ∪ b) = (s ∩ a) ∪ (s ∩ b) := by
+  ext x; simp [and_or_left]
+public theorem union_distrib_inter_right (a b: Set α) (s: Set α) : (a ∩ b) ∪ s = (a ∪ s) ∩ (b ∪ s) := by
+  ext x; simp [and_or_right]
+public theorem union_distrib_inter_left (a b: Set α) (s: Set α) : s ∪ (a ∩ b) = (s ∪ a) ∩ (s ∪ b) := by
+  ext x; simp [or_and_left]

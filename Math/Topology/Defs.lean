@@ -19,6 +19,9 @@ public class TopologicalSpace (α: Type*) where
 
 namespace Topology
 
+@[expose] public def ClosedSets (t: Topology α) : Set (Set α) where
+  Mem s := sᶜ ∈ t.OpenSets
+
 public instance : LE (Topology α) where
   le a b := b.OpenSets ⊆ a.OpenSets
 public instance : LT (Topology α) where
@@ -344,6 +347,9 @@ variable (ta: Topology α) (tb: Topology β)
 public instance cont_id : IsContinuous ta ta id where
   isOpen_preimage _ hs := hs
 
+@[expose] public def subspace (P: α -> Prop) : Topology (Subtype P) :=
+  ta.induced Subtype.val
+
 @[expose] public def prod : Topology (α × β) :=
   (ta.induced Prod.fst) ⊓ (tb.induced Prod.snd)
 
@@ -355,6 +361,9 @@ public instance cont_id : IsContinuous ta ta id where
 
 @[expose] public def sigma : Topology (Σi: ι, Y i) :=
   ⨆i, coinduced (Sigma.mk i) (t i)
+
+public instance cont_subtype_val (P: α -> Prop) : IsContinuous (ta.subspace P) ta Subtype.val := by
+  apply cont_le_dom (ta.induced Subtype.val) _ _ inferInstance; rfl
 
 public instance cont_prod_fst : IsContinuous (ta.prod tb) ta Prod.fst := by
   apply cont_le_dom (ta.induced Prod.fst) _ _ inferInstance
@@ -452,6 +461,9 @@ namespace TopologicalSpace
 @[expose] public def IsOpen (α: Type*) [TopologicalSpace α] : Set α -> Prop :=
   (· ∈ toTopology.OpenSets)
 
+@[expose] public def IsClosed (α: Type*) [TopologicalSpace α] : Set α -> Prop :=
+  (· ∈ toTopology.ClosedSets)
+
 variable [TopologicalSpace α] [TopologicalSpace β]
 
 public theorem open_top : IsOpen α ⊤ := Topology.open_top _
@@ -463,6 +475,9 @@ public abbrev IsContinuous {α β: Type*} [TopologicalSpace α] [TopologicalSpac
   Topology.IsContinuous toTopology toTopology f
 
 public theorem open_preimage (f: α -> β) [IsContinuous f] {s: Set β} (hs: IsOpen β s) : IsOpen α (s.preimage f) :=
+  Topology.open_preimage _ _ _ hs
+
+public theorem closed_preimage (f: α -> β) [IsContinuous f] {s: Set β} (hs: IsClosed β s) : IsClosed α (s.preimage f) :=
   Topology.open_preimage _ _ _ hs
 
 -- endow these structures with the discrete topology
@@ -481,6 +496,8 @@ public instance : IsContinuous (@id α) :=
 public instance : IsContinuous (fun x: α => x) :=
   Topology.cont_id _
 
+public instance {P: α -> Prop} : TopologicalSpace (Subtype P) :=
+  ⟨Topology.subspace toTopology P⟩
 public instance : TopologicalSpace (α × β) :=
   ⟨Topology.prod toTopology toTopology⟩
 public instance : TopologicalSpace (α ⊕ β) :=
@@ -490,6 +507,8 @@ public instance : TopologicalSpace (∀i, γ i) :=
 public instance : TopologicalSpace (Σi, γ i) :=
   ⟨Topology.sigma (fun _ => toTopology)⟩
 
+public instance {P: α -> Prop} : IsContinuous (Subtype.val: Subtype P -> α) :=
+  Topology.cont_subtype_val _ _
 public instance : IsContinuous (Prod.fst: α × β -> α) :=
   Topology.cont_prod_fst _ _
 public instance : IsContinuous (Prod.snd: α × β -> β) :=
