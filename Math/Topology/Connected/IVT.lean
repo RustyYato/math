@@ -86,3 +86,19 @@ public theorem intermediate_value_theorem
   rw [eq_order_topology (α := β)] at *
   apply Topology.intermediate_value_theorem toTopology <;>
   assumption
+
+public theorem IVT
+  [LEM] [LE β] [LT β] [IsLinearOrder β]
+  [TopologicalSpace α] [TopologicalSpace β]
+  [IsConnectedSpace α] [IsOrderTopology β]
+  (f: α -> β) (hf: IsContinuous f)
+  (a b: α) (target: β)
+  (le_target: f a ≤ target)
+  (target_le: target ≤ f b)
+  : ∃x, f x = target := by
+  apply intermediate_value_theorem (U := ⊤)
+  assumption
+  assumption
+  assumption
+  apply Set.sub_top
+  apply IsConnectedSpace.isConnected
