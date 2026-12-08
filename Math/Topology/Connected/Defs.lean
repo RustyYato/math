@@ -7,7 +7,7 @@ namespace Math
 namespace Topology
 
 public inductive IsDisconnected (t: Topology α) (s: Set α) : Prop where
-| intro (A B: Set α) (open_a: A ∈ t.OpenSets) (open_b: B ∈ t.OpenSets) (hA: A.Nonempty) (hB: B.Nonempty) (inter: ∀x ∈ s, x ∉ A ∩ B) (union: A ∪ B = s)
+| intro (A B: Set α) (open_a: A.preimage Subtype.val ∈ (t.subspace (· ∈ s)).OpenSets) (open_b: B.preimage Subtype.val ∈ (t.subspace (· ∈ s)).OpenSets) (hA: A.Nonempty) (hB: B.Nonempty) (inter: ∀x ∈ s, x ∉ A ∩ B) (union: A ∪ B = s)
 
 @[expose] public def IsConnected (t: Topology α) (s: Set α) : Prop := ¬t.IsDisconnected s
 
