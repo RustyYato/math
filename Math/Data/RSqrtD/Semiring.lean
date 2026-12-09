@@ -99,3 +99,14 @@ public instance [IsComm α] : IsComm (RsqrtD α r) where
 
 @[simp] public theorem ofReal_real (a: α) : (ofReal (r := r) a).real = a := rfl
 @[simp] public theorem ofReal_imag (a: α) : (ofReal (r := r) a).imag = 0 := rfl
+
+public instance : AlgebraMap α (RsqrtD α r) where
+  toRingHom := ofReal.toRingHom
+
+@[simp] public theorem algebraMap_eq : (algebraMap α: α -> RsqrtD α r) = (ofReal (α := α): α -> _) := rfl
+
+public instance [IsComm α] : IsAlgebra α (RsqrtD α r) where
+  smul_def a b := by
+    ext <;> dsimp; rw [smul_zero, zero_mul, add_zero]; rfl
+    rw [zero_mul, add_zero]; rfl
+  commutes _ _ := mul_comm _ _

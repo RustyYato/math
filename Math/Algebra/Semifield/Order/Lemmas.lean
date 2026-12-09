@@ -116,6 +116,14 @@ public theorem le_of_mul_le_mul_of_pos_left: ∀(a b c : α), 0 < c → c * a �
   apply pos_inv?
   assumption
 
+public theorem le_of_mul_le_mul_of_pos_right: ∀(a b c : α), 0 < c → a * c ≤ b * c -> a ≤ b := by
+  intro a b c cpos ab
+  have := mul_le_mul_of_nonneg_right ab c⁻¹? ?_
+  rwa [mul_assoc, mul_assoc, mul_inv?_cancel, mul_one, mul_one] at this
+  apply le_of_lt
+  apply pos_inv?
+  assumption
+
 public theorem mul_le_mul_of_pos_right: ∀(a b c : α), 0 < c → a * c ≤ b * c -> a ≤ b := by
   intro a b c cpos ab
   have := mul_le_mul_of_nonneg_right ab c⁻¹? ?_
