@@ -17,7 +17,7 @@ public instance [LEM] : RsqrtD.NoSolution ℝ (-1: ℚ) where
     rw [←neg_zero]; apply neg_lt_neg
     exact zero_lt_one _
 
-public structure Complex extends toRSqrtD : RsqrtD ℝ (-1: ℚ) where
+@[ext] public structure Complex extends toRSqrtD : RsqrtD ℝ (-1: ℚ) where
   ofRSqrtD ::
 
 notation "ℂ" => Complex
