@@ -16,11 +16,15 @@ variable {α R: Type*} {r: R}
   leftInv _ := rfl
   rightInv _ := rfl
 
-public instance [AddMonoidOps α] [IsAddMonoid α] : IsAddMonoid (RsqrtD α r) :=
-  OfEquiv.instIsAddMonoid add_eqv_prod
+public instance [AddMonoidOps α] [IsAddMonoid α] : IsAddMonoid (RsqrtD α r) where
+  add_assoc _ _ _ := by ext <;> apply add_assoc
+  zero_add _ := by ext <;> apply zero_add
+  add_zero _ := by ext <;> apply add_zero
+  zero_nsmul _ := by ext <;> apply zero_nsmul
+  succ_nsmul _ _ := by ext <;> apply succ_nsmul
 
-public instance [Add α] [IsAddComm α] : IsAddComm (RsqrtD α r) :=
-  OfEquiv.instIsAddComm add_eqv_prod
+public instance [Add α] [IsAddComm α] : IsAddComm (RsqrtD α r) where
+  add_comm a b := by ext <;> apply add_comm
 
 public instance [Zero α] [One α] [Add α] [NatCast α] [IsLawfulNatCast α] [IsLawfulZero α]  : IsLawfulNatCast (RsqrtD α r) where
   natCast_zero := by
