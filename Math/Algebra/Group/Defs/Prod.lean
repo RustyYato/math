@@ -73,7 +73,7 @@ public instance [Neg α] [Neg β] [SMul ℕ α] [SMul ℕ β] [SMul ℤ α] [SMu
   ofNat_zsmul _ _ := by ext <;> apply ofNat_zsmul
   negSucc_zsmul _ _ := by ext <;> apply negSucc_zsmul
 
-public instance [GroupOps α] [GroupOps β] [IsGroup α] [IsGroup β] : IsGroup (α × β) where
+public instance [AddGroupOps α] [AddGroupOps β] [IsAddGroup α] [IsAddGroup β] : IsAddGroup (α × β) where
 
 public instance [∀i, Neg (γ i)] : Neg (∀i, γ i) where
   neg a _ := -a _
@@ -91,7 +91,7 @@ public instance [∀i, Neg (γ i)] [∀i, SMul ℕ (γ i)] [∀i, SMul ℤ (γ i
   ofNat_zsmul _ _ := by ext <;> apply ofNat_zsmul
   negSucc_zsmul _ _ := by ext <;> apply negSucc_zsmul
 
-public instance [∀i, GroupOps (γ i)] [∀i, IsGroup (γ i)] : IsGroup (∀i, γ i) where
+public instance [∀i, AddGroupOps (γ i)] [∀i, IsAddGroup (γ i)] : IsAddGroup (∀i, γ i) where
 
 public instance [Neg α] : Neg (ι -> α) := inferInstance
 public instance [Sub α] : Sub (ι -> α) := inferInstance
@@ -99,6 +99,6 @@ public instance [Zero α] [Neg α] [Add α] [IsLawfulNegLeft α] : IsLawfulNegLe
 public instance [Zero α] [Neg α] [Add α] [IsLawfulNegRight α] : IsLawfulNegRight (ι -> α) := inferInstance
 public instance [Neg α] [Add α] [Sub α] [IsLawfulSub α] : IsLawfulSub (ι -> α) := inferInstance
 public instance [Neg α] [SMul ℕ α] [SMul ℤ α] [IsLawfulZSMul α] : IsLawfulZSMul (ι -> α) := inferInstance
-public instance [GroupOps α] [IsGroup α] : IsGroup (ι -> α) := inferInstance
+public instance [AddGroupOps α] [IsAddGroup α] : IsAddGroup (ι -> α) := inferInstance
 
 end Add

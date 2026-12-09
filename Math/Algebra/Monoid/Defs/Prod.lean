@@ -69,7 +69,7 @@ public instance [Zero α] [Zero β] [Add α] [Add β] [SMul ℕ α] [SMul ℕ β
   zero_nsmul a := by ext <;> apply zero_nsmul
   succ_nsmul a _ := by ext <;> apply succ_nsmul
 
-public instance [MonoidOps α] [MonoidOps β] [IsMonoid α] [IsMonoid β] : IsMonoid (α × β) where
+public instance [AddMonoidOps α] [AddMonoidOps β] [IsAddMonoid α] [IsAddMonoid β] : IsAddMonoid (α × β) where
 
 public instance [∀i, Zero (γ i)] : Zero (∀i, γ i) where
   zero _ := 0
@@ -89,13 +89,13 @@ public instance [∀i, Zero (γ i)] [∀i, Add (γ i)] [∀i, SMul ℕ (γ i)] [
   zero_nsmul a := by ext <;> apply zero_nsmul
   succ_nsmul a _ := by ext <;> apply succ_nsmul
 
-public instance [∀i, MonoidOps (γ i)] [∀i, IsMonoid (γ i)] : IsMonoid (∀i, γ i) where
+public instance [∀i, AddMonoidOps (γ i)] [∀i, IsAddMonoid (γ i)] : IsAddMonoid (∀i, γ i) where
 
 public instance [Zero α] : Zero (ι -> α) := inferInstance
 public instance [Pow α X] : Pow (ι -> α) X := inferInstance
 public instance [Zero α] [Add α] [IsLawfulZero α] : IsLawfulZero (ι -> α) := inferInstance
 public instance [Zero α] [Mul α] [IsLawfulZeroMul α] : IsLawfulZeroMul (ι -> α) := inferInstance
 public instance [Zero α] [Add α] [SMul ℕ α] [IsLawfulNSMul α] : IsLawfulNSMul (ι -> α) := inferInstance
-public instance [MonoidOps α] [IsMonoid α] : IsMonoid (ι -> α) := inferInstance
+public instance [AddMonoidOps α] [IsAddMonoid α] : IsAddMonoid (ι -> α) := inferInstance
 
 end Add

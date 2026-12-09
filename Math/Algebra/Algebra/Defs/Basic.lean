@@ -36,6 +36,12 @@ public instance (priority := 900) : AlgebraMap R R where
 
 @[simp] public theorem apply_algebraMap_id (r: R) : algebraMap R r = r := rfl
 
+@[simp] public theorem smul_mul [IsSemiring R] [IsSemiring α] [IsAlgebra R α] (r: R) (a b: α) : r • (a * b) = r • a * b := by
+  rw [smul_def, smul_def, mul_assoc]
+
+@[simp] public theorem mul_comm_smul [IsSemiring R] [IsSemiring α] [IsAlgebra R α] (r: R) (a b: α) : a * r • b = r • a * b := by
+  rw [smul_def, smul_def, commutes _ a, mul_assoc]
+
 public instance [IsSemiring α] [IsComm α] : IsAlgebra α α where
   commutes _ _ := mul_comm _ _
   smul_def _ _ := rfl
