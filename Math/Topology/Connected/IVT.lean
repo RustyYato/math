@@ -8,7 +8,6 @@ namespace Math
 namespace Topology
 
 public theorem intermediate_value_theorem
-  [LEM]
   (tα: Topology α)
   (β: Type*) [LE β] [LT β] [IsLinearOrder β]
   (f: α -> β) (hf: tα.IsContinuous (order β) f)
@@ -17,8 +16,7 @@ public theorem intermediate_value_theorem
   (target_le: target ≤ f b)
   (U: Set α) (hU: (Set.Icc (f a) (f b) |>.preimage f) ⊆ U)
   (hα: tα.IsConnected U)
-  : ∃x, f x = target := by
-  apply LEM.byContradiction
+  : ¬∀x, f x ≠ target := by
   intro h; simp at h
   replace le_target : f a < target := lt_of_le_of_ne le_target (h _)
   replace target_le : target < f b := lt_of_le_of_ne target_le (Ne.symm (h _))
@@ -70,7 +68,6 @@ end Topology
 open TopologicalSpace
 
 public theorem intermediate_value_theorem
-  [LEM]
   [LE β] [LT β] [IsLinearOrder β]
   [TopologicalSpace α] [TopologicalSpace β]
   [IsOrderTopology β]
@@ -80,7 +77,7 @@ public theorem intermediate_value_theorem
   (target_le: target ≤ f b)
   (U: Set α) (hU: (Set.Icc (f a) (f b) |>.preimage f) ⊆ U)
   (hα: IsConnectedOn U)
-  : ∃x, f x = target := by
+  : ¬∀x, f x ≠ target := by
   unfold IsContinuous at hf
   unfold IsConnectedOn at hα
   rw [eq_order_topology (α := β)] at *
@@ -88,14 +85,14 @@ public theorem intermediate_value_theorem
   assumption
 
 public theorem IVT
-  [LEM] [LE β] [LT β] [IsLinearOrder β]
+  [LE β] [LT β] [IsLinearOrder β]
   [TopologicalSpace α] [TopologicalSpace β]
   [IsConnectedSpace α] [IsOrderTopology β]
   (f: α -> β) (hf: IsContinuous f)
   (a b: α) (target: β)
   (le_target: f a ≤ target)
   (target_le: target ≤ f b)
-  : ∃x, f x = target := by
+  : ¬∀x, f x ≠ target := by
   apply intermediate_value_theorem (U := ⊤)
   assumption
   assumption
