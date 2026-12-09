@@ -88,6 +88,9 @@ public instance : CheckedZPow? (RsqrtD α r) where
     | (n: ℕ) => a ^ n
     | Int.negSucc (n: ℕ) => a⁻¹? ^ (n + 1)
 
+public instance : GroupWithZeroOps (RsqrtD α r) where
+public instance : FieldOps (RsqrtD α r) where
+
 public instance : IsGroupWithZero (RsqrtD α r) where
   div?_eq_mul_inv? _ _ _ := rfl
   powz?_ofNat _ _ := rfl
