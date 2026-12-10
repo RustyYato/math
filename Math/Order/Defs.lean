@@ -392,3 +392,18 @@ end Hom
     symm := And.symm,
     trans h g := ⟨le_trans h.left g.left, le_trans g.right h.right⟩
   }
+
+variable [LE α] [LT α] {P: α -> Prop}
+
+public instance [IsPreorder α] : IsPreorder (Subtype P) where
+  lt_iff_le_and_not_ge := lt_iff_le_and_not_ge (α := α)
+  refl _ := le_refl (α := α) _
+  htrans := le_trans (α := α)
+public instance [IsPartialOrder α] : IsPartialOrder (Subtype P) where
+  antisymm a b h g := by ext; apply le_antisymm <;> assumption
+public instance [IsLinearOrder α] : IsLinearOrder (Subtype P) where
+  connected a b := by
+    rcases lt_connected a.val b.val with h | h | h
+    · left; assumption
+    · right; left; ext; assumption
+    · right; right; assumption

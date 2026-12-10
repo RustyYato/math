@@ -73,7 +73,7 @@ public theorem pos_pown
 public theorem pown_strict_mono
   [SemiringOps α] [LE α] [LT α] [IsStrictOrderedSemiring α]
   [IsComm α] [IsLeftCancel₀ α]
-  (n: ℕ) (hn: 0 < n) : IsStrictMonotone (fun a: Nonneg α => a ^ n) := by
+  (n: ℕ) (hn: 0 < n := by exact Nat.zero_lt_succ _) : IsStrictMonotone (fun a: Nonneg α => a ^ n) := by
   intro a b h; dsimp
   induction n with
   | zero => contradiction
