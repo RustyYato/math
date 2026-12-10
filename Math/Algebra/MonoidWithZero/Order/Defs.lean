@@ -22,6 +22,17 @@ public theorem nonneg_mul
   have := mul_le_mul_of_nonneg_left hb _ ha
   rwa [mul_zero] at this
 
+public theorem nonneg_pown
+  [Zero α] [One α] [Mul α] [Pow α ℕ] [LE α] [LT α]
+  [IsLawfulPowN α] [IsZeroLEOne α] [IsOrderedZeroMul α]
+  {a: α} (ha: 0 ≤ a) (n: ℕ) : 0 ≤ a ^ n := by
+  induction n with
+  | zero => rw [pown_zero]; apply zero_le_one
+  | succ n ih =>
+    rw [pown_succ]; apply nonneg_mul
+    assumption
+    assumption
+
 public instance instIsOrderedZeroMul [LE α] [LT α] [MonoidOps α] [Zero α] [IsLawfulZeroMul α] [IsZeroLEOne α] [IsOrderedCommMonoid α] : IsOrderedZeroMul α where
   mul_le_mul_of_nonneg_left {a b} h k hk := by
     apply mul_le_mul_left

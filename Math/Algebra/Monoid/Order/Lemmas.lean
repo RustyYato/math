@@ -87,6 +87,11 @@ public theorem one_le_mul {a b: α} (ha: 1 ≤ a) (hb: 1 ≤ b) : 1 ≤ a * b :=
   assumption
   assumption
 
+public theorem one_le_pown (n: ℕ) {a: α} (ha: 1 ≤ a) : 1 ≤ a ^ n := by
+  induction n with
+  | zero => rw [pown_zero]
+  | succ n ih => rw [pown_succ]; apply one_le_mul <;> assumption
+
 public theorem one_lt_mul [IsLeftCancel α] {a b: α} (ha: 1 < a) (hb: 1 < b) : 1 < a * b := by
   rw [←mul_one 1]
   apply mul_lt_mul
@@ -140,6 +145,9 @@ public theorem le_add_right {a b: α} (h: 0 ≤ b) : a ≤ a + b :=
 
 public theorem nonneg_add {a b: α} (ha: 0 ≤ a) (hb: 0 ≤ b) : 0 ≤ a + b :=
   one_le_mul (α := MulOfAdd α) ha hb
+
+public theorem nonneg_nsmul (n: ℕ) {a: α} (ha: 0 ≤ a) : 0 ≤ n • a :=
+  one_le_pown (α := MulOfAdd α) n ha
 
 public theorem pos_add [IsLeftAddCancel α] {a b: α} (ha: 0 < a) (hb: 0 < b) : 0 < a + b :=
   one_lt_mul (α := MulOfAdd α) ha hb
