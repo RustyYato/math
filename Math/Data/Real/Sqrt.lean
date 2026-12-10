@@ -181,7 +181,7 @@ public theorem sqrt_sq (r: ℝ) (hr: 0 ≤ r) : sqrt r ^ 2 = r := by
     apply le_add_right
     apply le_of_lt; apply pos_pown; apply pos_inv?; assumption
 
-@[simp] theorem sq_sqrt_of_nonneg (r: ℝ) (hr: 0 ≤ r) : sqrt (r ^ 2) = r := by
+@[simp] public theorem sq_sqrt_of_nonneg (r: ℝ) (hr: 0 ≤ r) : sqrt (r ^ 2) = r := by
   apply le_antisymm
   · apply csSup_le
     apply sqrtSet_nonempty; apply nonneg_sq
