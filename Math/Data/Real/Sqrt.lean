@@ -11,6 +11,8 @@ import Math.Data.Nonneg.Semifield
 
 namespace Math
 
+namespace Real
+
 variable [LEM]
 
 def sqrtSet (r: ℝ) : Set ℝ where
@@ -20,7 +22,7 @@ theorem sqrtSet_nonempty (r: ℝ) (hr: 0 ≤ r) : (sqrtSet r).Nonempty := by
   exists 0
 
 theorem sqrtSet_boundedAbove (r: ℝ) (hr: 0 ≤ r) : (sqrtSet r).boundedAbove := by
-  exists max 1 r
+  exists 1 ⊔ r
   intro x hx; replace hx : x ^ 2 ≤ _ := hx
   rw [pown_two] at hx
   rcases (lt_or_eq_of_le hr).symm with rfl | hr
@@ -227,3 +229,29 @@ public theorem sqrt_sq (r: ℝ) (hr: 0 ≤ r) : sqrt r ^ 2 = r := by
     rw [←norm_neg, norm_of_nonneg, neg_sq]
     rwa [←neg_zero, neg_le_neg_iff], sq_sqrt_of_nonneg]
   apply nonneg_norm
+
+def sqrt_approx (q: ℚ) (hq: 0 < q) : ℕ -> { x: ℚ // 0 < x }
+| 0 => ⟨q, hq⟩
+| n + 1 =>
+  let ⟨x, hx⟩ := sqrt_approx q hq n
+  ⟨midpoint x (q /? x), by
+    rcases lt_connected x (q /? x) with h | h | h
+    exact lt_trans hx (lt_midpoint h)
+    rwa [←h, midpoint_self]
+    rw [midpoint_comm]
+    refine lt_trans ?_ (lt_midpoint h)
+    apply pos_div? <;> assumption⟩
+unsafe def unsafeSqrtCauchy (s: CauchySeq ℚ ℚ) : CauchySeq ℚ ℚ where
+  toSeq i :=
+    if h:0 < s i then
+      sqrt_approx (s i) h i
+    else
+      0
+  isCauchy := lcProof
+
+unsafe def unsafeSqrt [LEM] (r: ℝ) : ℝ :=
+  r.toCauchy.lift (fun x => ⟨CauchySeq.Completion.mk (unsafeSqrtCauchy x)⟩) lcProof
+
+attribute [implemented_by unsafeSqrt] sqrt
+
+end Real

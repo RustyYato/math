@@ -36,6 +36,9 @@ deriving DecidableEq
 
 notation "ℚ" => Rational
 
+public instance : Repr ℚ where
+  reprPrec q := reprPrec ((Float.ofInt q.num) / (Float.ofNat q.den))
+
 namespace Fraction
 
 public theorem den_ne_zero (f: Fraction) : f.den ≠ 0 :=
