@@ -13,6 +13,7 @@ import Math.Algebra.Norm.Lemmas
 import Math.Algebra.Field.Defs.Hom
 import Math.Algebra.Field.Defs.Lemmas
 import Math.Algebra.Field.Order.Lemmas
+import Math.Algebra.Semifield.Order.Archimedean
 
 namespace Math
 
@@ -352,5 +353,14 @@ public theorem le_of_pointwise_right (a: ℝ) (b: CauchySeq ℚ ℚ) :
 public theorem le_of_pointwise_left (a: ℝ) (b: CauchySeq ℚ ℚ) :
   (∀i, (b i: ℝ) ≤ a) -> ofCauchy (.mk b) ≤ a := by
   apply CauchySeq.Completion.le_of_pointwise_left
+
+public instance : IsArchimedean ℝ := IsArchimedean.of_natCast_ge <| by
+  intro a
+  have ⟨q, hq⟩ := exists_rat_gt a
+  have ⟨b, hb⟩ := exists_natCast_ge q
+  exists b
+  apply le_trans (le_of_lt hq)
+  apply ratCast_le_iff.mpr
+  assumption
 
 end Real

@@ -5,12 +5,14 @@ public import Math.Order.Defs
 public import Math.Algebra.Semiring.Order.Defs
 public import Math.Algebra.Monoid.Char
 public import Math.Algebra.Norm.Defs
+public import Math.Algebra.Monoid.Order.Archimedean
 
 import Math.Algebra.Semiring.Order.Lemmas
 import Math.Algebra.Semiring.Hom
 import Math.Algebra.Semiring.Char
 import Math.Algebra.Ring.Order.Lemmas
 import Math.Algebra.Norm.Lemmas
+import Math.Algebra.Semifield.Order.Archimedean
 
 namespace Math
 
@@ -323,5 +325,17 @@ public instance : IsLawfulSubInvNorm ℚ ℚ where
     exists 1; apply And.intro
     decide; intro a b h
     rw [←norm_mul, h, norm_one]
+
+public instance : IsArchimedean ℚ := IsArchimedean.of_natCast_ge <| by
+  intro a
+  exists a.num.natAbs
+  show _ * _ ≤ (_ * _: ℤ)
+  show a.num * 1 ≤ a.num.natAbs * a.den
+  rw [mul_one]
+  apply le_trans
+  apply a.num.le_natAbs
+  apply Int.ofNat_le.mpr
+  apply Nat.le_mul_of_pos_right
+  exact a.den_pos
 
 end Rational
