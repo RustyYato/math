@@ -10,7 +10,6 @@ import Math.Algebra.Field.Defs.Lemmas
 namespace Math
 
 variable [FieldOps α] [IsField α] [LE α] [LT α] [IsOrderedSemiring α]
-  [IsZeroLEOne α]
 
 public theorem IsArchimedean.of_intCast_ge (h: ∀a: α, ∃n: ℤ, a ≤ n) : IsArchimedean α :=
   IsArchimedean.of_natCast_ge <| by

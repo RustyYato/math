@@ -7,7 +7,7 @@ namespace Math
 
 public class IsOrderedNonUnitalNonAssocSemiring (α: Type*) [LT α] [LE α] [AddMonoidOps α] [Mul α] extends IsNonUnitalNonAssocSemiring α, IsOrderedAddCommMonoid α, IsOrderedZeroMul α where
 
-public class IsOrderedSemiring (α: Type*) [LT α] [LE α] [SemiringOps α] extends IsSemiring α, IsOrderedNonUnitalNonAssocSemiring α where
+public class IsOrderedSemiring (α: Type*) [LT α] [LE α] [SemiringOps α] extends IsSemiring α, IsOrderedNonUnitalNonAssocSemiring α, IsZeroLEOne α where
 
 public class IsStrictOrderedNonUnitalNonAssocSemiring (α: Type*)
   [AddMonoidOps α] [Mul α] [LT α] [LE α] extends IsOrderedNonUnitalNonAssocSemiring α where

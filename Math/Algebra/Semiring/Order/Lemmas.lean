@@ -10,10 +10,10 @@ namespace Math
 
 section IsStrictOrderedSemiring
 
-variable [LE α] [LT α] [AddMonoidOps α] [One α] [NatCast α] [IsAddMonoidWithOne α]
+variable [LE α] [LT α] [AddMonoidOps α] [One α] [NatCast α]
   [IsZeroLEOne α]
 
-public theorem nonneg_natCast [IsOrderedAddCommMonoid α] (n: ℕ) : 0 ≤ (n: α) := by
+public theorem nonneg_natCast [IsLawfulNatCast α] [IsOrderedAddCommMonoid α] (n: ℕ) : 0 ≤ (n: α) := by
   induction n with
   | zero => rw [natCast_zero]
   | succ n ih =>
@@ -22,7 +22,7 @@ public theorem nonneg_natCast [IsOrderedAddCommMonoid α] (n: ℕ) : 0 ≤ (n: �
     assumption
     apply zero_le_one
 
-variable [IsOrderedCancelAddCommMonoid α] [IsZeroNeOne α]
+variable [IsAddMonoidWithOne α] [IsOrderedCancelAddCommMonoid α] [IsZeroNeOne α]
 
 public theorem natCast_le_natCast (n m: ℕ) : (n: α) ≤ m ↔ n ≤ m := by
   induction n generalizing m with

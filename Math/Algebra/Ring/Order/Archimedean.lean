@@ -9,7 +9,7 @@ import Math.Algebra.Ring.Defs.Lemmas
 namespace Math
 
 variable [RingOps α] [IsRing α] [LE α] [LT α] [IsOrderedSemiring α]
-  [IsArchimedean α] [IsZeroLEOne α] [IsZeroNeOne α]
+  [IsArchimedean α] [IsZeroNeOne α]
 
 public theorem exists_intCast_ge (a: α) : ∃n: ℤ, a ≤ n := by
   have ⟨n, hn⟩ := exists_natCast_ge a
