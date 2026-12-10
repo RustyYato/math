@@ -17,14 +17,22 @@ public theorem Real.connected_of_interval {s: Set ℝ} (h: Set.IsInterval s) : I
   suffices ∀(A B: Set ℝ) (hA: IsOpen ℝ A) (hB: IsOpen ℝ B) (a b: ℝ) (ha: a ∈ A) (hb: b ∈ B) (h: a < b) (inter: ∀x ∈ s, x ∉ A ∩ B) (union: A ∪ B = s), False by
     intro ⟨A, B, open_a, open_b, ⟨a, ha⟩, ⟨b, hb⟩, hinter, hunion⟩
     rcases lt_connected a b with h | h | h
-    · exact this A B open_a open_b a b ha hb h hinter hunion
+    · apply this A B _ _ a b
+      any_goals assumption
+      · sorry
+      · sorry
+        -- exact this A B open_a open_b a b ha hb h hinter hunion
     · subst b
       apply hinter a
       rw [←hunion]; right; assumption
       apply And.intro <;> assumption
-    · refine this B A open_b open_a b a hb ha h ?_ ?_
-      · intro x hx h; exact hinter x hx h.symm
+    · apply this B A _ _ b a
+      any_goals assumption
+      · intro x hx ; rw [Set.inter_comm]; exact hinter x hx
       · rwa [Set.union_comm]
+      · sorry
+      · sorry
+        -- exact this A B open_a open_b a b ha hb h hinter hunion
   intro A B open_a open_b a b ha hb a_lt_b hinter rfl
   let A' := A ∩ Set.Icc a b
   let B' := B ∩ Set.Icc a b

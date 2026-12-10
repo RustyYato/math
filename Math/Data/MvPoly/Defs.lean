@@ -203,12 +203,11 @@ def preEval (f: ι -> R) : MvPoly ι α →ₐ[α] R where
       | zero => simp [mul_zero, map_zero]
       | add x y ihx ihy => simp [mul_add, map_add, ihx, ihy]
       | term j b =>
-        simp [term_mul_term,preEvalAdd_term]
+        simp [term_mul_term, preEvalAdd_term]
         rw [smul_def a, smul_def b,
-          mul_assoc, ←mul_assoc _ (algebraMap α b),
-          mul_comm _ (algebraMap α b),
-          mul_assoc, ←mul_assoc, ←map_mul, ←smul_def,
-          map_add]
+            ←mul_assoc, mul_comm _ (algebraMap α a),
+            mul_assoc, ←map_mul, ←smul_def,
+            map_add]
         rfl
 
 theorem preEval_term (f: ι -> R) (i: ⊕_: ι, ℕ)  (val: α) :
