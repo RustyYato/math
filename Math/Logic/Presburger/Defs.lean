@@ -89,7 +89,7 @@ public inductive Formula.Provable : List ℕ -> List Formula -> Formula -> Prop 
 | forall_elim :
   i ∉ vars ->
   Provable vars ctx (.forall i a) ->
-  ∀t, Provable vars ctx (a.subst t i)
+  ∀t f, a.subst t i = f -> Provable vars ctx f
 | exists_intro (t: Term) :
   i ∉ vars ->
   Provable vars ctx (a.subst t i) ->
@@ -338,3 +338,46 @@ public instance : Decidable (Formula.Wff ctx formula) :=
         assumption
         assumption
         assumption
+
+@[expose] public def implications (f: Formula) : List Formula -> Formula
+| [] => f
+| a::as => .implies a (implications f as)
+
+
+public theorem implications_wff (f: Formula)
+  (wff: f.Wff vars)
+  (ctx: List Formula)
+  (hctx: ∀f ∈ ctx, f.Wff vars) : (implications f ctx).Wff vars := by
+  induction ctx generalizing f with
+  | nil => assumption
+  | cons a as ih =>
+    apply Formula.Wff.implies; apply hctx; left;
+    apply ih; assumption
+    intro f' hf'; apply hctx; right; assumption
+
+public theorem Formula.ctx_eval_faithful
+  (f: Formula)
+  (wff: f.Wff vars)
+  (assignments: ∀i ∈ vars, ℕ)
+  (hctx: ∀f ∈ ctx, f.Wff vars)
+  (hp: f.Provable vars ctx)
+  : (implications f ctx).eval (implications_wff _ wff _ hctx) assignments := by
+  induction f generalizing ctx with
+  | false =>
+    induction ctx with
+    | nil =>
+      show False
+      sorry
+    | cons a ctx => sorry
+  | implies => sorry
+  | «forall» => sorry
+  | «exists» => sorry
+  | eq => sorry
+
+public theorem Formula.eval_faithful
+  (f: Formula)
+  (wff: f.Wff [])
+  (hp: f.Provable [] [])
+  : f.eval wff nofun := by
+  apply Formula.ctx_eval_faithful (ctx := []) (vars := []) f wff nofun
+  nofun; assumption
