@@ -149,7 +149,7 @@ public instance [IsZeroLEOne α] : IsZeroLEOne (Nonneg α) where
 public instance [IsZeroLEOne α] [IsZeroNeOne α] : IsZeroNeOne (Nonneg α) where
   zero_ne_one h := zero_ne_one (α := α) (congrArg val h)
 
-public instance [IsZeroLEOne α] [IsOrderedCommMonoid α] : IsOrderedCommMonoid (Nonneg α) where
+public instance [IsZeroLEOne α] [IsComm α] [IsOrderedZeroMul α] : IsOrderedCommMonoid (Nonneg α) where
   mul_le_mul_left {a b} h k := by
     apply mul_le_mul_of_nonneg_left (α := α)
     assumption
