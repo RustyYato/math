@@ -25,7 +25,7 @@ notation "ℝ" => Real
 namespace Real
 
 public unsafe instance : Repr ℝ where
-  reprPrec r _ := repr <| r.toCauchy.lift (fun s => s 6) lcProof
+  reprPrec r _ := repr <| r.toCauchy.lift (fun s => s 10) lcProof
 
 @[expose] public def eqv : CauchySeq.Completion ℚ ℚ ≃ ℝ where
   toFun := ofCauchy

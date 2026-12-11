@@ -22,6 +22,9 @@ public instance [LEM] : RsqrtD.NoSolution ℝ (-1: ℚ) where
 
 notation "ℂ" => Complex
 
+public unsafe instance : Repr Complex where
+  reprPrec c _ := repr c.real ++ " + " ++ repr c.imag ++ " i"
+
 namespace Complex
 
 public def eqv : RsqrtD ℝ (-1: ℚ) ≃ ℂ where
