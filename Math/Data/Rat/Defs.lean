@@ -32,9 +32,25 @@ deriving DecidableEq
 
 public structure Rational extends rep: Fraction where
   ofFract :: reduced: Math.Nat.gcd num.natAbs den = 1
-deriving DecidableEq
+-- deriving DecidableEq
 
 notation "ℚ" => Rational
+
+attribute [-instance] Std.LawfulBEqOrd.lawfulBEq
+  Std.instLawfulBEqOfLawfulOrderBEqOfIsPartialOrder
+  Int.instLinearOrderPackage
+
+public instance  : DecidableEq ℚ :=
+  fun a b => decidable_of_bool (
+    a.num == b.num && a.den == b.den
+  ) <| by
+  simp only [Bool.and_eq_true, beq_iff_eq]
+  obtain ⟨⟨_, _⟩, _⟩ := a
+  obtain ⟨⟨_, _⟩, _⟩ := b
+  dsimp at *
+  apply Iff.intro
+  intro ⟨_, _⟩; congr
+  intro h; cases h; trivial
 
 public instance : Repr ℚ where
   reprPrec q := reprPrec ((Float.ofInt q.num) / (Float.ofNat q.den))

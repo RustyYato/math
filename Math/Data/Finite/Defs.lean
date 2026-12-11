@@ -188,6 +188,7 @@ public instance instEmpty [IsEmpty α] : FiniteEncodable α :=
     leftInv := rec_elim_empty
     rightInv := rec_elim_empty
   }
+
 public instance : FiniteEncodable Bool := ofEquivFin (n := 2) {
   toFun
   | ⟨0, _⟩ => false
@@ -326,6 +327,17 @@ public instance : Fintype PUnit := .ofEncoding _
 public instance : Fintype Bool := .ofEncoding _
 public instance : Fintype Prop := .ofEncoding _
 public instance [IsEmpty α] : Fintype α := .ofEncoding _
+
+@[simp] public theorem card_fin {ft: Fintype (Fin n)}: ft.card = n := by
+  rw [Subsingleton.allEq ft instFin]; rfl
+@[simp] public theorem card_unit {ft: Fintype Unit}: ft.card = 1 := by
+  rw [Subsingleton.allEq ft instUnit]; rfl
+@[simp] public theorem card_punit {ft: Fintype PUnit}: ft.card = 1 := by
+  rw [Subsingleton.allEq ft instPUnit]; rfl
+@[simp] public theorem card_bool {ft: Fintype Bool}: ft.card = 2 := by
+  rw [Subsingleton.allEq ft instBool]; rfl
+@[simp] public theorem card_prop {ft: Fintype Prop}: ft.card = 2 := by
+  rw [Subsingleton.allEq ft instProp]; rfl
 
 @[expose, instance_reducible] public def ofEquiv [ft: Fintype α] (f: α ≃ β) : Fintype β :=
   lift α fun _ =>

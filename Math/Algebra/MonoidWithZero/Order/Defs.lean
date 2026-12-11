@@ -33,6 +33,38 @@ public theorem nonneg_pown
     assumption
     assumption
 
+public theorem mul_le_one₀
+  [Zero α] [MonoidOps α] [LE α] [LT α]
+  [IsMonoid α] [IsZeroLEOne α] [IsOrderedZeroMul α]
+  {a b: α} (nn: 0 ≤ a ∨ 0 ≤ b) (ha: a ≤ 1) (hb: b ≤ 1) : a * b ≤ 1 := by
+  rw [←mul_one 1]
+  cases nn
+  apply le_trans
+  apply mul_le_mul_of_nonneg_left
+  assumption; assumption
+  apply mul_le_mul_of_nonneg_right
+  assumption; apply zero_le_one
+  apply le_trans
+  apply mul_le_mul_of_nonneg_right
+  assumption; assumption
+  apply mul_le_mul_of_nonneg_left
+  assumption; apply zero_le_one
+
+public theorem pown_le_pown_of_nonneg
+  [Zero α] [One α] [Mul α] [Pow α ℕ] [LE α] [LT α]
+  [IsLawfulPowN α] [IsZeroLEOne α] [IsOrderedZeroMul α]
+  {a b: α} (ha: 0 ≤ a) (h: a ≤ b) (n: ℕ) : a ^ n ≤ b ^ n := by
+  induction n with
+  | zero => rw [pown_zero, pown_zero]
+  | succ n ih =>
+    rw [pown_succ, pown_succ]
+    apply le_trans; apply mul_le_mul_of_nonneg_left
+    apply h; apply nonneg_pown; assumption
+    apply mul_le_mul_of_nonneg_right
+    assumption
+    apply le_trans ha
+    assumption
+
 public instance instIsOrderedZeroMul [LE α] [LT α] [MonoidOps α] [Zero α] [IsLawfulZeroMul α] [IsZeroLEOne α] [IsOrderedCommMonoid α] : IsOrderedZeroMul α where
   mul_le_mul_of_nonneg_left {a b} h k hk := by
     apply mul_le_mul_left

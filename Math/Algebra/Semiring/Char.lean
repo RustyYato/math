@@ -72,6 +72,13 @@ public theorem natCast_inj [IsLeftAddCancel α] [HasChar α 0]: Function.Injecti
   congr 1; clear a_le_b; symm
   exact Nat.zero_dvd.mp (HasChar.dvd_of_natCast_eq_zero _ h.symm)
 
+public theorem natCast_ne_zero [IsLeftAddCancel α] [HasChar α 0] (n: ℕ) (hn: n ≠ 0) : (n: α) ≠ 0 := by
+  intro h; rw [←natCast_zero] at h
+  nomatch hn (natCast_inj h)
+
+macro_rules
+| `(tactic|invert_tactic_trivial) => `(tactic|apply natCast_ne_zero <;> invert_tactic)
+
 public theorem two_ne_zero [nc: NontrivialChar α n] : ((2: ℕ): α) ≠ 0 := by
   intro h
   exact nc.n_not_dvd_two (HasChar.dvd_of_natCast_eq_zero _ h)

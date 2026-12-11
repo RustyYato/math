@@ -2,6 +2,7 @@ module
 
 public import Math.Data.Finite.Defs
 public import Math.Algebra.Monoid.Defs.Basic
+public import Math.Data.Nat.Factorial
 import Math.Data.Equiv.Basic
 
 import Math.Algebra.Monoid.Defs.Lemmas
@@ -110,16 +111,43 @@ public theorem sum_tsum
     (n := Fintype.card ι₀) (m := Fintype.card ι₁)
     (fun i => f (Bijection.congr_sum f₀ f₁ i))
 
+public theorem fin_sum_add_sum [IsLawfulZero α] (n m k: ℕ) (h: n = m + k) (f: Fin n -> α) :
+  ∑i, f i = (∑i: Fin m, f (i.castLE (by rw [h]; exact Nat.le_add_right m k))) + ∑i: Fin k, f ((i.natAdd m).cast h.symm) := by
+  rw [
+    sum_eqv f (Equiv.fin_cast h.symm),
+    sum_eqv _ (Equiv.finSub m (m + k) (by
+      exact Nat.le_add_right m k)).symm]
+  rw [sum_tsum];
+  rw [sum_eqv _ (Equiv.fin_cast (n := m + k - m) (m := k) (by
+    rw [Nat.add_comm, Nat.add_sub_cancel])).symm]
+  congr 2; ext i; congr 1; ext
+  simp; rw [Nat.add_comm m i]; rfl
+
+theorem fin_sum_pairwise
+  [IsLawfulZero α]
+  (f g: Fin n -> α) :
+  (∑i, f i) + ∑i, g i = ∑i, f i + g i := by
+  induction n with
+  | zero => rw [sum_zero, sum_zero, sum_zero, add_zero]
+  | succ n ih => rw [sum_succ, sum_succ, sum_succ, add_comm_add, ih]
+public theorem sum_pairwise
+  [IsLawfulZero α]
+  {ft: Fintype ι} (f g: ι -> α) :
+  (∑i, f i) + ∑i, g i = ∑i, f i + g i := by
+  induction ft.toBijection using Squash.ind with | _ bij =>
+  iterate 3 rw [sum_bij _ bij]
+  apply fin_sum_pairwise
+
 end Sum
 
 section Prod
 
 variable {ι ι': Type*} [One α] [Mul α] [IsSemigroup α] [IsComm α]
 
-public theorem prod_bij {ft: Fintype ι} {ft': Fintype ι'} (f: ι -> α) (bij: Bijection ι' ι) : ∏i: ι, f i = ∏i: ι', f (bij i) :=
+public theorem prod_bij {ft: Fintype ι} [ft': Fintype ι'] (f: ι -> α) (bij: Bijection ι' ι) : ∏i: ι, f i = ∏i: ι', f (bij i) :=
   sum_bij (α := AddOfMul α) f bij
 
-public theorem prod_eqv {ft: Fintype ι} {ft': Fintype ι'} (f: ι -> α) (eqv: ι' ≃ ι) : ∏i: ι, f i = ∏i: ι', f (eqv i) :=
+public theorem prod_eqv {ft: Fintype ι} [ft': Fintype ι'] (f: ι -> α) (eqv: ι' ≃ ι) : ∏i: ι, f i = ∏i: ι', f (eqv i) :=
   sum_eqv (α := AddOfMul α) f eqv
 
 public theorem prod_empty {ft: Fintype ι} [IsEmpty ι] (f: ι -> α) : ∏i: ι, f i = 1 :=
@@ -178,6 +206,12 @@ public theorem prod_eq_zero [Fintype ι] [Zero α] [IsLawfulZeroMul α] {f: ι -
   apply fin_prod_eq_zero
   assumption
 
+public theorem prod_pairwise
+  [IsLawfulOne α]
+  {ft: Fintype ι} (f g: ι -> α) :
+  (∏i, f i) * ∏i, g i = ∏i, f i * g i :=
+  sum_pairwise (α := AddOfMul α) _ _
+
 end Prod
 
 theorem fin_sum_const [AddMonoidOps α] [IsAddMonoid α] [IsAddComm α] (a: α) : ∑_: Fin n, a = n • a := by
@@ -200,3 +234,13 @@ public theorem prod_const {ft: Fintype ι} [MonoidOps α] [IsMonoid α] [IsComm 
 public theorem prod_const' [MonoidOps α] [IsMonoid α] [IsComm α] {ft: Fintype ι} (f: ι -> α) (a: α) (hf: ∀i, f i = a) : ∏i, f i = a ^ Fintype.card ι := by
   rw [←prod_const a]
   congr; ext; apply hf
+
+public theorem fact_eq_prod (n: ℕ) : n.fact = ∏i: Fin n, i.val + 1 := by
+  induction n with
+  | zero => rw [prod_zero]; rfl
+  | succ n ih =>
+    rw [prod_succ_last]; dsimp
+    rw [←ih, mul_comm]; rfl
+
+public theorem pown_eq_prod [MonoidOps α] [IsMonoid α] [IsComm α] (a: α) (n: ℕ) : a ^ n = ∏_: Fin n, a := by
+  rw [prod_const]; rfl

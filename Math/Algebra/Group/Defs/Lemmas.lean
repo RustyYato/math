@@ -139,3 +139,15 @@ public theorem sub_eq_zero [AddGroupOps α] [IsAddGroup α] {a b: α} : a - b = 
   rw [←zero_add b, ←h, sub_add_cancel]
 public theorem div_eq_one [GroupOps α] [IsGroup α] {a b: α} : a / b = 1 ↔ a = b :=
   sub_eq_zero (α := AddOfMul α)
+
+public theorem sub_add_rev [AddGroupOps α] [IsAddGroup α] (a b c: α) : a - (b + c) = a - c - b := by
+  rw [sub_eq_add_neg, ←neg_add_neg_rev, sub_eq_add_neg, sub_eq_add_neg, add_assoc]
+
+public theorem sub_add [AddGroupOps α] [IsAddGroup α] (a b c: α) [IsAddCommAt b c] : a - (b + c) = a - b - c := by
+  rw [add_comm, sub_add_rev]
+
+public theorem div_mul_rev [GroupOps α] [IsGroup α] (a b c: α) : a / (b * c) = a / c / b :=
+  sub_add_rev (α := AddOfMul α) _ _ _
+
+public theorem div_mul [GroupOps α] [IsGroup α] (a b c: α) [IsCommAt b c] : a / (b * c) = a / b / c := by
+  rw [mul_comm, div_mul_rev]

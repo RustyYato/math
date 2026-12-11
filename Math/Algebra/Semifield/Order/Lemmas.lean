@@ -96,6 +96,11 @@ public theorem pos_inv? (a: α) (ha: 0 < a) : 0 < a⁻¹? := by
   rw [g, mul_zero] at this
   exact zero_ne_one this
 
+public theorem pos_powz? (a: α) (n: ℤ) (ha: 0 < a) : 0 < a ^? n := by
+  cases n with
+  | ofNat => rw [powz?_ofNat]; apply pos_pown; assumption
+  | negSucc n => rw [powz?_negSucc]; apply pos_pown; apply pos_inv?; assumption; apply ne_of_gt; assumption
+
 public theorem lt_of_mul_lt_mul_of_pos_left: ∀(a b c : α), 0 < c → c * a < c * b -> a < b := by
   intro a b c cpos h
   have := mul_lt_mul_of_pos_left _ _ h (c⁻¹?) (pos_inv? _ cpos)

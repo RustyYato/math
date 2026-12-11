@@ -136,3 +136,31 @@ public instance : IsLawfulNormLe κ where
     rwa [norm_of_nonneg]
 
 end
+
+section
+
+variable
+  [MonoidOps α] [IsMonoid α]
+  [MonoidOps κ] [IsMonoid κ]
+  [Add α] [Zero κ] [Add κ] [LE κ] [LT κ]
+  [Norm α κ] [Norm κ κ] [SMul κ α]
+  [IsLawfulSubMulNorm α κ]
+  [IsPreorder κ] [IsOrderedZeroMul  κ]
+
+public theorem norm_pown_le_pown_norm (a: α) (n: ℕ) (hn: 0 < n) : ‖a ^ n‖ ≤ ‖a‖ ^ n := by
+  induction n with
+  | zero => contradiction
+  | succ n ih =>
+    cases n with
+    | zero => rw [pown_one, pown_one]
+    | succ n =>
+      rw [pown_succ]
+      apply le_trans
+      apply norm_mul_le_mul_norm
+      apply le_trans
+      apply mul_le_mul_of_nonneg_right
+      apply ih; apply Nat.zero_lt_succ
+      apply nonneg_norm
+      rw [pown_succ _ (n + 1)]
+
+end

@@ -18,6 +18,16 @@ namespace Math
 @[expose] public def Eventually₂ (P: ℕ -> ℕ -> Prop) : Prop :=
   ∃k, ∀i j, k ≤ i -> k ≤ j -> P i j
 
+public theorem Eventually₂.of_le (P: ℕ -> ℕ -> Prop) (h: IsSymm P) :
+  (∃k, ∀i j, k ≤ i -> k ≤ j -> i ≤ j -> P i j) ->
+  Eventually₂ P := by
+  intro ⟨k, hk⟩
+  exists k; intro i j hi hj
+  rcases le_total i j
+  apply hk <;> assumption
+  apply h.symm
+  apply hk <;> assumption
+
 public theorem Eventually.merge (h: Eventually P) (g: Eventually Q) :
   Eventually fun i => P i ∧ Q i := by
   obtain ⟨k₀, h₀⟩ := h

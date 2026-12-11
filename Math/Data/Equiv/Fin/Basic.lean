@@ -165,3 +165,30 @@ public def finFunc (n m: ℕ) : Fin (m ^ n) ≃ (Fin n -> Fin m) where
       cases m
       contradiction
       apply Nat.zero_lt_succ
+
+@[expose] public def finSub (n m: ℕ) (h: n ≤ m) : Fin m ≃ (Fin n ⊕ Fin (m - n)) where
+  toFun i :=
+    if h:i.val < n then .inl ⟨i, h⟩ else .inr ⟨i - n, by
+      refine Nat.sub_lt_sub_right ?_ ?_
+      exact Nat.not_lt.mp h
+      exact i.isLt⟩
+  invFun
+  | .inl i => i.castLE h
+  | .inr i => (i.addNat n).cast (Nat.sub_add_cancel h)
+  leftInv i := by
+    cases i with
+    | inl i =>
+      dsimp; rw [dite_eq_left]
+      exact i.isLt
+    | inr i =>
+      dsimp; rw [dite_eq_right]
+      congr; rw [Nat.add_sub_cancel]
+      refine Nat.le_lt_asymm ?_
+      exact Nat.le_add_left n ↑i
+  rightInv i := by
+    dsimp
+    by_cases h:i < n
+    rw [dite_eq_left h]; rfl
+    rw [dite_eq_right h]; dsimp
+    congr; rw [Nat.sub_add_cancel]
+    exact Nat.not_lt.mp h
