@@ -528,7 +528,7 @@ public instance : IsRing (CauchySeq V 𝕂) where
   intCast_ofNat _ := by ext; apply intCast_ofNat
   intCast_negSucc _ := by ext; apply intCast_negSucc
 
-public theorem eventually_pointwise {a b: CauchySeq 𝕂 𝕂} :
+public theorem eventually_pointwise {a b: CauchySeq V 𝕂} :
   (∀ε: 𝕂, 0 < ε -> Eventually fun i => ‖a i - b i‖ < ε) ->
   a ≈ b := by
   intro hp ε ε_pos

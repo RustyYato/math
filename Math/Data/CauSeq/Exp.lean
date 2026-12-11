@@ -541,7 +541,7 @@ public def exp (c: CauchySeq.Completion V 𝕂) : CauchySeq.Completion V 𝕂 :=
     intro a b h; apply CauchySeq.Completion.sound
     apply congr_expApprox; assumption
 
-@[simp] public theorem mk_exp (c: CauchySeq V 𝕂) : exp (CauchySeq.Completion.mk c) = CauchySeq.Completion.mk {
+@[simp] public theorem exp_mk (c: CauchySeq V 𝕂) : exp (CauchySeq.Completion.mk c) = CauchySeq.Completion.mk {
   toSeq i := expApprox (c i) i
   isCauchy := by apply congr_expApprox; rfl
 } := by rfl
