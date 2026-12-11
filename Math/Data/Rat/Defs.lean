@@ -628,4 +628,8 @@ public instance : IsField ℚ where
 public instance : NeZero ((2: ℕ): ℚ) where
   out := by decide
 
+public instance : OfScientific ℚ where
+  ofScientific n b m :=
+      (n * ((10: ℕ): ℚ) ^? (bif b then -m else m): ℚ)
+
 end Rational

@@ -366,4 +366,7 @@ public instance : IsArchimedean ℝ := IsArchimedean.of_natCast_ge <| by
   apply ratCast_le_iff.mpr
   assumption
 
+public instance : OfScientific ℝ where
+  ofScientific n b m := Real.ratCast (OfScientific.ofScientific n b m)
+
 end Real
