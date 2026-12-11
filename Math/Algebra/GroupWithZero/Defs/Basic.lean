@@ -39,7 +39,7 @@ public theorem mul_ne_zero {a b: α} (ha: a ≠ 0) (hb: b ≠ 0) : a * b ≠ 0 :
   cases of_mul_eq_zero g <;> contradiction
 
 macro_rules
-| `(tactic|invert_tactic_trivial) => `(tactic|first|apply mul_ne_zero <;> invert_tactic)
+| `(tactic|invert_tactic_trivial) => `(tactic|apply mul_ne_zero <;> invert_tactic)
 
 end
 

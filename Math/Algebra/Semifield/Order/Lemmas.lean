@@ -61,9 +61,6 @@ public theorem mul_lt_mul₀_of_le_of_lt {a b c d: α} : 0 ≤ b -> 0 < c -> a �
   apply mul_lt_mul_of_pos_left
   assumption; assumption
 
-local macro_rules
-| `(tactic|invert_tactic_trivial) => `(tactic|apply natCast_ne_zero)
-
 public theorem pos_mul_of_pos (a b: α) (ha: 0 < a) (hb: 0 < b) : 0 < a * b := by
   rw [lt_iff_le_and_not_ge] at *
   obtain ⟨ha, ga⟩ := ha

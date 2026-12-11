@@ -77,7 +77,7 @@ public theorem natCast_ne_zero [IsLeftAddCancel α] [HasChar α 0] (n: ℕ) (hn:
   nomatch hn (natCast_inj h)
 
 macro_rules
-| `(tactic|invert_tactic_trivial) => `(tactic|apply natCast_ne_zero <;> invert_tactic)
+| `(tactic|invert_tactic_trivial_med_priority) => `(tactic|apply natCast_ne_zero <;> invert_tactic)
 
 public theorem two_ne_zero [nc: NontrivialChar α n] : ((2: ℕ): α) ≠ 0 := by
   intro h

@@ -13,7 +13,7 @@ public theorem of_func_ne_zero
   intro g; apply h; rw [g, map_zero]
 
 macro_rules
-| `(tactic|invert_tactic_trivial) => `(tactic|apply of_func_ne_zero _ _ (by assumption))
+| `(tactic|invert_tactic_trivial_low_priority) => `(tactic|apply of_func_ne_zero _ _ (by assumption))
 
 public theorem func_ne_zero
   [Zero α] [Zero β] [EmbeddingLike F α β] [IsZeroHom F α β] (f: F) (a: α) (h: a ≠ 0) : f a ≠ 0 := by
@@ -22,7 +22,7 @@ public theorem func_ne_zero
   exact EmbeddingLike.coeInjective f g
 
 macro_rules
-| `(tactic|invert_tactic_trivial) => `(tactic|apply func_ne_zero <;> invert_tactic)
+| `(tactic|invert_tactic_trivial_low_priority) => `(tactic|apply func_ne_zero <;> invert_tactic)
 
 variable
   [GroupWithZeroOps α] [GroupWithZeroOps β]

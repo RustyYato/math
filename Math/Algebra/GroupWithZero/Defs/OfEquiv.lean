@@ -15,7 +15,7 @@ theorem f_symm_ne_zero [Zero α] (a: OfEquiv f) (ha: a ≠ 0) : f.symm a ≠ 0 :
 @[simp] def eqv : α ≃ OfEquiv f := f
 
 macro_rules
-| `(tactic|invert_tactic_trivial) => `(tactic|apply f_symm_ne_zero <;> invert_tactic)
+| `(tactic|invert_tactic_trivial_low_priority) => `(tactic|apply f_symm_ne_zero <;> invert_tactic)
 
 public instance [Zero α] [CheckedInv? α] : CheckedInv? (OfEquiv f) where
   checked_inv a h := f (f.symm a)⁻¹?
@@ -28,7 +28,7 @@ public instance [Zero α] [CheckedZPow? α] : CheckedZPow? (OfEquiv f) where
   intro h; apply ha; rw [h]; rfl
 
 macro_rules
-| `(tactic|invert_tactic_trivial) => `(tactic|apply of_mk_ne_zero <;> assumption)
+| `(tactic|invert_tactic_trivial_low_priority) => `(tactic|apply of_mk_ne_zero <;> assumption)
 
 @[simp] public theorem mk_inv? [Zero α] [CheckedInv? α] (a: α) (ha: mk a ≠ 0) : (mk (f := f) a)⁻¹? = mk (f := f) (a⁻¹?) := by
   unfold mk
@@ -36,11 +36,11 @@ macro_rules
   simp; rfl
 @[simp] public theorem mk_div? [Zero α] [CheckedDiv? α] (a b: α) (ha: mk b ≠ 0) : (mk (f := f) a) /? (mk (f := f) b) = mk (f := f) (a /? b) := by
   unfold mk
-  show f (f.symm (f a) /? (f.symm (f b))) = _
+  show f (f.symm (f a) /? (f.symm (f b))~(_)) = _
   simp; rfl
 @[simp] public theorem mk_powz? [Zero α] [CheckedZPow? α] (a: α) (n: ℤ) (ha: 0 ≤ n ∨ mk (f := f) a ≠ 0) : (mk (f := f) a) ^? n = mk (f := f) (a ^? n) := by
   unfold mk
-  show f (f.symm (f a) ^? n) = _
+  show f (f.symm (f a) ^? n~(_)) = _
   simp; rfl
 
 public instance [Zero α] [One α] [IsZeroNeOne α] : IsZeroNeOne (OfEquiv f) where

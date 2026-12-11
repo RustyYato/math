@@ -68,10 +68,10 @@ public theorem magnitude_sq_ne_zero' (a: RsqrtD α r) (ha: a ≠ 0) : a.magnitud
   rw [h, map_zero] at this; contradiction
 
 macro_rules
-| `(tactic|invert_tactic_trivial) => `(tactic|apply magnitude_sq_ne_zero <;> invert_tactic)
+| `(tactic|invert_tactic_trivial_low_priority) => `(tactic|apply magnitude_sq_ne_zero <;> invert_tactic)
 
 macro_rules
-| `(tactic|invert_tactic_trivial) => `(tactic|apply magnitude_sq_ne_zero' <;> invert_tactic)
+| `(tactic|invert_tactic_trivial_low_priority) => `(tactic|apply magnitude_sq_ne_zero' <;> invert_tactic)
 
 public instance : CheckedInv? (RsqrtD α r) where
   checked_inv a ha := a.magnitude_sq⁻¹? • a.conj

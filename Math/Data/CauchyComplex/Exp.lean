@@ -24,7 +24,7 @@ namespace Math.CauchyComplex
 abbrev Qi := RsqrtD ℚ (-1: ℚ)
 
 def expApprox (q: Qi) (n: ℕ) : Qi :=
-  ∑i: Fin n, q ^ i.val /? i.val.fact
+  ∑i: Fin n, q ^ i.val /? (Nat.cast i.val.fact: Qi)
 
 def expError (q: Qi) (e n: ℕ) : Qi :=
   ∑i: Fin n, q ^ (e + i.val) /? (e + i.val).fact
@@ -75,8 +75,6 @@ theorem rat_smul_eq_mul (a: ℚ) (b: Qi) : a • b = (RsqrtD.ofReal a) * b := by
   ext <;> dsimp
   rw [smul_zero, zero_mul, add_zero]; rfl
   rw [zero_mul, add_zero]; rfl
-
--- ∑ i_1, ↑i_1 • M ^ (↑i_1 - 1) * (↑(↑i_1).fact)⁻¹?
 
 theorem proof_1 (M: ℚ) :
   ∑ x: Fin n, x.val • M ^ (x.val - 1) * (x.val.fact: ℚ)⁻¹? =
@@ -455,7 +453,7 @@ theorem congr_expApprox (a b: CauchySeq Qi ℚ) (h: a ≈ b) : IsCauchyEq (fun i
     exact Nat.two_pow_pos i
     rw [mul_comm, ←mul_assoc, ←nsmul_eq_natCast_mul]
     apply le_of_mul_le_mul_of_pos_right
-    show 0 < ((2: ℕ): ℚ) ^ i /? (ε /? (2: ℕ))
+    change 0 < ((2: ℕ): ℚ) ^ i /? (ε /? (2: ℕ))
     apply pos_div?; rw [←natCast_pown]
     apply (natCast_lt_natCast _ _).mpr
     exact Nat.two_pow_pos i

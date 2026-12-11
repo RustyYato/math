@@ -148,10 +148,10 @@ public theorem toCauchy_ne_zero (x: CauchyComplex) : x ≠ 0 -> x.toCauchy ≠ 0
   cases x; congr
 
 macro_rules
-| `(tactic|invert_tactic_trivial) => `(tactic|apply toCauchy_ne_zero <;> invert_tactic)
+| `(tactic|invert_tactic_trivial_low_priority) => `(tactic|apply toCauchy_ne_zero <;> invert_tactic)
 
 macro_rules
-| `(tactic|invert_tactic_trivial) => `(tactic|apply toCauchy_ne_zero <;> invert_tactic)
+| `(tactic|invert_tactic_trivial_low_priority) => `(tactic|apply toCauchy_ne_zero <;> invert_tactic)
 
 public instance [LEM] : GroupWithZeroOps CauchyComplex where
   checked_inv a ha := ⟨a.toCauchy⁻¹?⟩

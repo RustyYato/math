@@ -15,10 +15,10 @@ public theorem nonneg_ne_zero_of_val [Zero α] [LE α] [LT α] [IsPreorder α] (
   intro h; apply ha; rw [h]; rfl
 
 macro_rules
-| `(tactic|invert_tactic_trivial) => `(tactic|apply nonneg_val_ne_zero <;> assumption)
+| `(tactic|invert_tactic_trivial_low_priority) => `(tactic|apply nonneg_val_ne_zero <;> assumption)
 
 macro_rules
-| `(tactic|invert_tactic_trivial) => `(tactic|apply nonneg_ne_zero_of_val <;> invert_tactic)
+| `(tactic|invert_tactic_trivial_low_priority) => `(tactic|apply nonneg_ne_zero_of_val <;> invert_tactic)
 
 variable [SemifieldOps α] [IsSemifield α]
   [LE α] [LT α] [IsOrderedSemiring α] [IsLinearOrder α]

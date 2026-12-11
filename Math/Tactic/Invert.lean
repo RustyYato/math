@@ -6,6 +6,7 @@ namespace Math
 
 syntax "invert_tactic" : tactic
 syntax "invert_tactic_trivial" : tactic
+syntax "invert_tactic_trivial_med_priority" : tactic
 syntax "invert_tactic_trivial_low_priority" : tactic
 syntax "pow_tactic" : tactic
 syntax "pow_tactic_from_invert" : tactic
@@ -38,8 +39,8 @@ macro_rules
 macro_rules
 | `(tactic|invert_tactic_trivial) => `(tactic|apply inv_from_pow_negSucc <;> assumption)
 | `(tactic|invert_tactic_trivial_low_priority) => `(tactic|assumption)
-| `(tactic|invert_tactic) => `(tactic|first|assumption|trivial|invert_tactic_trivial|invert_tactic_trivial_low_priority)
-| `(tactic|pow_tactic) => `(tactic|first|assumption|trivial|pow_tactic_from_invert|pow_tactic_trivial)
+| `(tactic|invert_tactic) => `(tactic|first|assumption|with_reducible_and_instances trivial|with_reducible_and_instances invert_tactic_trivial|with_reducible_and_instances invert_tactic_trivial_med_priority|with_reducible_and_instances invert_tactic_trivial_low_priority)
+| `(tactic|pow_tactic) => `(tactic|first|assumption|with_reducible_and_instances trivial|with_reducible_and_instances pow_tactic_from_invert|with_reducible_and_instances pow_tactic_trivial)
 | `(tactic|pow_tactic_from_invert) => `(tactic|
   apply pow_from_invert_helper;
   assumption;

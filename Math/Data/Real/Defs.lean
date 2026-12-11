@@ -70,7 +70,7 @@ public theorem toCauchy_ne_zero (r: ℝ) (h: r ≠ 0) : r.toCauchy ≠ 0 := by
   cases r; intro g; apply h; congr
 
 macro_rules
-| `(tactic|invert_tactic_trivial) => `(tactic|apply toCauchy_ne_zero <;> invert_tactic)
+| `(tactic|invert_tactic_trivial_low_priority) => `(tactic|apply toCauchy_ne_zero <;> invert_tactic)
 
 public instance [LEM] : FieldOps ℝ where
   checked_inv a ha := ⟨a.toCauchy⁻¹?⟩
