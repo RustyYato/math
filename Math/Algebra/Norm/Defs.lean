@@ -43,6 +43,13 @@ public abbrev IsLawfulSemiAbsoluteValue (α: Type*)
 public abbrev IsLawfulAbsoluteValue (α: Type*)
   [Norm α α] [Zero α] [Add α] [Mul α] [LE α] := IsLawfulNorm α α
 
+public class IsLawfulNormOne (α: Type*) (κ: outParam Type*)
+  [Norm α κ] [Norm κ κ] [SMul κ α] [One α] [Add α] [Zero κ] [One κ] [Add κ] [Mul κ] [LE κ] : Prop where
+  norm_one : ‖(1: α)‖ = 1
+public class IsLawfulNormNatCast (α: Type*) (κ: outParam Type*)
+  [Norm α κ] [Norm κ κ] [SMul κ α] [NatCast α] [Add α] [Zero κ] [NatCast κ] [Add κ] [Mul κ] [LE κ] : Prop where
+  norm_natCast (n: ℕ) : ‖(n: α)‖ = n
+
 public class IsLawfulRealAbsoluteValue (α: Type*)
   [Norm α α] [Zero α] [Add α] [Mul α] [LE α]
   : Prop extends IsLawfulAbsoluteValue α where
@@ -65,6 +72,8 @@ export IsLawfulSubMulNorm (norm_mul_le_mul_norm)
 export IsLawfulMulNorm (norm_mul)
 export IsLawfulNormNeg (norm_neg)
 export IsLawfulNormLe (norm_le)
+export IsLawfulNormOne (norm_one)
+export IsLawfulNormNatCast (norm_natCast)
 
 public theorem of_norm_eq_zero
   [Norm α κ] [Norm κ κ] [SMul κ α] [Zero α] [Add α] [Zero κ] [Add κ] [Mul κ] [LE κ]

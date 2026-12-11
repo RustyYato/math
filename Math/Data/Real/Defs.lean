@@ -262,7 +262,7 @@ protected theorem min_le_left (a b: ℝ) : a ⊓ b ≤ a := by
     rw [←map_zero ratCast]
     apply ratCast_lt_iff.mpr
     apply pos_inv?
-    apply pos_natCast
+    apply pos_natCast_succ
 
 protected theorem left_le_max (a b: ℝ) : a ≤ a ⊔ b := by
   rw [max_def]
@@ -278,7 +278,7 @@ protected theorem left_le_max (a b: ℝ) : a ≤ a ⊔ b := by
   · apply le_of_lt
     apply ratCast_lt_iff.mpr
     apply pos_inv?
-    apply pos_natCast
+    apply pos_natCast_succ
 
 protected theorem max_eq_of_le {a b: ℝ} (h: a ≤ b) : a ⊔ b = b := by
   rw [max_def, norm_sub_comm, norm_of_nonneg, add_comm, sub_add_assoc, ←add_assoc (-a), neg_add_cancel, zero_add]

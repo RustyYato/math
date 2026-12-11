@@ -106,6 +106,8 @@ public instance : IsLawfulSubInvNorm (RsqrtD ℚ (-1: ℚ)) ℚ where
       symm; apply RsqrtD.magnitude_sq_ne_zero'
       intro rfl
       rw [mul_zero] at h; nomatch h
+public instance : IsLawfulNormOne (RsqrtD ℚ (-1: ℚ)) ℚ where
+  norm_one := rfl
 
 end CauchyComplex
 

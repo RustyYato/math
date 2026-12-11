@@ -590,7 +590,7 @@ theorem IsNonneg.mul {a b: CauchySeq 𝕂 𝕂} : a.IsNonneg -> b.IsNonneg -> (a
       apply pos_add
       rw [nsmul_eq_natCast_mul]
       apply pos_mul_of_pos
-      exact pos_natCast 1
+      exact pos_natCast_succ 1
       exact M_pos
       exact zero_lt_one _
     let r := -ε /? k
@@ -872,7 +872,7 @@ public protected theorem zero_lt_one : (0: CauchySeq 𝕂 𝕂) < (1: CauchySeq 
   exists (2: ℕ)⁻¹?;
   apply And.intro
   apply pos_inv?
-  exact pos_natCast 1
+  exact pos_natCast_succ 1
   exists 0; intro  _ _;
   dsimp
   show ((2: ℕ)⁻¹?: 𝕂) ≤ (1 - 0: 𝕂)

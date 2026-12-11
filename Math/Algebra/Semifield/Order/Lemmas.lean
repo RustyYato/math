@@ -161,7 +161,7 @@ public theorem pos_div? {a b: α} (ha: 0 < a) (hb: 0 < b) : 0 < a /? b := by
 public theorem pos_div?_natCast [IsOrderedCancelAddCommMonoid α] {a: α} (ha: 0 < a) (n: ℕ) : 0 < a /? (n + 1: ℕ) := by
   apply pos_div?
   assumption
-  apply pos_natCast
+  apply pos_natCast_succ
 
 public theorem pos_half [IsOrderedCancelAddCommMonoid α] {a: α} (ha: 0 < a) : 0 < a /? (2: ℕ) :=
   pos_div?_natCast ha 1

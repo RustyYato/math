@@ -49,14 +49,15 @@ variable
   [IsLawfulOne γ] [IsLeftCancel₀ γ]
   [IsLawfulNorm α γ] [IsLawfulMulNorm α γ]
 
-@[simp] public theorem norm_one : ‖(1: α)‖ = 1 := by
-  have : ‖(1: α)‖ = ‖(1: α)‖ * ‖(1: α)‖ := by
-    rw (occs := [1]) [←one_mul 1]
-    rw [norm_mul]
-  rw (occs := [1]) [←mul_one (‖(1: α)‖)] at this
-  rw [Eq.comm] at this
-  refine of_mul_left₀ (fun h => ?_) this
-  exact zero_ne_one (of_norm_eq_zero h).symm
+public instance : IsLawfulNormOne α γ where
+  norm_one := by
+    have : ‖(1: α)‖ = ‖(1: α)‖ * ‖(1: α)‖ := by
+      rw (occs := [1]) [←one_mul 1]
+      rw [norm_mul]
+    rw (occs := [1]) [←mul_one (‖(1: α)‖)] at this
+    rw [Eq.comm] at this
+    refine of_mul_left₀ (fun h => ?_) this
+    exact zero_ne_one (of_norm_eq_zero h).symm
 
 end
 
@@ -135,6 +136,11 @@ public instance : IsLawfulNormLe κ where
     rw [←neg_neg 0, neg_zero]; apply neg_le_neg; assumption
     rwa [norm_of_nonneg]
 
+public instance : IsLawfulNormNatCast κ κ where
+  norm_natCast n := by
+    rw [norm_of_nonneg]
+    apply nonneg_natCast
+
 end
 
 section
@@ -162,5 +168,19 @@ public theorem norm_pown_le_pown_norm (a: α) (n: ℕ) (hn: 0 < n) : ‖a ^ n‖
       apply ih; apply Nat.zero_lt_succ
       apply nonneg_norm
       rw [pown_succ _ (n + 1)]
+
+end
+
+section
+
+variable
+  [Norm α κ] [Norm κ κ] [SMul κ α]
+  [Zero α] [One α] [NatCast α] [Add α]
+  [Zero κ] [One κ] [NatCast κ] [Add κ] [Mul κ] [LE κ]
+  [IsLawfulNatCast α] [IsLawfulNatCast κ] [IsLawfulNormNatCast α κ]
+  [IsLawfulZero α] [IsLawfulZero κ]
+
+public instance : IsLawfulNormOne α κ where
+  norm_one := by rw [←natCast_one, norm_natCast, natCast_one]
 
 end

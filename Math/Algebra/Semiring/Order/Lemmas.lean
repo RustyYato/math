@@ -51,13 +51,17 @@ public theorem natCast_le_natCast (n m: ℕ) : (n: α) ≤ m ↔ n ≤ m := by
 public theorem natCast_lt_natCast (n m: ℕ) : (n: α) < m ↔ n < m := by
   rw [lt_iff_le_and_not_ge, lt_iff_le_and_not_ge, natCast_le_natCast, natCast_le_natCast]
 
-public theorem pos_natCast (n: ℕ) : (0: α) < (n + 1: ℕ) := by
+public theorem pos_natCast_succ (n: ℕ) : (0: α) < (n + 1: ℕ) := by
   rw [←natCast_zero]
   apply (natCast_lt_natCast _ _).mpr
   apply Nat.zero_lt_succ
+public theorem pos_natCast (n: ℕ) (hn: 0 < n) : (0: α) < n := by
+  rw [←natCast_zero]
+  apply (natCast_lt_natCast _ _).mpr
+  assumption
 public theorem natCast_succ_ne_zero (n: ℕ) : (n + 1: ℕ) ≠ (0: α) := by
   intro h
-  have := h ▸ pos_natCast (α := α) n
+  have := h ▸ pos_natCast_succ (α := α) n
   exact lt_irrefl this
 
 public instance (n: ℕ) : NeZero ((n + 1: ℕ): α) where
