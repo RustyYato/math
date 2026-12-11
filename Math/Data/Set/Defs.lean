@@ -3,6 +3,7 @@ module
 public meta import Lean.PrettyPrinter.Delaborator
 
 public import Math.Order.TopBot.Defs
+public import Math.Logic.LEM
 import Math.Tactic.Basic
 
 namespace Math
@@ -12,6 +13,11 @@ public structure Set (α: Type*) where
 
 public instance : Membership α (Set α) where
   mem s a := s.Mem a
+
+public instance : HasSubset (Set α) where
+  Subset a b := ∀x ∈ a, x ∈ b
+
+public abbrev ExcludedMiddleMem (S: Set α) : Prop := ∀x, ExcludedMiddle (x ∈ S)
 
 public class SUnion (α: Type*) (β: outParam <| Type*) where
   sUnion : α -> β
@@ -38,9 +44,6 @@ public instance : SetLike (Set α) α where
   coeSet := id
 
 namespace Set
-
-public instance : HasSubset (Set α) where
-  Subset a b := ∀x ∈ a, x ∈ b
 
 @[coe] public abbrev toType (s: Set α) := { x // x ∈ s }
 
@@ -89,6 +92,10 @@ public instance : Top (Set α) where
 public instance : EmptyCollection (Set α) where
   emptyCollection := ⊥
 
+public instance : ExcludedMiddleMem (α := α) ⊤ := fun _ => ⟨.inl True.intro⟩
+public instance : ExcludedMiddleMem (α := α) ⊥ := fun _ => ⟨.inr False.elim⟩
+public instance : ExcludedMiddleMem (α := α) ∅ := fun _ => ⟨.inr False.elim⟩
+
 public instance : Inhabited (Set α) := ⟨⊥⟩
 public instance : Nonempty (Set α) := inferInstance
 
@@ -112,35 +119,49 @@ public theorem ext_univ (a: Set α) : (∀x: α, x ∈ a) -> a = ⊤ := by
 public instance : Singleton α (Set α) where
   singleton a := { Mem := (a = ·) }
 
+public instance (a: α) [ExcludedMiddlePred (a = ·)] : ExcludedMiddleMem (α := α) {a} := fun _ => ⟨em _⟩
+
 @[simp] public theorem mem_singleton {a: α} : ∀{x}, x ∈ ({a}: Set α) ↔ a = x := Iff.rfl
 
 public instance : Union (Set α) where
   union a b := { Mem x := x ∈ a ∨ x ∈ b }
+
+public instance {a b: Set α} [ExcludedMiddleMem a] [ExcludedMiddleMem b] : ExcludedMiddleMem (a ∪ b) := fun _ => ⟨em (_ ∈ a ∨ _ ∈ b)⟩
 
 @[simp] public theorem mem_union {a b: Set α} : ∀{x}, x ∈ a ∪ b ↔ x ∈ a ∨ x ∈ b := Iff.rfl
 
 @[expose] public def sep (P: α -> Prop) (s: Set α) : Set α where
   Mem x := x ∈ s ∧ P x
 
+public instance {a: Set α} {P: α -> Prop} [ExcludedMiddleMem a] [ExcludedMiddlePred P] : ExcludedMiddleMem (a.sep P) := fun _ => ⟨em (_ ∈ a ∧ P _)⟩
+
 @[simp] public theorem mem_sep {P: α -> Prop} {a: Set α} : ∀{x}, x ∈ a.sep P ↔ x ∈ a ∧ P x := Iff.rfl
 
 public instance : Inter (Set α) where
   inter a b := a.sep (· ∈ b)
+
+public instance {a b: Set α} [ExcludedMiddleMem a] [ExcludedMiddleMem b] : ExcludedMiddleMem (a ∩ b) := fun _ => ⟨em (_ ∈ a.sep (· ∈ b))⟩
 
 @[simp] public theorem mem_inter {a b: Set α} : ∀{x}, x ∈ a ∩ b ↔ x ∈ a ∧ x ∈ b := Iff.rfl
 
 public instance : Complement (Set α) where
   complement a := { Mem := (· ∉ a) }
 
+public instance {a: Set α} [ExcludedMiddleMem a] : ExcludedMiddleMem (aᶜ) := fun _ => ⟨em (¬_ ∈ a)⟩
+
 @[simp] public theorem mem_scompl {a: Set α} : ∀{x}, x ∈ aᶜ ↔ x ∉ a := Iff.rfl
 
 public instance : SDiff (Set α) where
   sdiff a b := a.sep (· ∉ b)
 
+public instance {a b: Set α} [ExcludedMiddleMem a] [ExcludedMiddleMem b] : ExcludedMiddleMem (a \ b) := fun _ => ⟨em (_ ∈ a ∧ _)⟩
+
 @[simp] public theorem mem_sdiff {a b: Set α} : ∀{x}, x ∈ a \ b ↔ x ∈ a ∧ x ∉ b := Iff.rfl
 
 public instance : Insert α (Set α) where
   insert a x := {a} ∪ x
+
+public instance {x: α} {a: Set α} [ExcludedMiddlePred (x = ·)] [ExcludedMiddleMem a] : ExcludedMiddleMem (insert x a) := fun _ => ⟨em (_ ∈ _ ∪ _)⟩
 
 public theorem mem_insert {a: α} {s: Set α} : ∀{x}, x ∈ insert a s ↔ a = x ∨ x ∈ s := Iff.rfl
 @[simp] public theorem mem_insert' {a: α} {s: Set α} : ∀{x}, x ∈ insert a s ↔ x = a ∨ x ∈ s := by
@@ -151,6 +172,8 @@ public theorem mem_insert {a: α} {s: Set α} : ∀{x}, x ∈ insert a s ↔ a =
 
 @[expose] public def preimage (f: α -> β) (s: Set β) : Set α where
   Mem x := f x ∈ s
+
+public instance {a: Set α} [ExcludedMiddleMem a] : ExcludedMiddleMem (preimage f a) := fun _ => ⟨em (_ ∈ a)⟩
 
 @[simp] public theorem mem_preimage {s: Set β} {f: α -> β} : ∀{x}, x ∈ s.preimage f ↔ f x ∈ s := Iff.rfl
 

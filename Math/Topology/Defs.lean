@@ -471,6 +471,12 @@ public theorem open_bot : IsOpen α ⊥ := Topology.open_bot _
 public theorem open_inter : IsOpen α a -> IsOpen α b -> IsOpen α (a ∩ b) := Topology.open_inter _ _ _
 public theorem open_sUnion {U: Set (Set α)} : (∀u ∈ U, IsOpen α u) -> IsOpen α (⋃ U) := Topology.open_sUnion _ _
 
+public theorem closed_sInter {U: Set (Set α)} : (∀u ∈ U, IsClosed α u) -> IsClosed α (⋂ U) := by
+  -- intro hu
+  -- rw [Set.compl]
+  -- apply open_sUnion
+  sorry
+
 public abbrev IsContinuous {α β: Type*} [TopologicalSpace α] [TopologicalSpace β] (f: α -> β) :=
   Topology.IsContinuous toTopology toTopology f
 
@@ -521,6 +527,33 @@ public instance : IsContinuous (fun f: (∀i, γ i) => f i) :=
   Topology.cont_pi_apply _
 public instance : IsContinuous (Sigma.mk i: γ i -> Sigma γ) :=
   Topology.cont_sigma_mk (fun _ => toTopology)
+
+end
+
+@[expose] section
+
+public def interior (U: Set α) : Set α :=
+  let U : Set (Set α) := { Mem s := IsOpen α s ∧ s ⊆ U }
+  ⋃ U
+
+public def exterior (U: Set α) : Set α :=
+  interior Uᶜ
+
+public def closure (U: Set α) : Set α :=
+  let U : Set (Set α) := { Mem s := IsClosed α s ∧ U ⊆ s }
+  ⋂ U
+
+public theorem open_interior (U: Set α) : IsOpen α (interior U) := by
+  apply open_sUnion
+  intro u hu; exact hu.left
+
+public theorem open_exterior (U: Set α) : IsOpen α (exterior U) := by
+  apply open_sUnion
+  intro u hu; exact hu.left
+
+public theorem closed_closure (U: Set α) : IsClosed α (closure U) := by
+  apply closed_sInter
+  intro u hu; exact hu.left
 
 end
 

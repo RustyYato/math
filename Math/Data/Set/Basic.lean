@@ -2,6 +2,8 @@ module
 
 public import Math.Data.Set.Defs
 public import Math.Data.Set.Nonempty
+public import Math.Logic.LEM
+
 import Math.Tactic.Basic
 
 namespace Math.Set
@@ -22,11 +24,13 @@ public instance : @Std.Associative (Set α) (· ∪ ·) := ⟨union_assoc⟩
   rw [show f = id from ?_, preimage_id]
   ext; apply hf
 @[simp] public theorem preimage_preimage (s: Set α) (f: γ -> β) (g: β -> α) : (s.preimage g).preimage f = s.preimage (g ∘ f) := rfl
-@[simp] public theorem scompl_scompl (s: Set α) : sᶜᶜ = s := by ext; simp
+@[simp] public theorem scompl_scompl (s: Set α) [ExcludedMiddleMem s] : sᶜᶜ = s := by
+  ext; apply LEM.not_not
 
-public theorem scompl_inj {a b: Set α} : aᶜ = bᶜ ↔ a = b := by
+public theorem scompl_inj {a b: Set α} [ExcludedMiddleMem a] [ExcludedMiddleMem b] : aᶜ = bᶜ ↔ a = b := by
   apply Iff.intro
-  intro h; rw [←scompl_scompl a, ←scompl_scompl b, h]
+  intro h
+  rw [←scompl_scompl a, ←scompl_scompl b, h]
   intro h; rw [h]
 
 @[simp] public theorem sInter_empty : ⋂ (⊥: Set (Set _)) = (⊤: Set α) := by ext; simp
@@ -81,7 +85,7 @@ public theorem sub_sUnion (U: Set (Set α)) (a: Set α) : a ∈ U -> a ⊆ ⋃ U
 @[simp] public theorem compl_top : ⊤ᶜ = (⊥: Set α) := by ext; simp
 @[simp] public theorem compl_bot : ⊥ᶜ = (⊤: Set α) := by ext; simp
 
-@[simp] public theorem compl_sUnion (U: Set (Set α)) : (⋃ U)ᶜ = ⋂ (U.preimage (·ᶜ)) := by
+@[simp] public theorem compl_sUnion [LEM] (U: Set (Set α)) : (⋃ U)ᶜ = ⋂ (U.preimage (·ᶜ)) := by
   ext a; simp
   apply Iff.intro
   intro h x hx
@@ -90,12 +94,12 @@ public theorem sub_sUnion (U: Set (Set α)) (a: Set α) : a ∈ U -> a ⊆ ⋃ U
   rw [←scompl_scompl x] at hx
   simpa using h _ hx
 
-@[simp] public theorem compl_sInter (U: Set (Set α)) : (⋂ U)ᶜ = ⋃ (U.preimage (·ᶜ)) := by
+@[simp] public theorem compl_sInter [LEM] (U: Set (Set α)) : (⋂ U)ᶜ = ⋃ (U.preimage (·ᶜ)) := by
   apply scompl_inj.mp
   rw [compl_sUnion]
   simp
 
-public theorem preimage_compl_eq_image_compl (U: Set (Set α)) : U.preimage (·ᶜ) = U.image (·ᶜ) := by
+public theorem preimage_compl_eq_image_compl [LEM] (U: Set (Set α)) : U.preimage (·ᶜ) = U.image (·ᶜ) := by
   ext u; simp
   apply Iff.intro
   intro h; refine ⟨_, h, ?_⟩; simp
@@ -111,11 +115,11 @@ public theorem preimage_compl_eq_image_compl (U: Set (Set α)) : U.preimage (·�
   rw [singleton_eq_insert, singleton_eq_insert]
   simp
 
-@[simp] public theorem compl_union (a b: Set α) : (a ∪ b)ᶜ = aᶜ ∩ bᶜ := by
+@[simp] public theorem compl_union[LEM]  (a b: Set α) : (a ∪ b)ᶜ = aᶜ ∩ bᶜ := by
   rw [←sUnion_pair_eq_union, compl_sUnion, preimage_compl_eq_image_compl]
   simp
 
-@[simp] public theorem compl_inter (a b: Set α) : (a ∩ b)ᶜ = aᶜ ∪ bᶜ := by
+@[simp] public theorem compl_inter [LEM] (a b: Set α) : (a ∩ b)ᶜ = aᶜ ∪ bᶜ := by
   rw [←sInter_pair_eq_inter, compl_sInter, preimage_compl_eq_image_compl]
   simp
 
