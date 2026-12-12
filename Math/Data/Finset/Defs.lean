@@ -47,6 +47,15 @@ public theorem mem_ofMultiset [DecidableEq α] (ms: Multiset α) : ∀x, x ∈ o
 public theorem mem_ofList [DecidableEq α] (as: List α) : ∀x, x ∈ ofList as ↔ x ∈ as := by
   apply mem_ofMultiset
 
+public def filter (f: α -> Bool) (s: Finset α) : Finset α where
+  toMultiset := s.toMultiset.filter f
+  nodup := by
+    refine Multiset.nodup_filter ?_
+    exact s.nodup
+
+public theorem mem_filter {f: α -> Bool} {s: Finset α} : ∀x, x ∈ s.filter f ↔ x ∈ s ∧ f x := by
+  apply Multiset.mem_filter
+
 @[no_expose]
 public def union [DecidableEq α] (a b: Finset α) : Finset α where
   toMultiset := a.toMultiset ++ b.toMultiset.filter (· ∉ a)
