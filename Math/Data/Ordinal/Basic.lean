@@ -5,6 +5,8 @@ public import Math.Order.InitialSeg.Defs
 
 namespace Math.Ordinal
 
+section
+
 public def le : Ordinal -> Ordinal -> Prop :=
   lift₂ (fun r s => Nonempty (r ≼i s)) <| by
     intro A B C D r s t u _ _ _ _ h g
@@ -274,6 +276,8 @@ public instance : IsWelFounded (· < ·: Ordinal -> Ordinal -> Prop) where
     apply ih; apply of_rank_lt_rank
     assumption
 
+end
+
 section
 
 variable {α β: Type u}
@@ -405,6 +409,8 @@ public instance [LEM] : IsWellOrder (· < ·: Ordinal -> Ordinal -> Prop) where
 public instance [LEM] : IsLinearOrder Ordinal where
 
 end
+
+section
 
 structure min_ty (r: α -> α -> Prop) (s: β -> β -> Prop) [IsWellOrder r] [IsWellOrder s] where
   left: α
@@ -666,3 +672,5 @@ public instance [LEM] : IsLattice Ordinal.{u} where
         dsimp at h
         exact (Embedding.coe fr).inj (min_ty.mk.inj h).left
     }
+
+end
