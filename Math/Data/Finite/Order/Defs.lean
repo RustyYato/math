@@ -3,6 +3,8 @@ module
 public import Math.Data.Finite.Defs
 public import Math.Order.Defs
 
+import Math.Data.Finite.Collect.Defs
+
 namespace Math
 
 public def max_on [Fintype ι]
@@ -178,5 +180,11 @@ public instance : Infinite ℕ where
     let max := ⨆₀i: ℕ, i
     have : max + 1 ≤ max := le_max_on id (max + 1)
     nomatch Nat.not_lt_of_le this (Nat.lt_succ_self _)
+
+public instance : Infinite ℤ :=
+  Infinite.of_surj {
+    toFun := Int.natAbs
+    surjective n := by exists n
+  }
 
 end Infinite

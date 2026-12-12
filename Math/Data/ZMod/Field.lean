@@ -9,7 +9,7 @@ public meta import Math.Data.Nat.Prime
 import Math.Data.Nat.Prime
 import Math.Algebra.GroupWithZero.Defs.Lemmas
 
-namespace Math
+namespace Math.ZMod
 
 variable {p: ℕ} [IsPrime p]
 
