@@ -170,3 +170,43 @@ public instance : HasChar (ZMod n) n := by
     replace hm : m % n = (0 % n: ℤ) := congrArg ZMod.val hm
     rw [Int.zero_emod] at hm
     exact Int.ofNat_dvd.mp (Int.dvd_of_emod_eq_zero hm)
+
+public def equiv_int : ZMod 0 ≃+* ℤ where
+  toFun := ZMod.val
+  invFun a := ⟨a, Int.emod_zero _⟩
+  leftInv _ := rfl
+  rightInv _ := rfl
+  map_zero := rfl
+  map_one := rfl
+  map_add _ _ := Int.emod_zero _
+  map_mul _ _ := Int.emod_zero _
+
+public def equiv_fin (n: ℕ) [NeZero n] : ZMod n ≃ Fin n where
+  toFun a := ⟨a.val.toNat, by
+    rw [←a.spec]
+    refine (Int.toNat_lt ?_).mpr ?_
+    refine Int.emod_nonneg ↑a ?_
+    refine Int.ofNat_ne_zero.mpr ?_; apply NeZero.ne
+    refine Int.emod_lt_of_pos ↑a ?_
+    refine Int.natCast_pos.mpr ?_
+    exact Nat.pos_of_neZero n⟩
+  invFun a := a
+  leftInv a := by
+    ext <;> dsimp
+    show (a.val % n: ℤ).toNat = _
+    rw [←Int.natCast_emod, Nat.mod_eq_of_lt a.isLt]
+    rfl
+  rightInv a := by
+    ext <;> dsimp
+    obtain ⟨a, ha⟩ := a
+    show (_ % n: ℤ) = _; dsimp
+    cases a with
+    | negSucc a =>
+      rw [Int.negSucc_emod_ofNat, Int.subNatNat_of_le] at ha
+      contradiction
+      apply Nat.succ_le_of_lt
+      refine Nat.mod_lt a ?_
+      exact Nat.pos_of_neZero n
+    | ofNat a => dsimp; assumption
+
+public def equiv_fin_succ (n: ℕ) : ZMod (n + 1) ≃ Fin (n + 1) := equiv_fin (n + 1)
