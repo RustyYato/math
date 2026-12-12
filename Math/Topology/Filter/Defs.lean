@@ -9,10 +9,13 @@ public structure Filter (α: Type*) extends toOrder : Order.Filter (Set α) wher
 
 namespace Filter
 
+public instance : Membership (Set α) (Filter α) where
+  mem F a := a ∈ F.toOrder
+
 public instance : LE (Filter α) where
-  le a b := a.toOrder ≤ b.toOrder
+  le a b := ∀x ∈ b, x ∈ a
 public instance : LT (Filter α) where
-  lt a b := a.toOrder < b.toOrder
+  lt a b := a ≤ b ∧ ¬b ≤ a
 
 public def eqv : Order.Filter (Set α) ≃o Filter α where
   toFun := ofOrder
@@ -52,6 +55,10 @@ public theorem of_generate (U: Set (Set α)) (f: Filter α) (hf: U ⊆ f) : gene
   mem_min {a b} ha hb := by apply (h _).mp; apply mem_inter <;> (apply (h _).mpr; assumption)
   mem_ge {a b} ha hb := by apply (h _).mp; apply mem_super; apply (h _).mpr; assumption; assumption
 
+public theorem copy_eq (f: Filter α) (U: Set (Set α)) (h: ∀x, x ∈ f ↔ x ∈ U) : copy f U h = f := by
+  obtain ⟨f⟩ := f; unfold copy; congr
+  symm; ext; apply h
+
 @[expose] public def IsProper (a: Filter α) : Prop := a.toSet.Nonempty
 
 public theorem IsProper.lt_top {a: Filter α} (ha: a.IsProper) : a < ⊤ := by
@@ -61,7 +68,7 @@ public theorem IsProper.lt_top {a: Filter α} (ha: a.IsProper) : a < ⊤ := by
 
 section Principal
 
-public def principal : Set α →o Filter α :=
+@[expose] public def principal : Set α →o Filter α :=
   eqv.toRelHom.comp Order.Filter.principal
 
 scoped notation "𝓟" => Filter.principal
@@ -83,6 +90,17 @@ public theorem le_principal_iff {s: Set α} : f ≤ 𝓟 s ↔ s ∈ f := by
   apply mem_super
   assumption
   assumption
+
+public instance : Pure Filter where
+  pure a := (𝓟 {a}).copy { Mem s := a ∈ s } <| by
+    intro x; simp
+    apply Iff.intro
+    intro h; apply h; rfl
+    intro h y rfl; assumption
+
+public theorem pure_eq_principal (a: α) : pure a = 𝓟 {a} := copy_eq _ _ _
+
+public theorem mem_pure_iff (a: α) : ∀{x}, x ∈ (pure a: Filter α) ↔ a ∈ x := Iff.rfl
 
 end Principal
 
@@ -133,5 +151,95 @@ end Principal
 
 @[expose] public def sigma {ι: Type*} {α: ι -> Type*} (F: ∀i, Filter (α i)) : Filter (Σi, α i) :=
   ⨆i, (F i).map (⟨i, ·⟩)
+
+@[expose] public def Eventually (P: α -> Prop) (F: Filter α) : Prop :=
+  Set.mk P ∈ F
+
+section Syntax
+
+open Lean
+open TSyntax.Compat
+syntax "∀ᶠ " ident+ (" : " term)? " in " term ", " term : term
+
+macro_rules
+  | `(∀ᶠ $x:ident in $f, $r) =>
+      `(Filter.Eventually (fun $x => $r) $f)
+  | `(∀ᶠ $x:ident : $t in $f, $r) =>
+      `(Filter.Eventually (fun ($x : $t) => $r) $f)
+  | `(∀ᶠ $x:ident $y:ident $ys:ident* $[: $t]? in $f, $r) =>
+      `(∀ᶠ $x:ident $[: $t]? in $f, ∀ᶠ $y:ident $ys* $[: $t]? in $f, $r)
+
+@[app_unexpander Filter.Eventually]
+public meta def unexpandEventually : Lean.PrettyPrinter.Unexpander
+  | `($_ (fun $x:ident => $r) $f) => `(∀ᶠ $x:ident in $f, $r)
+  | `($_ (fun ($x:ident : $t) => $r) $f) => `(∀ᶠ $x:ident : $t in $f, $r)
+  | _ => throw ()
+
+end Syntax
+
+-- notation "∀ᶠ "  " in "f", "r:(scoped p => Filter.Eventually p f) => r
+
+@[expose] public def Frequently (P: α -> Prop) (F: Filter α) : Prop :=
+  ¬∀ᶠ x in F, ¬P x
+
+section Syntax
+
+open Lean
+open TSyntax.Compat
+syntax "∃ᶠ " ident+ (" : " term)? " in " term ", " term : term
+
+macro_rules
+  | `(∃ᶠ $x:ident in $f, $r) =>
+      `(Filter.Frequently (fun $x => $r) $f)
+  | `(∃ᶠ $x:ident : $t in $f, $r) =>
+      `(Filter.Frequently (fun ($x : $t) => $r) $f)
+  | `(∃ᶠ $x:ident $y:ident $ys:ident* $[: $t]? in $f, $r) =>
+      `(∃ᶠ $x:ident $[: $t]? in $f, ∃ᶠ $y:ident $ys* $[: $t]? in $f, $r)
+
+@[app_unexpander Filter.Frequently]
+public meta def unexpandFrequently : Lean.PrettyPrinter.Unexpander
+  | `($_ (fun $x:ident => $r) $f) => `(∃ᶠ $x:ident in $f, $r)
+  | `($_ (fun ($x:ident : $t) => $r) $f) => `(∃ᶠ $x:ident : $t in $f, $r)
+  | _ => throw ()
+
+end Syntax
+
+@[expose] public def EventuallyEq (f g: α -> β) (F: Filter α) : Prop :=
+  ∀ᶠx in F, f x = g x
+
+@[expose] public def atTop (α: Type*) [LE α] : Filter α :=
+  ⨅i, 𝓟 (Set.Ici i)
+@[expose] public def atBot (α: Type*) [LE α] : Filter α :=
+  ⨅i, 𝓟 (Set.Iic i)
+
+public theorem atTop_eq_pure (α: Type*) [LE α] [LT α] [Top α] [IsLawfulTop α] [IsPartialOrder α] : atTop α = pure ⊤ := by
+  apply le_antisymm
+  · apply sInf_le
+    exists ⊤; dsimp
+    rw [pure_eq_principal]; congr
+    ext a; apply Iff.intro
+    intro h; apply le_antisymm
+    assumption; apply le_top
+    intro rfl; apply le_refl
+  · apply le_sInf
+    rintro _ ⟨x, rfl⟩
+    dsimp; refine le_principal_iff.mpr ?_
+    rw [mem_pure_iff]
+    apply le_top
+
+public theorem atBot_eq_pure (α: Type*) [LE α] [LT α] [Bot α] [IsLawfulBot α] [IsPartialOrder α] : atBot α = pure ⊥ := by
+  apply le_antisymm
+  · apply sInf_le
+    exists ⊥; dsimp
+    rw [pure_eq_principal]; congr
+    ext a; apply Iff.intro
+    intro h; apply le_antisymm
+    apply bot_le; assumption
+    intro rfl; apply le_refl
+  · apply le_sInf
+    rintro _ ⟨x, rfl⟩
+    dsimp; refine le_principal_iff.mpr ?_
+    rw [mem_pure_iff]
+    apply bot_le
 
 end Filter

@@ -96,7 +96,7 @@ section Principal
 
 variable [LT α] [IsInfSemilattice α]
 
-public def principal : α →o Filter α where
+@[expose] public def principal : α →o Filter α where
   toFun a := {
     toSet := Set.Ici a
     mem_min {_ _} hx hy := id (α := a ≤ _) (le_min hx hy)
