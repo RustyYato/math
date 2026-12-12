@@ -5,8 +5,6 @@ import Math.Tactic.AxiomBlame
 
 namespace Nat
 
-section
-
 variable (f: ℕ -> Bool) (h: ∃i, f i)
 
 structure findMeasure (h: ∃i, f i) where
@@ -112,4 +110,65 @@ public def findP : ℕ := findPAux h
 public theorem findP_spec : P (findP h) := (findPAux h).property.left
 public theorem of_lt_findP : ∀i < findP h, ¬P i := (findPAux h).property.right
 
-end
+end Nat
+
+namespace Fin
+
+variable (f: Fin n -> Bool) (h: ∃i, f i)
+
+@[expose, reducible]
+public def findAuxHelper (x: ℕ) (x_le_n: x ≤ n) (below: ∀(i) (hi: i < x), f ⟨i, Nat.lt_of_lt_of_le hi x_le_n⟩ = false) : { i // f i ∧ ∀j < i, f j = false } :=
+  if hx:x == n then
+    False.elim <| by
+      obtain ⟨i, h⟩ := h
+      cases of_decide_eq_true hx
+      have : f i = false := below i i.isLt
+      rw [h] at this; contradiction
+  else if hf:f ⟨x, by
+    have : ¬decide (x = n) := hx
+    replace this : x ≠ n := fun h => this (decide_eq_true h)
+    exact Nat.lt_of_le_of_ne x_le_n this⟩ then
+    ⟨_, hf, by intro j; apply below⟩
+  else
+    findAuxHelper (x + 1) (by
+      have : ¬decide (x = n) := hx
+      replace this : x ≠ n := fun h => this (decide_eq_true h)
+      apply Nat.succ_le_of_lt
+      exact Nat.lt_of_le_of_ne x_le_n this) (by
+      intro i hi; rcases Nat.lt_or_eq_of_le (Nat.le_of_lt_succ hi) with hi | hi
+      apply below; assumption
+      subst i; apply Bool.eq_false_of_ne_true; assumption)
+termination_by n - x
+decreasing_by
+  have : ¬decide (x = n) := hx
+  replace this : x ≠ n := fun h => this (decide_eq_true h)
+  refine Nat.sub_lt_sub_left' ?_ ?_
+  exact Nat.lt_of_le_of_ne x_le_n this
+  exact Nat.lt_succ_self x
+
+@[expose] public def findAux := findAuxHelper f h 0 (Nat.zero_le _) nofun
+@[expose] public def find : Fin n := findAux f h
+public theorem find_spec : f (find f h) := (findAux f h).property.left
+public theorem of_lt_find : ∀i < find f h, f i = false := (findAux f h).property.right
+
+variable (P: Fin n -> Prop) [DecidablePred P] (h: ∃i, P i)
+
+@[expose] public def findPAux : { i: Fin n // P i ∧ ∀j < i, ¬P j } :=
+  let x := findAux (fun i => P i) (by
+    obtain ⟨i, hi⟩ := h; exists i
+    apply decide_eq_true; assumption)
+  {
+    val := x.val
+    property := by
+      obtain ⟨h, g⟩ := x.property
+      apply And.intro
+      exact of_decide_eq_true h
+      intro j hj pj; apply Bool.ne_true_of_eq_false (g j hj)
+      apply decide_eq_true
+      assumption
+  }
+@[expose] public def findP : Fin n := (findPAux P h).val
+public theorem findP_spec : P (findP P h) := (findPAux P h).property.left
+public theorem of_lt_findP : ∀i < findP P h, ¬P i := (findPAux P h).property.right
+
+end Fin

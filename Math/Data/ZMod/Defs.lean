@@ -11,7 +11,17 @@ namespace Math
 public structure ZMod (n: ℕ) where
   val: ℤ
   spec: val % n = val
-deriving DecidableEq
+
+attribute [-instance] Int.instLinearOrderPackage
+
+public instance : DecidableEq (ZMod n) :=
+  fun a b => decidable_of_bool (a.val == b.val) <| by
+    show @decide (a.val = b.val) (Int.decEq _ _) ↔ _
+    apply Iff.intro
+    intro h;
+    replace h := of_decide_eq_true h
+    ext; assumption
+    intro rfl; apply decide_eq_true; rfl
 
 namespace ZMod
 

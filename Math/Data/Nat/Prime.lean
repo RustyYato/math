@@ -2,7 +2,7 @@ module
 
 public import Math.Algebra.Semiring.Prime.Defs
 public import Math.Data.Nat.Gcd
-import Math.Data.Nat.Find
+public import Math.Data.Nat.Find
 
 open Math
 
@@ -20,26 +20,64 @@ public theorem unit_iff_eq_one : IsUnit n ↔ n = 1 := by
   exact Nat.eq_one_of_mul_eq_one_right this
   intro rfl; infer_instance
 
-theorem minFactor_exists (n: ℕ) : ∃i, 1 < i ∧ i ∣ (n + 2) := by
-  exists n + 2
+theorem minFactor_exists (n: ℕ) : ∃i: Fin (n + 3), Nat.blt 1 i && (n + 2) % i == 0 := by
+  refine ⟨Fin.last _, ?_⟩
+  show decide (1 < _ ∧ _ ∣ (n + 2))
+  apply decide_eq_true
   apply And.intro
-  apply Nat.succ_lt_succ; apply Nat.zero_lt_succ
+  apply Nat.succ_lt_succ
+  apply Nat.zero_lt_succ
   apply dvd_refl
 
-public def minFactor (n: ℕ) : ℕ :=
+public def dvd' (a b: ℕ) := a ∣ b
+
+instance : Decidable (dvd' a b) :=
+  decidable_of_bool (b % a == 0) <| by
+  unfold dvd'
+  apply Iff.trans _ Nat.dvd_iff_mod_eq_zero.symm
+  show decide (b % a = 0) ↔ _
+  apply Iff.intro
+  apply of_decide_eq_true
+  apply decide_eq_true
+
+@[expose] public def minFactor (n: ℕ) : ℕ :=
   match n with
   | 0 => 2
   | 1 => 1
   | n + 2 =>
     let k := n + 2
-    Nat.findP (P := fun i => 1 < i ∧ i ∣ k) (minFactor_exists n)
+    Fin.find (n := k + 1) (f := fun i => Nat.blt 1 i && k % i == 0) (by exact minFactor_exists _)
+
+theorem one_lt_minFactor (n: ℕ) : 1 < minFactor (n + 2) := by
+  have := Fin.find_spec _ n.minFactor_exists
+  have := of_decide_eq_true (p := (1 < (Fin.find _ n.minFactor_exists) ∧ dvd' (Fin.find _ n.minFactor_exists) (n + 2))) this
+  exact this.left
+
+theorem minFactor_dvd' (n: ℕ) : minFactor (n + 2) ∣ (n + 2) := by
+  have := Fin.find_spec _ n.minFactor_exists
+  have := of_decide_eq_true (p := (1 < (Fin.find _ n.minFactor_exists) ∧ dvd' (Fin.find _ n.minFactor_exists) (n + 2))) this
+  exact this.right
+
+theorem of_lt_minFactor {n: ℕ} : ∀{i}, i < minFactor (n + 2) -> 1 < i -> ¬i ∣ (n + 2) := by
+  have := Fin.of_lt_find _ n.minFactor_exists
+  intro i hi
+  have := this ⟨i, Nat.lt_trans hi (Fin.isLt _)⟩ hi
+  replace this := Bool.eq_false_iff.mp this
+  replace this : 1 < i -> ¬dvd' i (n + 2) := by
+    intro ha hb
+    apply this
+    apply Bool.and_eq_true_iff.mpr
+    apply And.intro
+    exact decide_eq_true ha
+    have := decide_eq_true hb
+    exact this
+  assumption
 
 public theorem minFactor_dvd (n: ℕ) : n.minFactor ∣ n := by
   match n with
   | 0 => apply dvd_zero
   | 1 => apply dvd_refl
-  | n + 2 =>
-    apply (Nat.findP_spec n.minFactor_exists).right
+  | n + 2 => apply minFactor_dvd'
 
 public theorem minFactor_min (n: ℕ) : ∀i, i ∣ n -> 1 < i -> n.minFactor ≤ i := by
   intro i i_dvd_n hi
@@ -51,9 +89,10 @@ public theorem minFactor_min (n: ℕ) : ∀i, i ∣ n -> 1 < i -> n.minFactor �
     cases Nat.dvd_one.mp i_dvd_n
     apply Nat.le_refl
   | n + 2 =>
-    apply Nat.le_of_not_lt (Nat.of_lt_findP n.minFactor_exists i · ?_)
-    apply And.intro hi
-    assumption
+    apply Nat.le_of_not_lt
+    apply (of_lt_minFactor · _ _)
+    intro hi'; assumption
+    intro; assumption
 
 theorem Int.natCast_dvd_natCast {m n : ℕ} : (m: ℤ) ∣ ↑n ↔ m ∣ n := by
   rw (occs := [2]) [←Int.natAbs_natCast m, ←Int.natAbs_natCast n]
@@ -100,7 +139,7 @@ theorem semiprime_iff {n: ℕ} : (∀⦃x y: ℕ⦄, n ∣ x * y -> n ∣ x ∨ 
 public theorem minFactor_pos (n: ℕ) : 0 < n.minFactor := by
   match n with
   | 0 | 1 => decide
-  | n + 2 => exact Nat.lt_trans Nat.zero_lt_one (Nat.findP_spec (minFactor_exists n)).left
+  | n + 2 => exact Nat.lt_trans Nat.zero_lt_one (one_lt_minFactor _)
 
 public theorem minFactor_prime (n: ℕ) (hn: n ≠ 1) : IsPrime n.minFactor where
   out := by
@@ -117,7 +156,7 @@ public theorem minFactor_prime (n: ℕ) (hn: n ≠ 1) : IsPrime n.minFactor wher
     | 0 => nofun
     | n + 2 =>
       intro h
-      have := (Nat.findP_spec (Nat.minFactor_exists n)).left
+      have := one_lt_minFactor n
       rw (occs := [1]) [←h] at this
       nomatch Nat.lt_irrefl _ this
   dvd_of_dvd_mul a b h := by
@@ -168,7 +207,7 @@ public theorem prime_of_dvd_pow {p b n: ℕ} (hp: IsPrime p) : p ∣ b ^ n -> p 
     rcases hp.dvd_of_dvd_mul _ _ h with h | h
     apply ih h; exact h
 
-public def Classify.mk (n: ℕ) : Classify n :=
+@[expose] public def Classify.mk (n: ℕ) : Classify n :=
   if h₁:n = 1 then
     Classify.unit (⟨1, h₁.symm⟩)
   else if h:n.minFactor = n then
@@ -190,13 +229,13 @@ public def Classify.mk (n: ℕ) : Classify n :=
           apply minFactor_dvd
     }
 
-public def Classify.is_unit {n: ℕ} : Classify n -> Bool
+@[expose] public def Classify.is_unit {n: ℕ} : Classify n -> Bool
 | .unit _ => true
 | _ => false
-public def Classify.is_prime {n: ℕ} : Classify n -> Bool
+@[expose] public def Classify.is_prime {n: ℕ} : Classify n -> Bool
 | .prime _ => true
 | _ => false
-public def Classify.is_composite {n: ℕ} : Classify n -> Bool
+@[expose] public def Classify.is_composite {n: ℕ} : Classify n -> Bool
 | .composite _ => true
 | _ => false
 

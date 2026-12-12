@@ -5,6 +5,7 @@ public import Math.Data.Nat.Gcd
 public import Math.Algebra.Semiring.Prime.Defs
 public import Math.Algebra.Field.Defs.Basic
 
+public meta import Math.Data.Nat.Prime
 import Math.Data.Nat.Prime
 import Math.Algebra.GroupWithZero.Defs.Lemmas
 
@@ -12,7 +13,7 @@ namespace Math
 
 variable {p: ℕ} [IsPrime p]
 
-public instance : CheckedInv? (ZMod p) where
+public instance [IsPrime p] : CheckedInv? (ZMod p) where
     checked_inv a _ := Nat.gcdB p a.val.natAbs
 
 public instance : CheckedDiv? (ZMod p) where
@@ -27,7 +28,8 @@ public instance : IsGroupWithZero (ZMod p) where
   div?_eq_mul_inv? _ _ _ := rfl
   zero_ne_one := by
     have := Nat.one_lt_prime p inferInstance
-    match p with | p + 2 => nofun
+    rename_i hp
+    match p, hp with | p + 2, _ => nofun
   powz?_ofNat _ _ := rfl
   powz?_negSucc _ _ _ := rfl
   inv?_mul_cancel a a_ne_zero := by
