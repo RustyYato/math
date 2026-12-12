@@ -11,7 +11,7 @@ public class IsLawfulDvd (α: Type*) [Dvd α] [Mul α] where
 public class IsNotUnit [Mul α] [One α] (p: α) : Prop where
   not_unit: ¬IsUnit p
 
-public class IsPrime [Dvd α] [Mul α] [One α] (p: α) : Prop extends IsNotUnit p where
+public class IsPrime [Dvd α] [Mul α] [Zero α] [One α] (p: α) : Prop extends IsNotUnit p, NeZero p where
   dvd_of_dvd_mul: ∀a b: α, p ∣ a * b -> p ∣ a ∨ p ∣ b
 
 public class IsIrreducible [Mul α] [One α] (p: α) : Prop extends IsNotUnit p where
@@ -57,8 +57,10 @@ public instance (n: ℕ) : IsNotUnit (Int.negSucc (n + 1)) where
     nomatch Int.eq_one_of_mul_eq_one_left (Int.natCast_nonneg _) this
 public instance (n: ℕ) : IsNotUnit ((n + 2: ℕ): ℤ) := inferInstanceAs (IsNotUnit (Int.ofNat (n + 2)))
 
-public theorem one_not_prime [One α] [Mul α] [IsLawfulOne α] [Dvd α] : ¬IsPrime (α := α) 1 :=
+public theorem one_not_prime [Zero α] [One α] [Mul α] [IsLawfulOne α] [Dvd α] : ¬IsPrime (α := α) 1 :=
   fun h => h.not_unit ⟨1, rfl⟩
+public theorem zero_not_prime [Zero α] [One α] [Mul α] [IsLawfulOne α] [Dvd α] : ¬IsPrime (α := α) 0 :=
+  fun h => h.ne _ rfl
 
 variable [Dvd α] [Mul α] [IsLawfulDvd α]
 
@@ -96,3 +98,39 @@ public theorem dvd_trans [IsSemigroup α] {a b c: α} : a ∣ b -> b ∣ c -> a 
   obtain ⟨k₁, rfl⟩ := g
   exists k₀ * k₁
   rw [mul_assoc]
+
+public theorem not_prime_and_composite
+  [One α] [IsLawfulOne α]
+  [Zero α] [IsLeftCancel₀ α]
+  [IsComm α] [IsSemigroup α]
+  [IsLawfulZeroMul α] [IsZeroNeOne α]
+  (n: α) (hp: IsPrime n) (hc: IsComposite n): False := by
+  obtain ⟨a, b, ha, hb, eq⟩ := hc.exists_eq_prod
+  have h := hp.dvd_of_dvd_mul a b (by
+    rw [eq]; apply dvd_refl)
+  rcases h with h | h
+  · obtain ⟨k, hk⟩ := dvd_iff.mp h
+    rw [←mul_one n] at eq
+    subst a; clear h
+    rw [mul_assoc] at eq
+    have := of_mul_left₀ ?_ eq
+    apply hb.not_unit; refine ⟨⟨b, k, ?_, ?_⟩, rfl⟩
+    · apply of_mul_left₀
+      show k ≠ 0; intro rfl
+      rw [zero_mul] at this; exact zero_ne_one this.symm
+      rw [←mul_assoc, mul_one, ←this, one_mul]
+    · symm; assumption
+    · apply NeZero.ne
+  · obtain ⟨k, hk⟩ := dvd_iff.mp h
+    rw [mul_comm] at hk
+    rw [←one_mul n] at eq
+    subst b; clear h
+    rw [←mul_assoc] at eq
+    have := of_mul_right₀ ?_ eq
+    apply ha.not_unit; refine ⟨⟨a, k, ?_, ?_⟩, rfl⟩
+    · symm; assumption
+    · apply of_mul_right₀
+      show k ≠ 0; intro rfl
+      rw [mul_zero] at this; exact zero_ne_one this.symm
+      rw [mul_assoc, one_mul, ←this, mul_one]
+    · apply NeZero.ne

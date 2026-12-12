@@ -103,6 +103,14 @@ public theorem minFactor_pos (n: ℕ) : 0 < n.minFactor := by
   | n + 2 => exact Nat.lt_trans Nat.zero_lt_one (Nat.findP_spec (minFactor_exists n)).left
 
 public theorem minFactor_prime (n: ℕ) (hn: n ≠ 1) : IsPrime n.minFactor where
+  out := by
+    match n with
+    | 0 => nofun
+    | n + 2 =>
+      intro h
+      have := minFactor_dvd (n + 2)
+      rw [h] at this
+      nomatch Nat.zero_dvd.mp this
   not_unit := by
     rw [unit_iff_eq_one]
     match n with
@@ -159,3 +167,48 @@ public theorem prime_of_dvd_pow {p b n: ℕ} (hp: IsPrime p) : p ∣ b ^ n -> p 
     rw [pown_succ] at h
     rcases hp.dvd_of_dvd_mul _ _ h with h | h
     apply ih h; exact h
+
+public def Classify.mk (n: ℕ) : Classify n :=
+  if h₁:n = 1 then
+    Classify.unit (⟨1, h₁.symm⟩)
+  else if h:n.minFactor = n then
+    Classify.prime (by rw [←h]; exact minFactor_prime n h₁)
+  else
+    have := minFactor_prime n h₁
+    Classify.composite {
+      not_unit h := h₁ (unit_iff_eq_one.mp h)
+      exists_eq_prod := by
+        refine ⟨n.minFactor, n / n.minFactor, ?_, ?_, ?_⟩
+        · apply IsPrime.toIsNotUnit
+        · refine ⟨?_⟩; intro ⟨u, hu⟩
+          have := u.inv_mul_val
+          rw [hu] at this
+          have := Nat.eq_one_of_mul_eq_one_left this
+          have := Nat.eq_of_dvd_of_div_eq_one (minFactor_dvd _) this
+          contradiction
+        · rw [Nat.mul_div_cancel']
+          apply minFactor_dvd
+    }
+
+public def Classify.is_unit {n: ℕ} : Classify n -> Bool
+| .unit _ => true
+| _ => false
+public def Classify.is_prime {n: ℕ} : Classify n -> Bool
+| .prime _ => true
+| _ => false
+public def Classify.is_composite {n: ℕ} : Classify n -> Bool
+| .composite _ => true
+| _ => false
+
+public instance : Subsingleton (Classify n) where
+  allEq {a b} := by
+    cases a <;> cases b
+    any_goals rfl
+    any_goals
+      exfalso
+      try
+        apply (IsPrime.toIsNotUnit (p := n)).not_unit
+      try
+        apply (IsComposite.toIsNotUnit (x := n)).not_unit
+      assumption
+    all_goals apply False.elim (not_prime_and_composite n _ _) <;> assumption
