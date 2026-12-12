@@ -11,6 +11,7 @@ namespace Math
 public structure ZMod (n: ℕ) where
   val: ℤ
   spec: val % n = val
+deriving DecidableEq
 
 namespace ZMod
 

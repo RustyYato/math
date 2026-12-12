@@ -212,3 +212,49 @@ public instance : Subsingleton (Classify n) where
         apply (IsComposite.toIsNotUnit (x := n)).not_unit
       assumption
     all_goals apply False.elim (not_prime_and_composite n _ _) <;> assumption
+
+public instance {n: ℕ} : Decidable (IsPrime n) :=
+  decidable_of_bool (Classify.mk n).is_prime <| by
+    apply Iff.intro
+    cases Classify.mk n
+    intro h
+    assumption; nofun; nofun
+    intro h
+    rw [Subsingleton.allEq (Classify.mk n) (Classify.prime h)]; rfl
+public instance {n: ℕ} : Decidable (IsComposite n) :=
+  decidable_of_bool (Classify.mk n).is_composite <| by
+    apply Iff.intro
+    cases Classify.mk n
+    nofun; intro h; assumption; nofun
+    intro h
+    rw [Subsingleton.allEq (Classify.mk n) (Classify.composite h)]; rfl
+public instance {n: ℕ} : Decidable (IsUnit n) :=
+  decidable_of_bool (n == 1) <| by
+     show decide (n = 1) ↔ _
+     apply decide_eq_true_iff.trans
+     exact Iff.symm unit_iff_eq_one
+
+public theorem one_lt_prime (p: ℕ) (hp: IsPrime p) : 1 < p := by
+  match p with
+  | 0 => nomatch zero_not_prime hp
+  | 1 => nomatch one_not_prime hp
+  | n + 2 =>
+    apply Nat.lt_of_succ_le
+    apply Nat.le_add_left
+
+public theorem prime_gcd_eq_one_or_dvd (p x: ℕ) (hp: IsPrime p) : Math.Nat.gcd p x = 1 ∨ p ∣ x := by
+  apply LEM.or_iff_not_imp_right.mpr
+  intro h
+  apply (gcd_eq_one_if_no_common_prime_factor _ _).mp
+  rintro n hp' ⟨x, rfl⟩ ⟨y, rfl⟩
+  rcases hp.dvd_of_dvd_mul n x (dvd_refl _) with h' | h'
+  · apply h; apply dvd_trans h'
+    exact Nat.dvd_mul_right n y
+  · by_cases hx:0 < x
+    have := Nat.le_of_dvd hx h'
+    have h := Nat.mul_lt_mul_of_pos_left (one_lt_prime _ hp') hx
+    rw [Nat.mul_one, Nat.mul_comm] at h
+    exact Nat.not_lt_of_le this h
+    cases Nat.not_lt.mp hx
+    rw [mul_zero] at hp
+    exact zero_not_prime hp

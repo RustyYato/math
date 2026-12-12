@@ -22,7 +22,7 @@ private theorem xgcdAux.fueled_rec_lemma (r r': ℕ) (fuel: ℕ) (hfuel: r' < fu
   match fuel with
   | fuel + 1 =>
   if hr':r' = 0 then
-    ⟨s, t ,r⟩
+    ⟨s, t, r⟩
   else
     let q := r / r'
     xgcdAux.fueled
