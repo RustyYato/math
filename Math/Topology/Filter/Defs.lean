@@ -86,4 +86,52 @@ public theorem le_principal_iff {s: Set α} : f ≤ 𝓟 s ↔ s ∈ f := by
 
 end Principal
 
+@[expose] public def map (f: α -> β) (F: Filter α) : Filter β where
+  toSet := F.toSet.preimage (Set.preimage f)
+  mem_min {a b} ha hb := by
+    show Set.preimage f a ∩ (Set.preimage f b) ∈ F
+    apply F.mem_inter
+    assumption
+    assumption
+  mem_ge {a b} ha a_le_b := by
+    show Set.preimage f b ∈ F
+    apply F.mem_super ha
+    intro; apply a_le_b
+
+@[expose] public def TendsTo (f: α -> β) (l₁: Filter α) (l₂: Filter β) := l₁.map f ≤ l₂
+
+@[expose] public def comap (f: α -> β) (F: Filter β) : Filter α where
+  toSet := { Mem s := ∃t ∈ F, t.preimage f ⊆ s }
+  mem_min {a b} ha hb := by
+    obtain ⟨ta, ta_mem, ha⟩ := ha
+    obtain ⟨tb, tb_mem, hb⟩ := hb
+    refine ⟨ta ∩ tb, ?_, ?_⟩
+    apply F.mem_inter <;> assumption
+    intro x hx
+    apply And.intro
+    apply ha; exact hx.left
+    apply hb; exact hx.right
+  mem_ge {a b} ha a_le_b := by
+    obtain ⟨t, t_mem, ha⟩ := ha
+    refine ⟨t, t_mem, ?_⟩
+    apply Set.sub_trans ha a_le_b
+
+@[expose] public def coprod (A: Filter α) (B: Filter β) : Filter (α × β) :=
+  A.comap Prod.fst ⊔ B.comap Prod.snd
+
+@[expose] public def prod (A: Filter α) (B: Filter β) : Filter (α × β) :=
+  A.comap Prod.fst ⊓ B.comap Prod.snd
+
+@[expose] public def pi {ι: Type*} {α: ι -> Type*} (F: ∀i, Filter (α i)) : Filter (∀i, α i) :=
+  ⨅i, (F i).comap (· i)
+
+@[expose] public def cosum (A: Filter α) (B: Filter β) : Filter (α ⊕ β) :=
+  A.map Sum.inl ⊓ B.map Sum.inr
+
+@[expose] public def sum (A: Filter α) (B: Filter β) : Filter (α ⊕ β) :=
+  A.map Sum.inl ⊔ B.map Sum.inr
+
+@[expose] public def sigma {ι: Type*} {α: ι -> Type*} (F: ∀i, Filter (α i)) : Filter (Σi, α i) :=
+  ⨆i, (F i).map (⟨i, ·⟩)
+
 end Filter
