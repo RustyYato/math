@@ -90,32 +90,54 @@ public theorem collect_tsum
     (n := Fintype.card ι₀) (m := Fintype.card ι₁)
     (fun i => f (Bijection.congr_sum f₀ f₁ i))
 
-theorem fin_mem_collect_iff (f: Fin n -> α) : x ∈ ⋃₀i, f i ↔ ∃i, f i = x := by
-  induction n with
+theorem mem_fin_collect_iff (f: Fin n -> α) : ∀x, x ∈ collect f ↔ ∃i, f i = x := by
+  intro x; induction n with
   | zero =>
     rw [collect_empty]
-    apply Iff.intro nofun nofun
-  | succ n ih =>
-    simp [collect_succ]
     apply Iff.intro
-    · intro h; rcases h with h | h
-      exists 0; symm; assumption
-      have ⟨i, hi⟩ := (ih _).mp h
-      exact ⟨_, hi⟩
-    · intro ⟨i, hi⟩
-      cases i using Fin.cases
-      left; exact hi.symm
-      right; apply (ih _).mpr
-      refine ⟨_, by assumption⟩
-public theorem mem_collect_iff [Fintype ι] (f: ι -> α) : x ∈ ⋃₀i, f i ↔ ∃i, f i = x := by
-  induction Fintype.toBijection ι using Squash.ind with | _ bij =>
-  rw [collect_bij (bij := bij)]
-  apply Iff.trans (fin_mem_collect_iff _)
+    nofun; nofun
+  | succ n ih =>
+    rw [collect_succ]
+    simp only [Multiset.mem_cons, ih]
+    apply Iff.intro
+    intro h; rcases h with h | ⟨i, hi⟩
+    exists 0; symm; assumption
+    exists i.succ
+    intro ⟨i, hi⟩; cases i using Fin.cases with
+    | zero => left; symm; assumption
+    | succ i => right; exists i
+public theorem mem_collect_iff {ft: Fintype ι} (f: ι -> α) : ∀x, x ∈ collect f ↔ ∃i, f i = x := by
+  induction ft.toBijection using Squash.ind with | _ bij =>
+  intro x; rw [collect_bij _ bij]
+  apply (mem_fin_collect_iff _ _).trans
   apply Iff.intro
-  intro ⟨i, h⟩; exists bij i
-  intro ⟨i, h⟩; obtain ⟨i, rfl⟩ := bij.surj i; exists i
+  · intro ⟨i, hi⟩
+    exact ⟨_, hi⟩
+  · intro ⟨i, hi⟩
+    obtain ⟨_, rfl⟩ := bij.surj i
+    exact ⟨_, hi⟩
+theorem fin_collect_embedding (f: Fin n -> α) (hf: Function.Injective f) : (collect f).Nodup := by
+  induction n with
+  | zero => rw [collect_empty]; apply List.nodup_nil
+  | succ n ih =>
+    rw [collect_succ]
+    apply (Multiset.nodup_cons _ _).mpr
+    rw [mem_fin_collect_iff]
+    apply And.intro
+    · intro ⟨i, hi⟩
+      nomatch hf hi
+    · apply ih
+      apply Function.Injective.comp
+      assumption
+      intro _ _; exact Fin.succ_inj.mp
+public theorem collect_embedding {ft: Fintype ι} (f: ι -> α) (hf: Function.Injective f) : (collect f).Nodup := by
+  induction ft.toBijection using Squash.ind with | _ bij =>
+  rw [collect_bij _ bij]; apply fin_collect_embedding
+  apply Function.Injective.comp
+  assumption
+  exact bij.inj
 public theorem mem_collect [Fintype ι] (f: ι -> α) : f i ∈ ⋃₀i, f i := by
-  apply (mem_collect_iff _).mpr
+  apply (mem_collect_iff _ _).mpr
   exists i
 
 public theorem Infinite.of_surj [ExcludedMiddleEq β] [Infinite β] (f: Surjection α β) : Infinite α where
@@ -124,7 +146,7 @@ public theorem Infinite.of_surj [ExcludedMiddleEq β] [Infinite β] (f: Surjecti
     obtain ⟨ft⟩ := finite
     let all := ⋃₀i, f i
     have (b: β) : b ∈ all := by
-      apply (mem_collect_iff _).mpr
+      apply (mem_collect_iff _ _).mpr
       apply f.surj
     replace all : ∃as: Multiset β, ∀a, a ∈ as := ⟨all, this⟩
     obtain ⟨all, hall⟩ := all
