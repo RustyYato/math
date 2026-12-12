@@ -193,7 +193,9 @@ public class IsSetoid (r: α -> α -> Prop) extends IsRefl r, IsSymm r, IsTrans 
 public class IsConnected (R: α -> α -> Prop) (E: outParam <| α -> α -> Prop) where
   connected (a b: α) : R a b ∨ E a b ∨ R b a
 
-export IsConnected (connected)
+public theorem connected
+  (R: α -> α -> Prop) {E: α -> α -> Prop} [IsConnected R E] (a b: α) : R a b ∨ E a b ∨ R b a :=
+  IsConnected.connected _ _
 
 public class IsAntisymm (R: α -> α -> Prop) (E: outParam <| α -> α -> Prop) where
   antisymm (a b: α) : R a b -> R b a -> E a b

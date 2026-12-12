@@ -55,7 +55,7 @@ variable [LE α] [LT α]
 public theorem le_refl [IsPreorder α] (a: α) : a ≤ a := refl _
 public theorem le_trans [IsPreorder α] {a b c: α} : a ≤ b -> b ≤ c -> a ≤ c := htrans
 public theorem le_antisymm [IsPartialOrder α] {a b: α} : a ≤ b -> b ≤ a -> a = b := antisymm _ _
-public theorem lt_connected [IsLinearOrder α] (a b: α) : a < b ∨ a = b ∨ b < a := connected _ _
+public theorem lt_connected [IsLinearOrder α] (a b: α) : a < b ∨ a = b ∨ b < a := connected _ _ _
 
 public theorem le_of_lt [IsLawfulLT α] {a b: α} (h: a < b) : a ≤ b := (lt_iff_le_and_not_ge.mp h).left
 public theorem not_ge_of_lt [IsLawfulLT α] {a b: α} (h: a < b) : ¬b ≤ a := (lt_iff_le_and_not_ge.mp h).right

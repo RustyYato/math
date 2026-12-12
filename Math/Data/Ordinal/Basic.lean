@@ -3,6 +3,8 @@ module
 public import Math.Data.Ordinal.Defs
 public import Math.Order.InitialSeg.Defs
 
+import Math.Data.Equiv.Basic
+
 namespace Math.Ordinal
 
 section
@@ -347,7 +349,7 @@ def map_lex (fr: r ≃r r') (fs: s ≃r s') : Sum.Lex r s ≼i Sum.Lex r' s' whe
     rename_i x
     exists .inl (fr.symm x); simp
 
-public def add : Ordinal.{u} -> Ordinal.{u} -> Ordinal.{u} :=
+@[expose] public def add : Ordinal.{u} -> Ordinal.{u} -> Ordinal.{u} :=
   lift₂ (fun a b => type (Sum.Lex a b)) <| by
     intro _ _ _ _ r s r' s' _ _ _ _ h g
     apply sound; apply RelEquiv.antisymm
@@ -672,5 +674,77 @@ public instance [LEM] : IsLattice Ordinal.{u} where
         dsimp at h
         exact (Embedding.coe fr).inj (min_ty.mk.inj h).left
     }
+
+end
+
+section
+
+public instance
+  {r: α -> α -> Prop} {s: β -> β -> Prop} [IsWellOrder r] [IsWellOrder s]
+  : IsWellOrder (Prod.Lex r s) where
+  connected a b := by
+    rcases connected r a.fst b.fst with h | h | h
+    · left; apply Prod.Lex.left
+      assumption
+    · obtain ⟨x, a⟩ := a
+      obtain ⟨y, b⟩ := b
+      dsimp at h
+      subst y
+      rcases connected s a b with h | h | h
+      · left; apply Prod.Lex.right
+        assumption
+      · right; left; congr
+      · right; right; apply Prod.Lex.right
+        assumption
+    · right; right; apply Prod.Lex.left
+      assumption
+  htrans {a b c} h g := by
+    cases h
+    · apply Prod.Lex.left
+      cases g; apply htrans <;> assumption
+      assumption
+    · cases g; apply Prod.Lex.left; assumption
+      apply Prod.Lex.right; apply htrans <;> assumption
+  wf := by
+    apply WellFounded.intro
+    intro (a, b)
+    induction a using wf_induction r generalizing b with
+    | _ a iha =>
+    induction b using wf_induction s with
+    | _ b ihb =>
+    apply Acc.intro
+    intro (c, d) h; cases h
+    apply iha; assumption
+    apply ihb; assumption
+
+@[expose] public def mul : Ordinal -> Ordinal -> Ordinal :=
+  lift₂ (fun r s => type (Prod.Lex r s)) <| by
+    intro A B C D r₀ s₀ r₁ s₁ _ _ _ _ h g
+    apply sound
+    refine {
+      toEquiv := Equiv.congr_prod h.toEquiv g.toEquiv
+      map_rel_iff := ?_
+    }
+    intro (a, b) (c, d)
+    unfold Equiv.congr_prod; dsimp
+    show _ ↔ Prod.Lex r₁ s₁ (h a, g b) (h c, g d)
+    apply Iff.intro
+    intro r
+    · cases r; apply Prod.Lex.left; apply map_rel; assumption
+      apply Prod.Lex.right; apply map_rel; assumption
+    · intro r
+      rw [←h.apply_symm a, ←h.apply_symm c,
+        ←g.apply_symm b,←g.apply_symm d]
+      revert r
+      generalize h a = a₀
+      generalize h c = c₀
+      generalize g b = b₀
+      generalize g d = d₀
+      intro r
+      cases r; apply Prod.Lex.left; apply map_rel; assumption
+      apply Prod.Lex.right; apply map_rel; assumption
+
+public instance : Mul Ordinal where
+  mul := mul
 
 end
