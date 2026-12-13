@@ -754,19 +754,162 @@ public instance (r: α -> α -> Prop) [IsWellOrder r] : IsWellOrder (fun a b: UL
     injective := Equiv.ulift.inj
   }
 
+public def _root_.Math.RelEquiv.congr_ulift (h: r ≃r s) :
+  (fun a b: ULift _ => r a.down b.down) ≃r (fun a b: ULift _ => s a.down b.down) where
+  toEquiv := Equiv.congr_ulift h.toEquiv
+  map_rel_iff := map_rel_iff h
+
+public def _root_.Math.RelEquiv.ulift :
+  (fun a b: ULift α => r a.down b.down) ≃r r where
+  toEquiv := Equiv.ulift
+  map_rel_iff := Iff.rfl
+
+@[pp_with_univ]
 public def ulift.{v, u} : Ordinal.{u} -> Ordinal.{max u v} :=
   lift (fun r => type <| fun a b: ULift _ => r a.down b.down) <| by
     intro A B r s _ _ h
     apply sound
-    exact {
-      toEquiv := Equiv.congr_ulift h.toEquiv
-      map_rel_iff := map_rel_iff h
-    }
+    apply RelEquiv.congr_ulift
+    assumption
+
+@[simp] public theorem ulift_type {r: α -> α -> Prop} [IsWellOrder r] : ulift (type r) = type (fun a b: ULift α => r a.down b.down) := lift_type _ _ _ _
+
+@[simp] public theorem rank_ulift {α: Type u} {r: α -> α -> Prop} [IsWellOrder r] {a: α} :
+  rank (fun a b: ULift _ => r a.down b.down) (ULift.up.{v, u} a) = (rank r a).ulift := by
+  unfold ulift rank; rw [lift_type]
+  apply sound
+  exact {
+    toFun | ⟨⟨x⟩, hx⟩ => ⟨x, hx⟩
+    invFun | ⟨x, hx⟩ => ⟨⟨x⟩, hx⟩
+    leftInv _ := rfl
+    rightInv _ := rfl
+    map_rel_iff := Iff.rfl
+  }
+
+@[simp] public theorem rank_hom_ulift {α: Type u} {r: α -> α -> Prop} [IsWellOrder r] {a: α} :
+  rank_hom (fun a b: ULift _ => r a.down b.down) (ULift.up.{v, u} a) = (rank_hom r a).ulift := by
+  apply rank_ulift
+
+@[simp] public theorem ulift_lt_ulift_iff {a b: Ordinal.{u}} : a < b ↔ ulift a < ulift.{v} b := by
+  induction a with | @type α r =>
+  induction b with | @type β s =>
+  apply type_lt_type.trans
+  rw [ulift_type, ulift_type]
+  apply Iff.trans _ type_lt_type.symm
+  apply Iff.intro
+  · intro ⟨f⟩
+    refine ⟨{
+      toFun x := ⟨f x.down⟩
+      map_rel_iff := map_rel_iff f
+      isPrinciple := ?_
+    }⟩
+    have ⟨top, htop⟩ := f.isPrinciple
+    exists ⟨top⟩
+    intro ⟨b⟩
+    dsimp; apply Iff.trans (htop b)
+    apply Iff.intro
+    intro ⟨x, hx⟩
+    exists ⟨x⟩; dsimp; congr
+    intro ⟨⟨x⟩, hx⟩
+    exists x; dsimp; congr
+    cases hx; rfl
+  · intro ⟨f⟩
+    refine ⟨{
+      toFun x := (f ⟨x⟩).down
+      map_rel_iff := map_rel_iff f
+      isPrinciple := ?_
+    }⟩
+    have ⟨⟨top⟩, htop⟩ := f.isPrinciple
+    exists top
+    intro b
+    apply Iff.trans (htop ⟨b⟩)
+    apply Iff.intro
+    intro ⟨x, hx⟩
+    exists x.down; dsimp; congr
+    intro ⟨x, hx⟩
+    exists ⟨x⟩; dsimp; congr
+    cases hx; rfl
 
 @[expose] public def natCast (n: ℕ) := type (· < ·: Fin n -> Fin n -> Prop)
-@[expose] public def omega := type (· < ·: Nat -> Nat -> Prop)
+@[expose] public def omega₀ := type (· < ·: Nat -> Nat -> Prop)
+@[expose] public def omega.{u} := type (fun a b => a.down < b.down: ULift.{u} Nat -> ULift Nat -> Prop)
+
+scoped notation "ω" => omega
 
 public instance : NatCast Ordinal.{u} where
   natCast := ulift ∘ natCast
+
+@[simp] public theorem rank_hom_omega₀ : rank_hom (fun a b: ℕ => a < b) n = natCast n := by
+  apply sound; exact {
+    toFun x := ⟨x.1, x.2⟩
+    invFun x := ⟨x.1, x.2⟩
+    leftInv _ := rfl
+    rightInv _ := rfl
+    map_rel_iff := Iff.rfl
+  }
+@[simp] public theorem rank_hom_omega {n: ULift ℕ} : rank_hom (fun a b: ULift _ => a.down < b.down) n = n.down := by
+  rw [rank_hom_ulift, rank_hom_omega₀]; rfl
+
+public theorem natCast_lt_omega (n: ℕ) : n < ω := by
+  show ulift (type _) < _
+  rw [ulift_type]
+  apply type_lt_type.mpr
+  refine ⟨?_⟩
+  apply RelEquiv.congr_princ RelEquiv.ulift.symm RelEquiv.ulift.symm _
+  refine {
+    toFun := Fin.val
+    map_rel_iff := Iff.rfl
+    isPrinciple := ?_
+  }
+  exists n
+  intro a; apply Iff.intro
+  intro h; exists ⟨a, h⟩
+  rintro ⟨a, rfl⟩
+  exact a.isLt
+
+public theorem lt_omega_iff : ∀{x}, x < ω ↔ ∃n: ℕ, x = n := by
+  intro h; induction h with | @type α r =>
+  -- apply Iff.trans type_lt_type
+  apply Iff.intro
+  · intro h
+    have ⟨f⟩ := type_lt_type.mp h
+    have ⟨n, hn⟩ := (f.trans_init (.of_eqv RelEquiv.ulift)).isPrinciple
+    exists n
+    have (x: Fin n) : exists_unique fun a: α => f a = ⟨x.val⟩ := by
+      have ⟨v, hv⟩ := (hn x).mp x.isLt
+      exists v
+      dsimp
+      have : f v = ⟨x.val⟩ := ?_
+      apply And.intro
+      · assumption
+      · intro b hb
+        rw [←this] at hb
+        exact f.toInitialSeg.inj hb.symm
+      · replace hv : (f v).down = x.val := hv
+        rw [←hv]
+    replace this := Classical.axiomOfUniqueChoice this
+    obtain ⟨inv, hinv, inv_unique⟩ := this; clear inv_unique
+    show _ = ulift _; unfold natCast
+    rw [ulift_type]
+    apply sound
+    apply RelEquiv.trans _ RelEquiv.ulift.symm
+    exact {
+      toFun a := {
+        val := (f a).down
+        isLt := by
+          apply (hn (f a).down).mpr
+          apply Set.mem_range'
+      }
+      invFun a := inv a
+      leftInv x := by dsimp; congr; rw [hinv]
+      rightInv x := by
+        dsimp; congr
+        apply f.toInitialSeg.inj
+        show f (inv _) = f x
+        rw [hinv]
+      map_rel_iff := map_rel_iff f
+    }
+  · intro ⟨n, hn⟩; rw [hn]
+    apply natCast_lt_omega
 
 end

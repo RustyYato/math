@@ -52,6 +52,10 @@ public instance
     nomatch irrefl (hf ▸ map_rel f h); rfl
     nomatch irrefl (hf ▸ map_rel f h)
 
+public theorem InitialSeg.inj
+  [IsConnected r (· = ·)]
+  [IsIrrefl s] (f: r ≼i s) : Function.Injective f := EmbeddingLike.coeInjective f
+
 @[ext] public theorem InitialSeg.ext {r: α -> α -> Prop} (f g: r ≼i s) (h: ∀i: α, f i = g i) : f = g :=
   DFunlike.ext _ _ h
 @[ext] public theorem PrincipleSeg.ext {r: α -> α -> Prop} (f g: r ≺i s) (h: ∀i: α, f i = g i) : f = g :=
