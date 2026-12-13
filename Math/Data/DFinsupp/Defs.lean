@@ -1,6 +1,6 @@
 module
 
-public import Math.Data.Multiset.Defs
+public import Math.Data.Finset.Defs
 public import Math.Logic.Funlike
 import Math.Tactic.Basic
 
@@ -124,5 +124,39 @@ public theorem ind
     simp; apply And.intro
     apply Ne.symm; assumption
     assumption
+
+variable [∀i, DecidableEq (α i)]
+
+public def exact_support (f: DFinsupp α) : Finset I :=
+  f.support.liftOn (fun supp => {
+    toMultiset := supp.val.eraseDups.filter fun i => f i ≠ 0
+    nodup := by
+      apply Multiset.nodup_filter
+      apply Multiset.nodup_eraseDups
+  }) <| by
+    intro a b h; dsimp
+    ext i; change i ∈ Multiset.filter _ _ ↔ i ∈ Multiset.filter _ _
+    simp [Multiset.mem_eraseDups]; intro hi; clear h
+    apply Iff.intro
+    · intro ha; apply Decidable.byContradiction
+      intro hb
+      have := b.property i hb
+      contradiction
+    · intro hb; apply Decidable.byContradiction
+      intro ha
+      have := a.property i ha
+      contradiction
+
+public theorem mem_exact_support {f: DFinsupp α} : ∀{i}, i ∈ f.exact_support ↔ f i ≠ 0 := by
+  obtain ⟨f, supp⟩ := f
+  induction supp using Squash.ind with | _ supp =>
+  intro i;
+  show i ∈ Multiset.filter _ _ ↔ f i ≠ _
+  simp [Multiset.mem_eraseDups]
+  apply Iff.intro And.right
+  intro h; apply And.intro _ h
+  apply Decidable.byContradiction
+  intro g; apply h; apply supp.property
+  assumption
 
 end DFinsupp
