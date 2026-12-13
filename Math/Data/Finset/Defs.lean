@@ -160,7 +160,7 @@ public def insert_unique (s: Finset α) (a: α) (ha: a ∉ s) : Finset α where
     apply (Multiset.nodup_cons _ _).mpr
     exact And.intro ha s.nodup
 
-@[simp] public theorem mem_insert_unique [DecidableEq α] {a: α} {s: Finset α} {ha: a ∉ s} : ∀{x}, x ∈ s.insert_unique a ha ↔ x = a ∨ x ∈ s := by
+@[simp] public theorem mem_insert_unique {a: α} {s: Finset α} {ha: a ∉ s} : ∀{x}, x ∈ s.insert_unique a ha ↔ x = a ∨ x ∈ s := by
   intro x; change x ∈ Multiset.cons _ _ ↔ _
   simp; rfl
 
