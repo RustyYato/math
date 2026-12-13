@@ -161,6 +161,16 @@ public def map (f: α -> β) : Multiset α -> Multiset β :=
     apply List.perm_map
     assumption
 
+public theorem nodup_map {f: α -> β} (hf: Function.Injective f) {ms: Multiset α} :
+  ms.Nodup -> (ms.map f).Nodup  := by
+  induction ms using ind
+  apply List.nodup_map; assumption
+
+public theorem mem_map {f: α -> β} {ms: Multiset α} :
+  ∀{x}, x ∈ ms.map f ↔ ∃a ∈ ms, f a = x := by
+  induction ms using ind; intro
+  apply List.mem_map
+
 @[simp] public theorem map_nil (f: α -> β) : map f nil = nil := rfl
 @[simp] public theorem map_cons (f: α -> β) (a: α) (as: Multiset α) : map f (a::ₘas) = f a::ₘmap f as := by
   induction as using ind

@@ -121,6 +121,15 @@ public instance : EmptyCollection (Finset α) where
 
 @[simp] public theorem not_mem_empty (a: α) : a ∉ (∅: Finset α) := nofun
 
+public theorem card_eq_zero {s: Finset α} : s.card = 0 ↔ s = ∅ := by
+  symm; apply Iff.intro
+  intro rfl; rfl
+  intro h
+  obtain ⟨⟨s⟩, hs⟩ := s
+  induction s using Quotient.ind with | _ l =>
+  cases List.length_eq_zero_iff.mp h
+  rfl
+
 public theorem eq_union_of_superset [DecidableEq α] {a b: Finset α} (h: a ⊆ b) : ∃k: Finset α, b = a ∪ k ∧ ∀x, x ∉ a ∩ k := by
   exists b \ a
   apply And.intro

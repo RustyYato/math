@@ -3,6 +3,9 @@ module
 public import Math.Data.Ordinal.Basic
 public import Math.Data.Finset.Basic
 
+import Math.Data.Set.Defs
+import Math.Order.Set
+
 namespace Math.Ordinal
 
 variable {α β: Type*} {r: α -> α -> Prop} {s: β -> β -> Prop}
@@ -151,7 +154,7 @@ public instance : IsTrans (Rel r s) where
       assumption
 
 omit [IsWellOrder s] in
-theorem exists_max_non_zero (a: FiniteSupportFunction r s) (ne_bot: ∃ i b, s b (a i)) : ∃max, ∀j, r max j -> ∀b, ¬s b (a j) := by
+theorem exists_max_non_zero (a: FiniteSupportFunction r s) (ne_bot: ∃ i b, s b (a i)) : ∃max, (∃b, s b (a max)) ∧ ∀j, r max j -> ∀b, ¬s b (a j) := by
   have ⟨t, ht⟩ : ∃t, a.support ⊆ t := ⟨_, fun _ => id⟩
   obtain ne_bot : ∃i b, s b (a i) := ne_bot
   obtain exists_max : ∃i, (∃b, s b (a i)) ∧
@@ -184,12 +187,91 @@ theorem exists_max_non_zero (a: FiniteSupportFunction r s) (ne_bot: ∃ i b, s b
           nomatch asymm i_lt_j x_lt_i
           exact h j hj i_lt_j b b_lt_aj
   obtain ⟨max, is_max, of_gt_max⟩ := exists_max; clear ne_bot
-  exists max
+  exists max; apply And.intro is_max
   intro j hj b hb
   refine of_gt_max j ?_ hj b hb
   apply ht
   apply (a.spec _).mp
   exists b
+
+open Classical.UniqueChoice
+
+theorem acc_of_le (m : α)
+  (below : ∀ g : FiniteSupportFunction r s, (∀ y ∈ g.support, r y m) → Acc (Rel r s) g)
+  (f : FiniteSupportFunction r s) (hf : ∀ y ∈ f.support, ¬ r m y) :
+  Acc (Rel r s) f := by
+  have ⟨bot, ⟨h', not_lt_bot⟩, h⟩ := exists_unique_min (P := fun _ => True) s ⟨f m, True.intro⟩
+  replace not_lt_bot :∀x, ¬s x bot := fun x => not_lt_bot x True.intro; clear h h'
+  let erase (g: FiniteSupportFunction r s) : FiniteSupportFunction r s := {
+    toFun i := if i = m then bot else g i
+    support := g.support \ {m}
+    spec x := by
+      simp; apply flip Iff.trans
+      symm; apply and_congr (g.spec x).symm Iff.rfl
+      apply Iff.intro
+      intro ⟨b, hb⟩
+      split at hb; nomatch not_lt_bot _ hb
+      apply And.intro
+      exists b; assumption
+      intro ⟨⟨b, hb⟩, h⟩
+      exists b; rwa [ite_eq_right h]
+  }
+  have acc_erase (g: FiniteSupportFunction r s) (hg : ∀ y ∈ g.support, ¬ r m y)
+    : Acc (Rel r s) (erase g) := by
+    apply below
+    intro x hx; simp [erase] at hx
+    obtain ⟨x_in_supp, _⟩ := hx
+    rcases connected r x m with _ | _ | h
+    assumption
+    contradiction
+    nomatch hg x x_in_supp h
+  clear below
+  suffices key : ∀ v t, Acc (Rel r s) t → ∀ g : FiniteSupportFunction r s,
+      (∀ y ∈ g.support, ¬ r m y) → g m = v → erase g = t → Acc (Rel r s) g from
+    key _ _ (acc_erase f hf) f hf rfl rfl
+  clear f hf; intro v
+  induction v using wf_induction s with
+  | _ v ihv =>
+  intro t ht
+  induction ht with
+  | _ t ht iht =>
+  rename_i t'
+  intro g g_supp gm_eq_v erase_g_eq_t
+  apply Acc.intro
+  intro g' ⟨z, g'z_lt_gz, of_gt_z⟩
+  rcases connected r m z with m_lt_z | m_eq_z | z_lt_m
+  · nomatch g_supp _ ((g.spec z).mp ⟨_, g'z_lt_gz⟩) m_lt_z
+  · subst z
+    have : ∀ (y : α), y ∈ g'.support → ¬r m y := by
+      intro x hx m_lt_x
+      apply g_supp x _ m_lt_x
+      apply (g.spec _).mp
+      have ⟨v, hv⟩ := (g'.spec _).mpr hx
+      exists v; show s v (g x); rwa [←of_gt_z]
+    apply ihv (g' m) (gm_eq_v ▸ g'z_lt_gz) (erase g') ?_
+    · assumption
+    · rfl
+    · rfl
+    · apply acc_erase
+      assumption
+  · have : ∀ (y : α), y ∈ g'.support → ¬r m y := by
+      intro x hx m_lt_x
+      apply g_supp x _ m_lt_x
+      apply (g.spec _).mp
+      have ⟨v, hv⟩ := (g'.spec _).mpr hx
+      exists v; show s v (g x); rwa [←of_gt_z]
+      apply htrans <;> assumption
+    refine iht (erase g') ?_ g' this ((of_gt_z m z_lt_m).trans gm_eq_v) rfl
+    subst t
+    exists z; apply And.intro
+    · show s (if _ then _ else _) (if _ then _ else _)
+      rwa [ite_eq_right ?ne, ite_eq_right ?ne]
+      intro rfl; nomatch irrefl z_lt_m
+    · intro x hx
+      unfold erase
+      show (if _ then _ else _) = (if _ then _ else _)
+      split; rfl; apply of_gt_z
+      assumption
 
 public instance : IsWellOrder (Rel r s) where
   wf := by
@@ -199,27 +281,95 @@ public instance : IsWellOrder (Rel r s) where
       intro b ⟨x, h, _⟩
       nomatch eq_bot x _ h
     · simp only [LEM.not_forall, LEM.not_not] at ne_bot
-      have ⟨max, of_gt_max⟩ := exists_max_non_zero a ne_bot; clear ne_bot
-      have ⟨bot, hbot⟩ : ∃bot, ∀b, ¬s b bot := by
-        clear of_gt_max
-        induction a max using wf_induction s with
-        | _ a ih =>
-        rcases em (∃b, s b a) with ⟨b, hb⟩ | h
-        apply ih b hb
-        exists a; intro b hb; apply h; exists b
+      have ⟨max, is_max, of_gt_max⟩ := exists_max_non_zero a ne_bot; clear ne_bot
       induction max using wf_induction r generalizing a with
       | _ max ih =>
-      induction ha:a max using wf_induction s generalizing a with
-      | _ max ih' =>
-      subst ha; apply Acc.intro
-      intro b ⟨x, bx_lt_ax, of_gt_x⟩
-      rcases connected r max x with max_lt_x | max_eq_x | x_lt_max
-      · nomatch of_gt_max x max_lt_x _ bx_lt_ax
-      · subst x
-        apply ih' _ bx_lt_ax _ _ rfl
-        intro j max_lt_j c
-        rw [of_gt_x]; apply of_gt_max
-        assumption; assumption
-      · sorry
+      apply acc_of_le max _ _
+      · intro y hy max_lt_y
+        have ⟨_, hb⟩ := (a.spec _).mpr hy
+        exact of_gt_max y max_lt_y _ hb
+      intro g hg
+      rcases em (∀i b, ¬s b (g i)) with eq_bot | ne_bot
+      · apply Acc.intro
+        intro b ⟨x, h, _⟩
+        nomatch eq_bot x _ h
+      simp only [LEM.not_forall, LEM.not_not] at ne_bot
+      have ⟨max', is_max', of_gt_max'⟩ := exists_max_non_zero g ne_bot; clear ne_bot
+      apply ih max'
+      · rcases connected r max' max with _ | rfl | max_lt_max'
+        assumption
+        · exfalso
+          nomatch irrefl <| hg _ ((g.spec _).mp is_max')
+        · exact hg _ ((g.spec _).mp is_max')
+      · assumption
+      · assumption
+
+variable {α₀ β₀ α₁ β₁: Type*}
+  {r₀: α₀ -> α₀ -> Prop} {r₁: α₁ -> α₁ -> Prop}
+  {s₀: β₀ -> β₀ -> Prop} {s₁: β₁ -> β₁ -> Prop}
+  (h: r₀ ≃r r₁) (g: s₀ ≃r s₁)
+
+def map_fsf : Rel r₀ s₀ →r Rel r₁ s₁ where
+  toFun f := {
+    toFun := g ∘ f ∘ h.symm
+    support := {
+      toMultiset := f.support.toMultiset.map h
+      nodup := by
+        apply Multiset.nodup_map
+        exact h.inj; exact f.support.nodup
+    }
+    spec x := by
+      apply Iff.trans _ Multiset.mem_map.symm
+      show _ ↔ ∃a ∈ f.support, _
+      simp [←f.spec]
+      apply Iff.intro
+      · intro ⟨b, hb⟩
+        exists h.symm x
+        apply And.intro
+        exists g.symm b
+        apply map_rel_rev g; simpa
+        simp
+      · rintro ⟨a, ⟨b, _⟩, rfl⟩
+        refine ⟨g b, ?_⟩
+        simp; apply map_rel; assumption
+  }
+  map_rel_iff {a b} := by
+    apply Iff.intro
+    · intro ⟨x, ax_lt_bx, of_gt_x⟩
+      exists h x
+      change s₁ (g (a (h.symm _))) (g (b (h.symm _))) ∧ ∀y, r₁ (h x) y -> g (a _) = g (b _)
+      apply And.intro
+      apply map_rel; simpa
+      intro y hy
+      congr 1; rw [of_gt_x]
+      apply map_rel_rev h; simpa
+    · intro ⟨x, ax_lt_bx, of_gt_x⟩
+      exists h.symm x
+      apply And.intro
+      apply map_rel_rev g; assumption
+      intro y hy; apply g.inj
+      rw [←h.apply_symm y]
+      apply of_gt_x
+      apply map_rel_rev h.symm
+      simpa
+
+omit [LEM] in
+theorem apply_map_fsf : (map_fsf h g f: _ -> _) = g ∘ f ∘ h.symm := rfl
+
+public def pow : Ordinal -> Ordinal -> Ordinal :=
+  lift₂ (fun r s => type (Rel r s)) <| by
+    intro A B C D r₀ s₀ r₁ s₁ _ _ _ _ h g
+    apply sound
+    exact {
+      toRelHom := map_fsf h g
+      invFun := map_fsf h.symm g.symm
+      leftInv f := by dsimp; ext c; simp [apply_map_fsf]
+      rightInv f := by dsimp; ext c; simp [apply_map_fsf]
+    }
+
+public instance : Pow Ordinal Ordinal where
+  pow := pow
+public instance : Pow Ordinal.{u} ℕ where
+  pow a n := pow a n
 
 end FiniteSupportFunction

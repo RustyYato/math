@@ -615,3 +615,13 @@ public instance
   [EmbeddingLike F α β]
   [IsRelHom F r s] : CoeOut F (r ↪r s) where
   coe := RelEmbedding.coe
+
+public instance : IsWellOrder (α := ℕ) (· < ·) where
+  htrans := Nat.lt_trans
+  connected := Nat.lt_trichotomy
+public instance : IsWellOrder (α := Fin n) (· < ·) :=
+  RelEmbedding.liftWellOrder (s := (· < ·: ℕ -> ℕ -> Prop)) {
+    toFun := Fin.val
+    injective {_ _} := Fin.val_inj.mp
+    map_rel_iff := Iff.rfl
+  }

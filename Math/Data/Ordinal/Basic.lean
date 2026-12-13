@@ -747,4 +747,26 @@ public instance
 public instance : Mul Ordinal where
   mul := mul
 
+public instance (r: α -> α -> Prop) [IsWellOrder r] : IsWellOrder (fun a b: ULift α => r a.down b.down) :=
+  RelEmbedding.liftWellOrder (s := r) {
+    toFun := ULift.down
+    map_rel_iff := Iff.rfl
+    injective := Equiv.ulift.inj
+  }
+
+public def ulift.{v, u} : Ordinal.{u} -> Ordinal.{max u v} :=
+  lift (fun r => type <| fun a b: ULift _ => r a.down b.down) <| by
+    intro A B r s _ _ h
+    apply sound
+    exact {
+      toEquiv := Equiv.congr_ulift h.toEquiv
+      map_rel_iff := map_rel_iff h
+    }
+
+@[expose] public def natCast (n: ℕ) := type (· < ·: Fin n -> Fin n -> Prop)
+@[expose] public def omega := type (· < ·: Nat -> Nat -> Prop)
+
+public instance : NatCast Ordinal.{u} where
+  natCast := ulift ∘ natCast
+
 end

@@ -36,7 +36,7 @@ public def rec {motive: Ordinal -> Sort*} (type: ∀{A: Type u} (r: A -> A -> Pr
 public theorem sound {A B: Type u} {r: A -> A -> Prop} {s: B -> B -> Prop} [IsWellOrder r] [IsWellOrder s] : r ≃r s -> type r = type s := Quotient.sound ∘ Nonempty.intro
 public def lift
   (f: ∀{A: Type u} (r: A -> A -> Prop) [IsWellOrder r], α)
-  (hf: ∀{A B: Type u} (r: A -> A -> Prop) (s: B -> B -> Prop) [IsWellOrder r] [IsWellOrder s], A ≃ B -> f r = f s)
+  (hf: ∀{A B: Type u} (r: A -> A -> Prop) (s: B -> B -> Prop) [IsWellOrder r] [IsWellOrder s], r ≃r s -> f r = f s)
   (a: Ordinal.{u}) : α := Quotient.lift (fun A: WellOrder => f A.Rel) (by
     intro A B ⟨h⟩
     exact hf _ _ h) a
