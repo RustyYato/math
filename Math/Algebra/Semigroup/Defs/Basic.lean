@@ -157,9 +157,13 @@ public instance : IsLeftCancel₀ ℤ where
   of_mul_left₀ h := (Int.mul_eq_mul_left_iff h).mp
 public instance : IsRightCancel₀ ℤ := inferInstance
 
-public instance : IsLeftAddCancel ℕ where
-  of_add_left := Nat.add_left_cancel
-public instance : IsRightAddCancel ℕ := inferInstance
+public instance : IsRightAddCancel ℕ where
+  of_add_right {k a b} h := by
+    induction k with
+    | zero => assumption
+    | succ k ih =>
+      exact ih (Nat.succ.inj h)
+public instance : IsLeftAddCancel ℕ := inferInstance
 public instance : IsLeftAddCancel ℤ where
   of_add_left := Int.add_left_cancel
 public instance : IsRightCancel₀ ℤ := inferInstance

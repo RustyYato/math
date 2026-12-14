@@ -6,7 +6,7 @@ public import Math.Data.DFinsupp.Defs
 
 namespace Math
 
-public structure PrimeFactors where
+@[ext] public structure PrimeFactors where
   factors: List (ℕ × ℕ)
   factors_prime : ∀p ∈ factors, IsPrime p.1
   factors_sorted : factors.Pairwise (fun a b => a.1 < b.1)
@@ -135,7 +135,8 @@ public theorem merge_factors_cons_eq (h: a.1 = b.1): merge_factors (a::as) (b::b
   apply merge_factors_rec.go_eq
   rw [h]; apply Nat.lt_irrefl
   rw [h]; apply Nat.lt_irrefl
-
+public theorem merge_factors_cons_eq': merge_factors ((x, a)::as) ((x, b)::bs) = (x, a + b)::merge_factors as bs := by
+  rw [merge_factors_cons_eq]; rfl
 variable (as bs: List (ℕ × ℕ)) in
 inductive MemMergeFactors : ℕ × ℕ -> Prop where
 | left_only (a: ℕ × ℕ) : a ∈ as -> MemMergeFactors a
@@ -285,8 +286,12 @@ theorem List.mem_map {as: List α} {f: α -> β} : ∀{x}, x ∈ as.map f ↔ �
     exists a
 
 public instance : Pow PrimeFactors ℕ where
-  pow a n := {
-    factors := a.factors.map (fun a => (a.fst, a.snd + n))
+  pow a n :=
+  match n with
+  | 0 => 1
+  | n + 1 =>
+  {
+    factors := a.factors.map (fun a => (a.fst, a.snd * (n + 1)))
     factors_prime := by
       obtain ⟨as, prime_as, ha⟩ := a
       dsimp; clear ha
@@ -308,9 +313,195 @@ public instance : Pow PrimeFactors ℕ where
         assumption
     factors_pow_pos a ha := by
       obtain ⟨a', ha, rfl⟩ := List.mem_map.mp ha
-      dsimp; apply Nat.add_pos_left
+      dsimp; apply Nat.mul_pos
       apply a.factors_pow_pos
       assumption
+      apply Nat.zero_lt_succ
   }
+
+public instance : IsComm PrimeFactors where
+  mul_comm as bs := by
+    obtain ⟨as, ha₀, ha₁, ha₂⟩ := as
+    obtain ⟨bs, hb₀, hb₁, hb₂⟩ := bs
+    ext1; change merge_factors _ _ = merge_factors _ _
+    dsimp; clear ha₀ ha₁ ha₂ hb₀ hb₁ hb₂
+    induction as, bs using merge_factors_rec with
+    | nil_left => rw [merge_factors_nil_left, merge_factors_nil_right]
+    | nil_right => rw [merge_factors_nil_left, merge_factors_nil_right]
+    | cons_lt _ _ _ _ h =>
+      rw [merge_factors_cons_lt h, merge_factors_cons_gt h]
+      congr
+    | cons_gt _ _ _ _ h =>
+      rw [merge_factors_cons_lt h, merge_factors_cons_gt h]
+      congr
+    | cons_eq _ _ _ _ h  =>
+      rw [merge_factors_cons_eq h, merge_factors_cons_eq h.symm, add_comm]
+      congr
+
+instance : IsLawfulOne PrimeFactors where
+  mul_one _ := by rw [mul_comm]; rfl
+  one_mul a := rfl
+
+public instance : IsMonoid PrimeFactors where
+  mul_assoc a b c := by
+    ext1; show merge_factors (merge_factors a.factors b.factors) c.factors =  merge_factors a.factors (merge_factors b.factors c.factors)
+    generalize a.factors = as
+    generalize b.factors = bs
+    generalize c.factors = cs; clear a b c
+    induction as generalizing bs cs with
+    | nil => rfl
+    | cons a as iha =>
+    induction bs generalizing cs with
+    | nil => rfl
+    | cons b bs ihb =>
+    induction cs with
+    | nil => rw [merge_factors_nil_right, merge_factors_nil_right]
+    | cons c cs ihc =>
+      obtain ⟨a, va⟩ := a; obtain ⟨b, vb⟩ := b; obtain ⟨c, vc⟩ := c
+      rcases Nat.lt_trichotomy a b with a_lt_b | a_eq_b | b_lt_a
+      <;> rcases Nat.lt_trichotomy a c with a_lt_c | a_eq_c | c_lt_a
+      any_goals rcases Nat.lt_trichotomy b c with b_lt_c | rfl | c_lt_b
+      any_goals subst a_eq_b
+      any_goals subst a_eq_c
+      iterate 6 any_goals first
+        |rw [merge_factors_cons_lt a_lt_b]|rw [merge_factors_cons_lt a_lt_c]
+        |rw [merge_factors_cons_lt b_lt_c]|rw [merge_factors_cons_gt c_lt_a]
+        |rw [merge_factors_cons_gt b_lt_a]|rw [merge_factors_cons_gt c_lt_b]
+        |rw [iha]|rw [ihb]|rw [ihc]|rw [merge_factors_cons_eq']
+      · nomatch Nat.lt_asymm b_lt_c a_lt_b
+      · nomatch Nat.lt_asymm (Nat.lt_trans a_lt_b b_lt_c) c_lt_a
+      · rw [←ihc, merge_factors_cons_lt a_lt_b]
+      · rw [Nat.add_assoc]
+      · nomatch Nat.lt_irrefl _ c_lt_b
+      · nomatch Nat.lt_irrefl _ c_lt_a
+      · rw [←ihc, merge_factors_cons_eq']
+      · nomatch Nat.lt_asymm (Nat.lt_trans c_lt_b b_lt_a) a_lt_c
+      · nomatch Nat.lt_irrefl _ b_lt_a
+      · nomatch Nat.lt_asymm b_lt_a c_lt_b
+      · rw [←ihc, merge_factors_cons_gt b_lt_a]
+  pown_zero a := rfl
+  pown_succ a n := by
+    cases n with
+    | zero =>
+      change a ^ 1 = 1 * a; rw [one_mul]
+      ext1; change List.map _ _ = _
+      obtain ⟨a, h₀, h₁, h₂⟩ := a; dsimp
+      clear h₀ h₁ h₂
+      induction a with
+      | nil => rfl
+      | cons a as ih =>
+        show _::_ = _; congr
+        dsimp; rw [mul_one]
+    | succ n =>
+    obtain ⟨a, h₀, h₁, h₂⟩ := a
+    ext1; change List.map _ _ = merge_factors (List.map _ _) _
+    dsimp; clear h₀ h₁ h₂
+    induction a with
+    | nil => rfl
+    | cons a as ih =>
+      rw [List.map_cons, List.map_cons, merge_factors_cons_eq']
+      congr 1
+
+theorem merge_factors_lemma₀ (ha: ∀x ∈ as, 0 < x.snd) : merge_factors ks [] = merge_factors ks as -> as = [] := by
+  intro eq; rw [merge_factors_nil_right] at eq
+  induction ks, as using merge_factors_rec with
+  | nil_left => symm; assumption
+  | nil_right => rfl
+  | cons_lt k a ks as h ih =>
+    rw [merge_factors_cons_lt h] at eq
+    apply ih; assumption; exact  (List.cons.inj eq).right
+  | cons_gt k a ks as h ih =>
+    rw [merge_factors_cons_gt h] at eq
+    cases (List.cons.inj eq).left
+    nomatch Nat.lt_irrefl _ h
+  | cons_eq k a ks as h ih =>
+    rw [merge_factors_cons_eq h] at eq
+    have := Nat.add_lt_add_left (ha a (.head _)) k.snd
+    rw [Nat.add_zero] at this
+    rw (occs := [1]) [(Prod.mk.inj (List.cons.inj eq).left).right] at this
+    nomatch Nat.lt_irrefl _ this
+
+public instance : IsLeftCancel PrimeFactors where
+  of_mul_left {k a b} h := by
+    obtain ⟨k, h₀, h₁, pos_k⟩ := k
+    obtain ⟨a, h₃, h₄, pos_a⟩ := a
+    obtain ⟨b, h₆, h₇, pos_b⟩ := b
+    congr; replace h : merge_factors _ _ = merge_factors _ _ := congrArg factors h
+    dsimp at h; clear h₀ h₁ h₃ h₄ h₆ h₇
+    induction hlen:k.length + a.length + b.length using Nat.strongRecOn
+      generalizing k a b with
+    | _ len ih =>
+    subst hlen
+    cases k with
+    | nil => assumption
+    | cons k ks =>
+      cases a with
+      | nil =>
+        cases b with
+        | nil => rfl
+        | cons b bs => nomatch merge_factors_lemma₀ pos_b h
+      | cons a as =>
+        cases b with
+        | nil => nomatch merge_factors_lemma₀ pos_a h.symm
+        | cons b bs =>
+          obtain ⟨a, va⟩ := a
+          obtain ⟨b, vb⟩ := b
+          obtain ⟨k, vk⟩ := k
+          rcases Nat.lt_trichotomy k a with k_lt_a | k_eq_a | a_lt_k <;>
+          rcases Nat.lt_trichotomy k b with k_lt_b | k_eq_b | b_lt_k
+          iterate 2 any_goals first
+            |rw [merge_factors_cons_lt k_lt_b] at h|rw [merge_factors_cons_lt k_lt_a] at h
+            |rw [merge_factors_cons_gt a_lt_k] at h|rw [merge_factors_cons_gt b_lt_k] at h
+            |rw [merge_factors_cons_eq k_eq_a] at h|rw [merge_factors_cons_eq k_eq_b] at h
+          · apply ih _ _ _ _ _ _ _ _ (List.cons.inj h).right rfl
+            · dsimp; rw [Nat.add_assoc ks.length, Nat.add_assoc (ks.length + 1)]
+              apply Nat.add_lt_add_right
+              apply Nat.lt_succ_self
+            · intro p hp; apply pos_k; right; assumption
+            · assumption
+            · assumption
+          · clear ih
+            subst k
+            dsimp at h
+            have := Nat.add_lt_add_left (pos_b (b, vb) (.head _)) vk
+            rw [Nat.add_zero] at this
+            rw (occs := [1]) [(Prod.mk.inj (List.cons.inj h).left).right] at this
+            nomatch Nat.lt_irrefl _ this
+          · clear ih
+            rw[(Prod.mk.inj (List.cons.inj h).left).left] at b_lt_k
+            nomatch Nat.lt_irrefl _ b_lt_k
+          · clear ih
+            subst k
+            dsimp at h
+            have := Nat.add_lt_add_left (pos_a (a, va) (.head _)) vk
+            rw [Nat.add_zero] at this
+            rw (occs := [1]) [(Prod.mk.inj (List.cons.inj h).left).right] at this
+            nomatch Nat.lt_irrefl _ this
+          · cases of_add_left (Prod.mk.inj (List.cons.inj h).left).right
+            subst k; congr; apply ih _ _ _ _ _ _ _ _ (List.cons.inj h).right rfl
+            · dsimp; apply Nat.add_lt_add; apply Nat.add_lt_add
+              all_goals apply Nat.lt_succ_self
+            · intro p hp; apply pos_k; right; assumption
+            · intro p hp; apply pos_a; right; assumption
+            · intro p hp; apply pos_b; right; assumption
+          · clear ih; dsimp at h
+            rw[(Prod.mk.inj (List.cons.inj h).left).left] at b_lt_k
+            nomatch Nat.lt_irrefl _ b_lt_k
+          · clear ih
+            rw[(Prod.mk.inj (List.cons.inj h).left).left] at a_lt_k
+            nomatch Nat.lt_irrefl _ a_lt_k
+          · clear ih
+            rw[(Prod.mk.inj (List.cons.inj h).left).left] at a_lt_k
+            nomatch Nat.lt_irrefl _ a_lt_k
+          · have := List.cons.inj h
+            cases this.left; congr; apply ih _ _ _ _ _ _ _ _ this.right rfl
+            · dsimp; rw [Nat.add_assoc (_ + 1), Nat.add_assoc (_ + 1)]
+              apply Nat.add_lt_add_left
+              apply Nat.add_lt_add
+              apply Nat.lt_succ_self
+              apply Nat.lt_succ_self
+            · assumption
+            · intro p hp; apply pos_a; right; assumption
+            · intro p hp; apply pos_b; right; assumption
 
 end PrimeFactors
