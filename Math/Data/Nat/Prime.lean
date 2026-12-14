@@ -3,6 +3,11 @@ module
 public import Math.Algebra.Semiring.Prime.Defs
 public import Math.Data.Nat.Gcd
 public import Math.Data.Nat.Find
+public import Math.Order.Monotone
+
+import Math.Data.Nat.Rec
+import Math.Data.Nat.Factorial
+import Math.Data.Finite.Algebra.Defs
 
 open Math
 
@@ -297,3 +302,120 @@ public theorem prime_gcd_eq_one_or_dvd (p x: ℕ) (hp: IsPrime p) : Math.Nat.gcd
     cases Nat.not_lt.mp hx
     rw [mul_zero] at hp
     exact zero_not_prime hp
+
+theorem exists_prime_larger (p: ℕ) : ∃i, IsPrime (p + 1 + i) := by
+  suffices ∃i, p < i ∧ IsPrime i by
+    obtain ⟨i, i_lt_p, prime⟩ := this
+    exists i - (p + 1)
+    rw [Nat.add_sub_cancel' (Nat.succ_le_of_lt i_lt_p)]
+    assumption
+  exists (p.fact + 1).minFactor
+  have prime := minFactor_prime (p.fact + 1) (by
+    intro h
+    have : 1 < p.fact + 1 := by apply Nat.succ_lt_succ; exact fact_pos p
+    rw [h] at this
+    nomatch this)
+  apply And.intro _ prime
+  match p with
+  | 0 => decide
+  | p + 1 =>
+  apply Nat.not_le.mp
+  intro hp
+  have min_factor_dvd_p_fact := Nat.dvd_fact _ _ ?_ hp
+  have := Math.Nat.dvd_gcd_iff.mpr ⟨min_factor_dvd_p_fact, minFactor_dvd ((p + 1).fact + 1)⟩
+  rw [Math.Nat.gcd_pos_left, Nat.add_mod_left,
+    Nat.one_mod_eq_one.mpr, Math.Nat.gcd_comm,
+    Math.Nat.gcd_one, Nat.dvd_one] at this
+  exact one_not_prime (this ▸ prime)
+  · intro h
+    cases Nat.eq_one_of_mul_eq_one_left h
+    dsimp [fact] at *
+    contradiction
+  · exact fact_pos (p + 1)
+  · exact minFactor_pos ((p + 1).fact + 1)
+
+def primes' (n: ℕ) : ℕ :=
+  match n with
+  | 0 => 2
+  | n + 1 =>
+    have p := primes' n
+    (p + 1) + Nat.findP (P := fun i => IsPrime (p + 1 + i)) (exists_prime_larger p)
+
+theorem primes'_strictMono : IsStrictMonotone primes' := by
+  apply IsStictMonotone.of_lt_succ
+  intro i
+  apply Nat.lt_add_right
+  apply Nat.lt_succ_self
+
+theorem primes'_prime (i: ℕ) : IsPrime (primes' i) := by
+  cases i with
+  | zero => decide
+  | succ i =>
+  unfold primes'
+  apply Nat.findP_spec (exists_prime_larger _)
+
+theorem primes'_succ_le {n q : ℕ} (hq : IsPrime q) (h : primes' n < q) :
+    primes' (n + 1) ≤ q := by
+  let p := primes' n
+  have hle : primes' n + 1 ≤ q := h
+  have : (p + 1) + Nat.findP (exists_prime_larger p) ≤ q := by
+    rw [←Nat.le_sub_iff_add_le']
+    apply Nat.not_lt.mp
+    intro lt_find
+    have := Nat.of_lt_findP _ _ lt_find
+    rw [Nat.add_sub_cancel'] at this
+    contradiction
+    assumption
+    assumption
+  simp only [primes']
+  omega
+
+theorem lt_primes' (n : ℕ) : n < primes' n := by
+  induction n with
+  | zero => simp [primes']
+  | succ n ih => simp only [primes']; omega
+
+theorem primes'_surj (p: ℕ) (hp: IsPrime p) : ∃i, primes' i = p := by
+  have key : ∀ n, p ≤ primes' n → ∃ i, primes' i = p := by
+    intro n
+    induction n with
+    | zero =>
+      intro h
+      exists 0; apply Nat.le_antisymm _ h
+      show 2 ≤ p
+      apply Nat.succ_le_of_lt
+      apply one_lt_prime
+      assumption
+    | succ n ih =>
+      intro h
+      by_cases hn : p ≤ primes' n
+      · exact ih hn
+      · exact ⟨n + 1, Nat.le_antisymm (primes'_succ_le hp (Nat.lt_of_not_le hn)) h⟩
+  exact key p (Nat.le_of_lt (lt_primes' p))
+
+public def primes : Bijection ℕ { p: ℕ // IsPrime p } where
+  toFun i := {
+    val := primes' i
+    property := primes'_prime _
+  }
+  injective := by
+    intro a b h; dsimp at h
+    exact primes'_strictMono.inj (congrArg Subtype.val h)
+  surjective p := by
+    have ⟨i, hi⟩ := primes'_surj p p.property; dsimp
+    exists i; ext; assumption
+
+public theorem primes_strictMono : IsStrictMonotone primes := primes'_strictMono
+
+public def primesEquiv : ℕ ≃ { p: ℕ // IsPrime p } where
+  toFun := primes
+  invFun p := Nat.findP (primes.surj p)
+  leftInv _ := Nat.findP_spec (primes.surj _)
+  rightInv _ := by
+    apply primes.inj
+    apply Nat.findP_spec (primes.surj _)
+
+public theorem primesEquiv_strictMono : IsStrictMonotone primes := primes'_strictMono
+
+public theorem primesEquiv_toBijection_eq_primes : primesEquiv.toBijection = primes := by rfl
+public theorem primesEquiv_eq_primes : (primesEquiv: ℕ -> _) = primes := by rfl

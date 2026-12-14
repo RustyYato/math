@@ -48,3 +48,33 @@ public theorem IsStrictMonotone.le_iff_le
   · rw [h]
   · nomatch not_ge_of_lt (mono _ _ h) hx
   apply mono.IsMonotone
+
+public theorem IsStrictMonotone.inj
+  [LE α] [LT α] [LE β] [LT β] [IsLinearOrder α] [IsPreorder β]
+  {f: α -> β} (hf: IsStrictMonotone f) : Function.Injective f := by
+  intro a b h
+  rcases lt_connected a b with g | g | g
+  · nomatch lt_irrefl (h ▸ hf _ _ g)
+  · assumption
+  · nomatch lt_irrefl (h ▸ hf _ _ g)
+
+public theorem IsStictMonotone.of_lt_succ
+  [LE α] [LT α] [IsPreorder α]
+  (f: ℕ -> α) (hf: ∀i, f i < f (i + 1)) : IsStrictMonotone f := by
+  intro i j h
+  induction j with
+  | zero => contradiction
+  | succ j ih =>
+    rw [Nat.lt_succ_iff] at h
+    cases j with
+    | zero =>
+      cases Nat.le_zero.mp h
+      apply hf 0
+    | succ j =>
+      cases Nat.lt_or_eq_of_le h
+      apply flip lt_trans
+      apply hf
+      apply ih
+      assumption
+      subst i
+      apply hf
