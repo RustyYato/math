@@ -176,33 +176,11 @@ public instance : Mul PrimeFactors where
       obtain ⟨bs, prime_bs, hb⟩ := b
       dsimp; clear ha hb
       intro p hp
-      induction as, bs using merge_factors_rec with
-      | nil_left => apply prime_bs; assumption
-      | nil_right => apply prime_as; assumption
-      | cons_lt a b as bs h ih =>
-        rw [merge_factors_cons_lt h] at hp
-        cases hp
-        apply prime_as; left
-        apply ih
-        · intro p hp; apply prime_as; right; assumption
-        · assumption
-        · assumption
-      | cons_gt a b as bs h ih =>
-        rw [merge_factors_cons_gt h] at hp
-        cases hp
-        apply prime_bs; left
-        apply ih
-        · assumption
-        · intro p hp; apply prime_bs; right; assumption
-        · assumption
-      | cons_eq a b as bs h ih =>
-        rw [merge_factors_cons_eq h] at hp
-        cases hp
-        · dsimp; apply prime_as; left
-        apply ih
-        · intro p hp; apply prime_as; right; assumption
-        · intro p hp; apply prime_bs; right; assumption
-        · assumption
+      have ⟨v, h⟩ := of_mem_merge_factors hp
+      change IsPrime (p.fst, v).fst
+      rcases h with h | h
+      apply prime_as; assumption
+      apply prime_bs; assumption
     factors_sorted := by
       obtain ⟨as, ha, sorted_as⟩ := a
       obtain ⟨bs, hb, sorted_bs⟩ := b
@@ -221,7 +199,7 @@ public instance : Mul PrimeFactors where
           assumption
           show a.fst < (x.fst, v).fst
           apply Nat.lt_of_lt_of_le h
-          cases h'; rfl
+          cases h'; apply Nat.le_refl
           apply Nat.le_of_lt
           apply (List.pairwise_cons.mp sorted_bs).left
           assumption
@@ -236,7 +214,7 @@ public instance : Mul PrimeFactors where
           rcases h with h' | h'
           show b.fst < (x.fst, v).fst
           apply Nat.lt_of_lt_of_le h
-          cases h'; rfl
+          cases h'; apply Nat.le_refl
           apply Nat.le_of_lt
           apply (List.pairwise_cons.mp sorted_as).left
           assumption
@@ -263,6 +241,44 @@ public instance : Mul PrimeFactors where
         · apply ih
           exact sorted_as.tail
           exact sorted_bs.tail
+  }
+
+theorem List.mem_map {as: List α} {f: α -> β} : ∀{x}, x ∈ as.map f ↔ ∃a ∈ as, f a = x := by
+  intro x
+  induction as with
+  | nil => apply Iff.intro <;> nofun
+  | cons a as ih =>
+    apply Iff.intro
+    intro h; rcases h with _ | ⟨_, h⟩
+    exists a; apply And.intro _ rfl; left
+    have ⟨a, ha, eq⟩ := ih.mp h
+    exists a; apply And.intro _ eq; right; assumption
+    rintro ⟨a, ha, rfl⟩
+    cases ha; left; right; apply ih.mpr
+    exists a
+
+public instance : Pow PrimeFactors ℕ where
+  pow a n := {
+    factors := a.factors.map (fun a => (a.fst, a.snd + n))
+    factors_prime := by
+      obtain ⟨as, prime_as, ha⟩ := a
+      dsimp; clear ha
+      intro p hp
+      obtain ⟨a, ha, rfl⟩ := List.mem_map.mp hp
+      show IsPrime (a.fst)
+      apply prime_as
+      assumption
+    factors_sorted := by
+      obtain ⟨as, ha, sorted_as⟩ := a
+      dsimp; clear ha
+      induction as with
+      | nil => apply List.Pairwise.nil
+      | cons a as ih =>
+        apply List.Pairwise.cons _ (ih sorted_as.tail)
+        intro a ha
+        obtain ⟨a, ha, rfl⟩ := List.mem_map.mp ha
+        dsimp; apply (List.pairwise_cons.mp sorted_as).left
+        assumption
   }
 
 end PrimeFactors
