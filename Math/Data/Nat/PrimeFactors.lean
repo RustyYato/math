@@ -10,6 +10,7 @@ public structure PrimeFactors where
   factors: List (ℕ × ℕ)
   factors_prime : ∀p ∈ factors, IsPrime p.1
   factors_sorted : factors.Pairwise (fun a b => a.1 < b.1)
+  factors_pow_pos : ∀p ∈ factors, 0 < p.2
 
 namespace PrimeFactors
 
@@ -18,6 +19,7 @@ public instance : One PrimeFactors where
     factors := []
     factors_prime := nofun
     factors_sorted := List.Pairwise.nil
+    factors_pow_pos := nofun
   }
 
 section
@@ -134,39 +136,48 @@ public theorem merge_factors_cons_eq (h: a.1 = b.1): merge_factors (a::as) (b::b
   rw [h]; apply Nat.lt_irrefl
   rw [h]; apply Nat.lt_irrefl
 
+variable (as bs: List (ℕ × ℕ)) in
+inductive MemMergeFactors : ℕ × ℕ -> Prop where
+| left_only (a: ℕ × ℕ) : a ∈ as -> MemMergeFactors a
+| right_only (b: ℕ × ℕ) : b ∈ bs -> MemMergeFactors b
+| merge (k a b: ℕ) : (k, a) ∈ as -> (k, b) ∈ bs -> MemMergeFactors (k, a + b)
+
 theorem of_mem_merge_factors
-  : ∀{x}, x ∈ merge_factors as bs -> ∃v, (x.fst, v) ∈ as ∨ (x.fst, v) ∈ bs := by
+  : ∀{x}, x ∈ merge_factors as bs -> MemMergeFactors as bs x := by
   intro x hx
   induction as, bs using merge_factors_rec with
-  | nil_left => exists x.snd; right; assumption
-  | nil_right => exists x.snd; left; assumption
+  | nil_left => apply MemMergeFactors.right_only; assumption
+  | nil_right => apply MemMergeFactors.left_only; assumption
   | cons_lt a b as bs h ih =>
     rw [merge_factors_cons_lt h] at hx
     rcases hx with _ | ⟨_, hx⟩
-    exists x.snd; left; left
-    obtain ⟨v, hv⟩ := ih hx
-    exists v
-    rcases hv with hv | hv
-    left; right; assumption
-    right; assumption
+    apply MemMergeFactors.left_only; left
+    cases ih hx with
+    | left_only => apply MemMergeFactors.left_only; right; assumption
+    | right_only => apply MemMergeFactors.right_only; assumption
+    | merge =>
+      apply MemMergeFactors.merge
+      right; assumption; assumption
   | cons_gt a b as bs h ih =>
     rw [merge_factors_cons_gt h] at hx
     rcases hx with _ | ⟨_, hx⟩
-    exists x.snd; right; left
-    obtain ⟨v, hv⟩ := ih hx
-    exists v
-    rcases hv with hv | hv
-    left; assumption
-    right; right; assumption
+    apply MemMergeFactors.right_only; left
+    cases ih hx with
+    | left_only => apply MemMergeFactors.left_only; assumption
+    | right_only => apply MemMergeFactors.right_only; right; assumption
+    | merge =>
+      apply MemMergeFactors.merge
+      assumption; right; assumption
   | cons_eq a b as bs h ih =>
     rw [merge_factors_cons_eq h] at hx
     rcases hx with _ | ⟨_, hx⟩
-    exists a.snd; left; left
-    obtain ⟨v, hv⟩ := ih hx
-    exists v
-    rcases hv with hv | hv
-    left; right; assumption
-    right; right; assumption
+    apply MemMergeFactors.merge; left; rw [h]; left
+    cases ih hx with
+    | left_only => apply MemMergeFactors.left_only; right; assumption
+    | right_only => apply MemMergeFactors.right_only; right; assumption
+    | merge =>
+      apply MemMergeFactors.merge
+      right; assumption; right; assumption
 
 public instance : Mul PrimeFactors where
   mul a b := {
@@ -176,15 +187,14 @@ public instance : Mul PrimeFactors where
       obtain ⟨bs, prime_bs, hb⟩ := b
       dsimp; clear ha hb
       intro p hp
-      have ⟨v, h⟩ := of_mem_merge_factors hp
-      change IsPrime (p.fst, v).fst
-      rcases h with h | h
-      apply prime_as; assumption
-      apply prime_bs; assumption
+      cases of_mem_merge_factors hp with
+      | left_only => apply prime_as; assumption
+      | right_only => apply prime_bs; assumption
+      | merge k a b => dsimp; apply prime_as (k, _); assumption
     factors_sorted := by
-      obtain ⟨as, ha, sorted_as⟩ := a
-      obtain ⟨bs, hb, sorted_bs⟩ := b
-      dsimp; clear ha hb
+      obtain ⟨as, ha, sorted_as, ha'⟩ := a
+      obtain ⟨bs, hb, sorted_bs, hb'⟩ := b
+      dsimp; clear ha hb ha' hb'
       induction as, bs using merge_factors_rec with
       | nil_left => rwa [merge_factors_nil_left]
       | nil_right => rwa [merge_factors_nil_right]
@@ -192,17 +202,20 @@ public instance : Mul PrimeFactors where
         rw [merge_factors_cons_lt h]
         apply List.Pairwise.cons
         · intro x hx
-          have ⟨v, h⟩ := of_mem_merge_factors hx
-          rcases h with h' | h'
-          show a.fst < (x.fst, v).fst
-          apply (List.pairwise_cons.mp sorted_as).left
-          assumption
-          show a.fst < (x.fst, v).fst
-          apply Nat.lt_of_lt_of_le h
-          cases h'; apply Nat.le_refl
-          apply Nat.le_of_lt
-          apply (List.pairwise_cons.mp sorted_bs).left
-          assumption
+          cases of_mem_merge_factors hx with
+          | left_only =>
+            apply (List.pairwise_cons.mp sorted_as).left
+            assumption
+          | right_only _ h' =>
+            apply Nat.lt_of_lt_of_le h
+            cases h'; apply Nat.le_refl
+            apply Nat.le_of_lt
+            apply (List.pairwise_cons.mp sorted_bs).left
+            assumption
+          | merge k a b =>
+            show _ < (k, a).fst
+            apply (List.pairwise_cons.mp sorted_as).left
+            assumption
         · apply ih
           exact sorted_as.tail
           assumption
@@ -210,17 +223,20 @@ public instance : Mul PrimeFactors where
         rw [merge_factors_cons_gt h]
         apply List.Pairwise.cons
         · intro x hx
-          have ⟨v, h⟩ := of_mem_merge_factors hx
-          rcases h with h' | h'
-          show b.fst < (x.fst, v).fst
-          apply Nat.lt_of_lt_of_le h
-          cases h'; apply Nat.le_refl
-          apply Nat.le_of_lt
-          apply (List.pairwise_cons.mp sorted_as).left
-          assumption
-          show b.fst < (x.fst, v).fst
-          apply (List.pairwise_cons.mp sorted_bs).left
-          assumption
+          cases of_mem_merge_factors hx with
+          | right_only =>
+            apply (List.pairwise_cons.mp sorted_bs).left
+            assumption
+          | left_only _ h' =>
+            apply Nat.lt_of_lt_of_le h
+            cases h'; apply Nat.le_refl
+            apply Nat.le_of_lt
+            apply (List.pairwise_cons.mp sorted_as).left
+            assumption
+          | merge k a b =>
+            show _ < (k, b).fst
+            apply (List.pairwise_cons.mp sorted_bs).left
+            assumption
         · apply ih
           assumption
           exact sorted_bs.tail
@@ -228,19 +244,30 @@ public instance : Mul PrimeFactors where
         rw [merge_factors_cons_eq h]
         apply List.Pairwise.cons
         · intro x hx
-          dsimp
-          have ⟨v, h⟩ := of_mem_merge_factors hx
-          rcases h with h' | h'
-          show a.fst < (x.fst, v).fst
-          apply (List.pairwise_cons.mp sorted_as).left
-          assumption
-          show a.fst < (x.fst, v).fst
-          rw [h]
-          apply (List.pairwise_cons.mp sorted_bs).left
-          assumption
+          cases of_mem_merge_factors hx with
+          | left_only _ h' =>
+            apply (List.pairwise_cons.mp sorted_as).left
+            assumption
+          | right_only _ h' =>
+            rw [h]
+            apply (List.pairwise_cons.mp sorted_bs).left
+            assumption
+          | merge k a b =>
+            dsimp
+            show _ < (k, a).fst
+            apply (List.pairwise_cons.mp sorted_as).left
+            assumption
         · apply ih
           exact sorted_as.tail
           exact sorted_bs.tail
+    factors_pow_pos p hp := by
+      cases of_mem_merge_factors hp with
+      | left_only _  h=> exact a.factors_pow_pos _ h
+      | right_only _ h => exact b.factors_pow_pos _ h
+      | merge k a' b' =>
+        apply Nat.add_pos_left
+        apply a.factors_pow_pos (k, a')
+        assumption
   }
 
 theorem List.mem_map {as: List α} {f: α -> β} : ∀{x}, x ∈ as.map f ↔ ∃a ∈ as, f a = x := by
@@ -269,8 +296,8 @@ public instance : Pow PrimeFactors ℕ where
       apply prime_as
       assumption
     factors_sorted := by
-      obtain ⟨as, ha, sorted_as⟩ := a
-      dsimp; clear ha
+      obtain ⟨as, ha, sorted_as, ha'⟩ := a
+      dsimp; clear ha ha'
       induction as with
       | nil => apply List.Pairwise.nil
       | cons a as ih =>
@@ -279,6 +306,11 @@ public instance : Pow PrimeFactors ℕ where
         obtain ⟨a, ha, rfl⟩ := List.mem_map.mp ha
         dsimp; apply (List.pairwise_cons.mp sorted_as).left
         assumption
+    factors_pow_pos a ha := by
+      obtain ⟨a', ha, rfl⟩ := List.mem_map.mp ha
+      dsimp; apply Nat.add_pos_left
+      apply a.factors_pow_pos
+      assumption
   }
 
 end PrimeFactors
