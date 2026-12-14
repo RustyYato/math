@@ -110,6 +110,13 @@ public def findP : ℕ := findPAux h
 public theorem findP_spec : P (findP h) := (findPAux h).property.left
 public theorem of_lt_findP : ∀i < findP h, ¬P i := (findPAux h).property.right
 
+public theorem findP_eq (x: ℕ) : P x -> (∀i < x, ¬P i) -> findP h = x := by
+  intro px of_lt_x
+  rcases Nat.lt_trichotomy (findP h) x with g | g | g
+  nomatch of_lt_x _ g (findP_spec _)
+  assumption
+  nomatch of_lt_findP _ _ g px
+
 end Nat
 
 namespace Fin
@@ -150,6 +157,16 @@ decreasing_by
 @[expose] public def find : Fin n := findAux f h
 public theorem find_spec : f (find f h) := (findAux f h).property.left
 public theorem of_lt_find : ∀i < find f h, f i = false := (findAux f h).property.right
+
+public theorem find_eq (x: Fin n) : f x -> (∀i < x, f i = false) -> find f h = x := by
+  intro fx_eq_true of_lt_x
+  rcases Nat.lt_trichotomy (find f h) x with g | g | g
+  have := of_lt_x (find f h) g
+  rw [find_spec f h] at this
+  nomatch this
+  ext; assumption
+  have := fx_eq_true ▸ of_lt_find f h x g
+  nomatch this
 
 variable (P: Fin n -> Prop) [DecidablePred P] (h: ∃i, P i)
 

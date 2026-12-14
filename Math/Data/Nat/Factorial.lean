@@ -70,5 +70,22 @@ public theorem fact_ne_zero (n: ℕ) : n.fact ≠ 0 := by
   intro h
   nomatch h ▸ Nat.fact_pos n
 
+public theorem dvd_fact (n i: ℕ) (ipos: 0 < i) (hi: i ≤ n) : i ∣ n.fact := by
+  cases i with
+  | zero => contradiction
+  | succ i =>
+  cases n with
+  | zero => contradiction
+  | succ n =>
+  clear ipos; simp at hi
+  induction n with
+  | zero => cases Nat.le_zero.mp hi; apply Nat.dvd_refl
+  | succ n ih =>
+    rcases (Nat.lt_or_eq_of_le hi) with hi | hi
+    · apply Nat.dvd_trans (ih (Nat.le_of_lt_succ hi))
+      apply Nat.dvd_mul_right
+    · subst i
+      apply Nat.dvd_mul_left
+
 macro_rules
 | `(tactic|invert_tactic_trivial) => `(tactic|apply fact_ne_zero)
