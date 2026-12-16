@@ -125,7 +125,7 @@ theorem semiprime_iff {n: ℕ} : (∀⦃x y: ℕ⦄, n ∣ x * y -> n ∣ x ∨ 
     right
     have := Nat.bezout n a
     rw [h, Int.natCast_one] at this
-    apply Int.natCast_dvd_natCast.mp
+    apply Math.Int.natCast_dvd_natCast.mp
     rw [←Int.mul_one b]
     rw [this, Int.mul_add, Int.mul_left_comm, ←Int.mul_assoc b,
       Int.mul_comm b a]
@@ -134,7 +134,7 @@ theorem semiprime_iff {n: ℕ} : (∀⦃x y: ℕ⦄, n ∣ x * y -> n ∣ x ∨ 
     apply flip Int.dvd_trans
     apply Int.dvd_mul_right
     rw [←Int.natCast_mul]
-    apply Int.natCast_dvd_natCast.mpr
+    apply Math.Int.natCast_dvd_natCast.mpr
     assumption
 
 public theorem minFactor_pos (n: ℕ) : 0 < n.minFactor := by

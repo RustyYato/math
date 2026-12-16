@@ -4,6 +4,8 @@ public import Math.Data.Nat.Prime
 public import Math.Data.FreeMonoid.Basic
 public import Math.Data.DFinsupp.Defs
 
+import Math.Algebra.Monoid.Defs.Lemmas
+
 namespace Math
 
 @[ext] public structure PrimeFactors where
@@ -503,5 +505,252 @@ public instance : IsLeftCancel PrimeFactors where
             · assumption
             · intro p hp; apply pos_a; right; assumption
             · intro p hp; apply pos_b; right; assumption
+
+@[expose] public def eval (a: PrimeFactors) := a.factors.foldr (fun i acc => i.fst ^ i.snd * acc) 1
+
+def find_power (p: ℕ) (hp: IsPrime p) (n: ℕ) (hn: n ≠ 0) : ℕ :=
+  if h:p ∣ n then
+    find_power p hp (n / p) (by
+      intro hx
+      have := Nat.div_mul_cancel h
+      rw [hx, zero_mul] at this
+      exact hn this.symm) + 1
+  else
+    0
+termination_by n
+decreasing_by
+  refine Nat.div_lt_self ?_ ?_
+  exact Nat.ne_zero_iff_zero_lt.mp hn
+  apply Nat.one_lt_prime
+  assumption
+
+theorem find_power_pos (p: ℕ) (hp: IsPrime p) (n: ℕ) (hn: n ≠ 0) (h: p ∣ n) : 0 < find_power p hp n hn := by
+  unfold find_power
+  rw [dite_eq_left h]
+  apply Nat.zero_lt_succ
+
+theorem find_power_spec (n p: ℕ) (hp: IsPrime p) (hn: n ≠ 0) :
+  p ^ find_power p hp n hn ∣ n := by
+  induction n, hn using find_power.induct p hp with
+  | case2 =>
+    unfold find_power; rw [dite_eq_right, pown_zero]
+    apply Nat.one_dvd
+    assumption
+  | case1 n hn p_dvd_n ih =>
+    unfold find_power
+    rw [dite_eq_left, pown_succ]
+    conv => { rhs; rw [←Nat.div_mul_cancel p_dvd_n] }
+    apply Nat.mul_dvd_mul
+    assumption
+    apply Nat.dvd_refl
+    assumption
+
+theorem of_gt_find_power (n p: ℕ) (hp: IsPrime p) (hn: n ≠ 0) :
+  ∀i, find_power p hp n hn < i -> ¬p ^ i ∣ n := by
+  intro i hi pi_dvd_n
+  apply Nat.not_le.mpr hi
+  clear hi
+  induction n, hn using find_power.induct p hp generalizing i with
+  | case2 n hn p_not_dvd_n =>
+    unfold find_power; rw [dite_eq_right p_not_dvd_n]
+    cases i with
+    | zero => rfl
+    | succ i => nomatch p_not_dvd_n (Nat.dvd_of_pow_dvd (Nat.le_add_left _ _) pi_dvd_n)
+  | case1 n hn p_dvd_n ih =>
+    cases i with
+    | zero => apply Nat.zero_le
+    | succ i =>
+      unfold find_power
+      rw [dite_eq_left p_dvd_n]; apply Nat.succ_le_succ
+      apply ih;
+      apply Nat.dvd_of_mul_dvd_mul_right (Nat.pos_of_ne_zero (n := p) (fun h => zero_not_prime (h ▸ hp)))
+      rwa [Nat.div_mul_cancel p_dvd_n]
+
+def factors_of (n: ℕ) (hn: n ≠ 0) : List (ℕ × ℕ) :=
+  if n_ne_one:n = 1 then
+    []
+  else
+    let p := n.minFactor
+    let i := find_power p (Nat.minFactor_prime _ n_ne_one) n hn
+    (p, i)::factors_of (n / p ^ i) (by
+      intro h
+      have := congrArg (fun x => x * p ^ i) h
+      rw [zero_mul, Nat.div_mul_cancel] at this
+      contradiction
+      exact find_power_spec n p (Nat.minFactor_prime n n_ne_one) hn)
+decreasing_by
+  refine Nat.div_lt_self ?_ ?_
+  · exact Nat.ne_zero_iff_zero_lt.mp hn
+  · refine Nat.one_lt_pow ?_ ?_
+    · intro h
+      unfold find_power at h
+      split at h
+      contradiction
+      clear h; rename_i h
+      apply h
+      exact Nat.minFactor_dvd n
+    · refine Nat.one_lt_prime n.minFactor ?_
+      exact Nat.minFactor_prime n n_ne_one
+
+structure MemFactorsOf (n p i: ℕ): Prop where
+  prime: IsPrime p
+  factor: p ^ i ∣ n
+  max_factor: ∀j, i < j -> ¬p ^ j ∣ n
+  pow_pos: 0 < i
+
+theorem mem_factors_of {n hn p} : p ∈ factors_of n hn -> MemFactorsOf n p.fst p.snd := by
+  intro hp
+  induction n, hn using factors_of.induct with
+  | case1 =>
+    unfold factors_of at hp
+    rw [dite_eq_left rfl] at hp
+    contradiction
+  | case2 n n_pos n_ne_one p' i' ih =>
+    dsimp [p', i'] at ih; clear p' i'
+    unfold factors_of at hp
+    rw [dite_eq_right n_ne_one] at hp
+    dsimp at hp
+    rcases hp with _ | ⟨_, hp⟩
+    · refine ⟨?_, ?_, ?_, ?_⟩
+      · apply Nat.minFactor_prime
+        assumption
+      · apply find_power_spec
+      · apply of_gt_find_power
+      · dsimp; apply find_power_pos
+        exact Nat.minFactor_dvd n
+    · replace ih := ih hp
+      refine ⟨ih.prime, ?_, ?_, ih.pow_pos⟩
+      · apply Nat.dvd_trans ih.factor
+        apply Nat.div_dvd_of_dvd
+        apply find_power_spec
+      · intro j lt_j pow_j_dvd
+        apply ih.max_factor j lt_j
+        apply Nat.dvd_iff_gcd_eq_left.mp
+        rw [Nat.gcd_mul_coprime, Nat.div_mul_cancel]
+        apply Nat.dvd_iff_gcd_eq_left.mpr
+        assumption
+        apply find_power_spec
+        apply (Nat.gcd_eq_one_if_no_common_prime_factor _ _).mp
+        intro p' hp' ha hb
+        replace ha := Nat.prime_of_dvd_pow hp' ha
+        replace hb := Nat.prime_of_dvd_pow hp' hb
+        rcases Nat.prime_gcd_eq_one_or_dvd n.minFactor p.fst (Nat.minFactor_prime _ n_ne_one) with h | h
+        replace h := Nat.dvd_trans (Nat.dvd_gcd hb ha) (Nat.dvd_one.mpr h)
+        cases Nat.dvd_one.mp h
+        exact one_not_prime hp'
+        rcases Nat.prime_gcd_eq_one_or_dvd p.fst n.minFactor ih.prime with h | h'
+        replace h := Nat.dvd_trans (Nat.dvd_gcd ha hb) (Nat.dvd_one.mpr h)
+        cases Nat.dvd_one.mp h
+        exact one_not_prime hp'
+        have := Nat.dvd_antisymm h h'
+        obtain ⟨p, i⟩ := p; dsimp at this ih
+        subst p
+        clear h h' ha hb hp' p'
+        apply of_gt_find_power n n.minFactor (Nat.minFactor_prime _ n_ne_one) n_pos
+          (find_power n.minFactor (Nat.minFactor_prime _ n_ne_one) n n_pos + 1) (Nat.lt_succ_self _)
+
+        have := Nat.dvd_trans (Nat.pow_dvd_pow _ (Nat.succ_le_of_lt ih.pow_pos)) ih.factor
+        simp only [Nat.succ_eq_add_one, Nat.zero_add, Nat.pow_one] at this
+        rw [Nat.pow_succ]
+        conv => {
+          rhs; rw [←Nat.div_mul_cancel (find_power_spec n n.minFactor (Nat.minFactor_prime _ n_ne_one) n_pos), Nat.mul_comm]
+        }
+        apply Nat.mul_dvd_mul_left
+        assumption
+
+public def of (n: ℕ) (hn: n ≠ 0) : PrimeFactors where
+  factors := factors_of n hn
+  factors_prime p hp := (mem_factors_of hp).prime
+  factors_pow_pos p hp := (mem_factors_of hp).pow_pos
+  factors_sorted := by
+    induction n, hn using factors_of.induct with
+    | case1 =>
+      unfold factors_of;
+      apply List.Pairwise.nil
+    | case2 n n_ne_zero n_ne_one p i ih =>
+      unfold factors_of; rw [dite_eq_right n_ne_one]
+      change (List.Pairwise _ ((p, i)::(factors_of (n / p ^ i) _)))
+      apply List.Pairwise.cons
+      · intro (p', j) h
+        dsimp
+        replace h := mem_factors_of h; dsimp at h
+        have := h.factor
+        apply Nat.not_le.mp
+        intro h; replace h := Nat.lt_or_eq_of_le h
+        rcases h with p'_lt_p | rfl
+        · refine Nat.not_le_of_lt p'_lt_p (Nat.minFactor_min n p' ?_ (Nat.one_lt_prime _ h.prime))
+          apply Nat.dvd_trans (Nat.dvd_trans _ h.factor)
+          apply Nat.div_dvd_of_dvd
+          apply find_power_spec
+          refine Nat.div_pow_of_pos p' j ?_
+          exact h.pow_pos
+        · refine of_gt_find_power n p (Nat.minFactor_prime _ n_ne_one) n_ne_zero (i + j) ?_ ?_
+          · refine Nat.lt_add_of_pos_right ?_
+            exact h.pow_pos
+          · rw [Nat.pow_add]
+            apply Nat.mul_dvd_of_dvd_div
+            apply find_power_spec
+            exact h.factor
+      · assumption
+
+@[expose] public def equivNonZeroNat : PrimeFactors ≃ { n: ℕ // n ≠ 0 } where
+  toFun a := {
+    val := eval a
+    property := by
+      intro h; unfold eval at h
+      have : ∀i ∈ a.factors, i.fst ≠ 0 := by
+        intro i hi h
+        exact zero_not_prime (h ▸ a.factors_prime _ hi)
+      revert this h; generalize a.factors = as; clear a
+      intro h non_zero
+      induction as with
+      | nil => contradiction
+      | cons a as ih =>
+        dsimp at h
+        rcases of_mul_eq_zero h with h | h
+        nomatch non_zero _ (.head _) (of_pown_eq_zero h).left
+        apply ih; assumption
+        intro i hi; apply non_zero
+        right; assumption
+  }
+  invFun n := of n n.property
+  leftInv a := by
+    dsimp; congr
+    sorry
+  rightInv a := by
+    dsimp
+    sorry
+
+@[expose] public def evalHom : PrimeFactors ↪* ℕ where
+  toFun a := equivNonZeroNat.toFun a
+  injective := by
+    intro a b h; dsimp only at h
+    replace h : equivNonZeroNat.toFun a = equivNonZeroNat.toFun b := by ext; exact h
+    exact equivNonZeroNat.rightInv.injective h
+  map_one := rfl
+  map_mul a b := by
+    dsimp
+    show eval { factors := merge_factors _ _, .. } = eval _ * eval _
+    unfold eval; dsimp
+    generalize a.factors = as
+    generalize b.factors = bs
+    clear a b
+    induction as, bs using merge_factors_rec with
+    | nil_left | nil_right => simp
+    | cons_lt a b as bs h ih =>
+      rw [merge_factors_cons_lt h]
+      dsimp; rw [Nat.mul_assoc]; congr
+    | cons_gt a b as bs h ih =>
+      rw [merge_factors_cons_gt h]
+      dsimp; rw [Nat.mul_left_comm]; congr
+    | cons_eq a b as bs h ih =>
+      obtain ⟨a, va⟩ := a
+      obtain ⟨b, vb⟩ := b
+      cases h; rw [merge_factors_cons_eq']
+      dsimp; rw [Nat.mul_assoc, Nat.mul_left_comm _ (a ^ vb),
+        ←Nat.mul_assoc, Nat.pow_add]
+      congr
+
+#print axioms equivNonZeroNat
 
 end PrimeFactors

@@ -4,7 +4,7 @@ import Math.Tactic.Basic
 
 namespace Math
 
-theorem Int.natCast_dvd_natCast {m n : ℕ} : (m: ℤ) ∣ ↑n ↔ m ∣ n := by
+public theorem Int.natCast_dvd_natCast {m n : ℕ} : (m: ℤ) ∣ ↑n ↔ m ∣ n := by
   rw (occs := [2]) [←Int.natAbs_natCast m, ←Int.natAbs_natCast n]
   rw [Int.natAbs_dvd_natAbs]
 

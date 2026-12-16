@@ -95,3 +95,27 @@ public instance [Mul α] [One α] [IsLawfulOne α] (a: α) : IsCommAt a 1 where
   mul_comm := by rw [one_mul, mul_one]
 public instance [Add α] [Zero α] [IsLawfulZero α] (a: α) : IsAddCommAt a 0 where
   add_comm := by rw [zero_add, add_zero]
+
+public theorem eq_zero_or_subsingleton_of_pown_eq_zero
+  [MonoidOps α] [IsMonoid α] [Zero α]
+  [NoZeroDivisors α]
+  {a: α} {n: ℕ} : a ^ n = 0 -> (a = 0 ∧ 0 < n) ∨ (0: α) = (1: α) := by
+  intro h
+  induction n with
+  | zero => right; symm; rwa [pown_zero] at h
+  | succ n ih =>
+    rw [pown_succ] at h
+    rcases of_mul_eq_zero h with h | h
+    rcases ih h with h | h
+    left; exact And.intro h.left (Nat.zero_lt_succ _)
+    right; assumption
+    left; apply And.intro h (Nat.zero_lt_succ _)
+
+public theorem of_pown_eq_zero
+  [MonoidOps α] [IsMonoid α] [Zero α]
+  [NoZeroDivisors α] [IsZeroNeOne α]
+  {a: α} {n: ℕ} : a ^ n = 0 -> a = 0 ∧ 0 < n := by
+  intro h
+  rcases eq_zero_or_subsingleton_of_pown_eq_zero h with _ | h
+  assumption
+  nomatch zero_ne_one h
