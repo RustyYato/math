@@ -2,7 +2,13 @@ module
 
 import Math.Tactic.Basic
 
-namespace Math.Nat
+namespace Math
+
+theorem Int.natCast_dvd_natCast {m n : ℕ} : (m: ℤ) ∣ ↑n ↔ m ∣ n := by
+  rw (occs := [2]) [←Int.natAbs_natCast m, ←Int.natAbs_natCast n]
+  rw [Int.natAbs_dvd_natAbs]
+
+namespace Nat
 
 structure GcdAux where
   a: ℤ
@@ -173,6 +179,29 @@ public theorem dvd_gcd : x ∣ a -> x ∣ b ->  x ∣ gcd a b := by
   apply dvd_gcd_iff.mpr
   apply And.intro <;> assumption
 
+public theorem gcd_dvd_iff {a b: ℕ} : ∀{x}, gcd a b ∣ x ↔ ∀c, c ∣ a -> c ∣ b -> c ∣ x := by
+  intro x; apply Iff.intro
+  · intro h c ca cb
+    apply Nat.dvd_trans _ h
+    apply dvd_gcd
+    assumption
+    assumption
+  · intro h
+    induction a, b using Nat.gcd.induction with
+    | H0 a =>
+      rw [gcd_zero_left]
+      apply h
+      apply Nat.dvd_zero
+      apply Nat.dvd_refl
+    | H1 a b a_pos ih =>
+      rw [gcd_pos_left a_pos]
+      apply ih; intro c c_dvd_mod c_dvd_a
+      apply h; assumption
+      exact (Nat.dvd_mod_iff c_dvd_a).mp c_dvd_mod
+
+public theorem gcd_dvd' {a b: ℕ} : ∀{x}, (∀c, c ∣ a -> c ∣ b -> c ∣ x) -> gcd a b ∣ x :=
+  gcd_dvd_iff.mpr
+
 public theorem gcd_comm (a b: ℕ) : gcd a b = gcd b a := by
   apply Nat.dvd_antisymm
   all_goals
@@ -229,3 +258,48 @@ public theorem gcd_one (a: Nat) : gcd a 1 = 1 := by
   apply Nat.dvd_antisymm
   apply gcd_dvd_right
   apply Nat.one_dvd
+
+public theorem dvd_iff_gcd_eq_left : gcd a b = a ↔ a ∣ b := by
+  apply Iff.intro
+  · intro h
+    rw [←h]; apply gcd_dvd_right
+  · intro h
+    apply Nat.dvd_antisymm
+    apply gcd_dvd_left
+    apply dvd_gcd_iff.mpr
+    apply And.intro
+    apply Nat.dvd_refl
+    assumption
+
+public theorem dvd_iff_gcd_eq_right : gcd a b = b ↔ b ∣ a := by
+  rw [gcd_comm]; apply dvd_iff_gcd_eq_left
+
+public theorem gcd_mul_coprime {a b c: ℕ} (h: gcd a c = 1) : gcd a b = gcd a (b * c) := by
+  apply Nat.dvd_antisymm
+  apply dvd_gcd
+  apply gcd_dvd_left
+  apply Nat.dvd_trans
+  apply gcd_dvd_right
+  exact Nat.dvd_mul_right b c
+  apply dvd_gcd
+  exact gcd_dvd_left a (b * c)
+  apply gcd_dvd'; intro k ka kb
+  have kc : gcd k c = 1 := by
+    rw [gcd_comm] at h
+    apply flip Nat.dvd_antisymm
+    apply Nat.one_dvd
+    rw [Nat.gcd_comm] at h; rw [←h]
+    apply dvd_gcd
+    apply Nat.dvd_trans
+    apply gcd_dvd_left; assumption
+    apply gcd_dvd_right
+  have := congrArg (fun x => x * (b: ℤ)) (bezout k c)
+  rw [kc, Int.natCast_one, Int.one_mul, Int.add_mul,
+    Int.mul_right_comm c, Int.mul_comm c] at this
+  apply Int.natCast_dvd_natCast.mp
+  rw [this]
+  apply Int.dvd_add
+  rw [Int.mul_assoc]; apply Int.dvd_mul_right
+  apply Int.dvd_trans (Int.natCast_dvd_natCast.mpr kb)
+  rw [Int.natCast_mul]
+  apply Int.dvd_mul_right

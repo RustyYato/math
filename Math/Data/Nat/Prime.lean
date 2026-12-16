@@ -99,10 +99,6 @@ public theorem minFactor_min (n: ℕ) : ∀i, i ∣ n -> 1 < i -> n.minFactor �
     intro hi'; assumption
     intro; assumption
 
-theorem Int.natCast_dvd_natCast {m n : ℕ} : (m: ℤ) ∣ ↑n ↔ m ∣ n := by
-  rw (occs := [2]) [←Int.natAbs_natCast m, ←Int.natAbs_natCast n]
-  rw [Int.natAbs_dvd_natAbs]
-
 theorem semiprime_iff {n: ℕ} : (∀⦃x y: ℕ⦄, n ∣ x * y -> n ∣ x ∨ n ∣ y) ∧ n ≠ 0 ↔ ∀x, x ∣ n -> x = n ∨ x = 1 := by
   apply Iff.intro
   · intro ⟨irred, nz⟩ x hx
