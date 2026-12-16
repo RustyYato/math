@@ -12,13 +12,13 @@ public class Encodable (α: Type*) where
   decode: ℕ -> Option α
   encode_decode (a: α) : decode (encode a) = a
 
-public def encode [Encodable α] : α ↪ ℕ where
+@[expose] public def encode [Encodable α] : α ↪ ℕ where
   toFun := Encodable.encode
   injective {a b} h := by
     apply Option.some.inj
     rw [←Encodable.encode_decode a, ←Encodable.encode_decode b, h]
 
-public def decode (α: Type*) [Encodable α] : ℕ -> Option α :=
+@[expose] public def decode (α: Type*) [Encodable α] : ℕ -> Option α :=
   Encodable.decode
 
 @[simp]
@@ -26,10 +26,33 @@ public theorem encode_decode [Encodable α] (a: α) : decode α (encode a) = .so
   Encodable.encode_decode a
 
 public structure Encoding (α: Type*) [Encodable α] : Type where
+  ofEncoding ::
   encoding: ℕ
   encoding_spec: ∃a: α, encoding = encode a
 
 namespace Encoding
+
+variable [Encodable α]
+
+@[expose] public def mk (a: α) : Encoding α where
+  encoding := encode a
+  encoding_spec := ⟨a, rfl⟩
+
+@[expose] public def get (e: Encoding α) : α :=
+  (decode α e.encoding).get <| by
+    obtain ⟨a, ha⟩ := e.encoding_spec
+    rw [ha, encode_decode]; rfl
+
+@[simp] public theorem mk_get (e: Encoding α) : mk e.get = e := by
+  unfold mk get; congr
+  obtain ⟨_, a, rfl⟩ := e
+  dsimp; congr; apply Option.some.inj
+  rw [Option.some_get, encode_decode]
+
+@[simp] public theorem get_mk (a: α) : (mk a).get = a := by
+  unfold mk get; congr
+  dsimp; apply Option.some.inj
+  rw [Option.some_get, encode_decode]
 
 end Encoding
 
