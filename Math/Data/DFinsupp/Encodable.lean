@@ -14,26 +14,9 @@ variable {ι: Type*} {α: ι -> Type*}
   [∀i, Zero (α i)] [Encodable ι] [∀i, Encodable (α i)]
   [DecidableEq ι] [∀i, DecidableEq (α i)]
 
-structure PrimeEncoding (ι: Type*) (α: ι -> Type*) where
-  index: ι
-  val : α index
-
-instance : Encodable (PrimeEncoding ι α) where
-  encode a := Nat.primesEquiv (encode a.index) ^ encode a.val
-  decode n :=
-    if hn:n = 0 then .none else
-    match (PrimeFactors.of n hn).factors with
-    | [(p, v)] =>
-      (decode ι p).bind fun index =>
-      (decode (α index) v).map fun val =>
-      { index, val }
-    | _ => .none
-  encode_decode a := by
-    sorry
-
 public def encode (f: DFinsupp α) : ℕ :=
   f.exact_support.toMultiset.map (fun i =>
-    Math.encode (PrimeEncoding.mk i (f i))) |>.prod
+    (Nat.primesEquiv (Math.encode i) ^ Math.encode (f i): ℕ)) |>.prod
 
 public def decode (f: ℕ) : DFinsupp α :=
   if h:f = 0 then 0 else
