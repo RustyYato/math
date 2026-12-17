@@ -24,6 +24,7 @@ public def rec {motive: Cardinal -> Sort*} (type: ∀(G: Type u), motive (type G
   intro A B ⟨g⟩
   exact h _ _ g
 public theorem sound {A B: Type u} : A ≃ B -> type A = type B := Quotient.sound ∘ Nonempty.intro
+public theorem exact {A B: Type u} : type A = type B -> Nonempty (A ≃ B) := Quotient.exact
 public def lift
   (f: Type u -> α)
   (hf: ∀(A B: Type u), A ≃ B -> f A = f B)

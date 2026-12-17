@@ -408,6 +408,10 @@ public instance [LEM] : IsWellOrder (· < ·: Ordinal -> Ordinal -> Prop) where
     · right; right ;assumption
     · right; left; rfl
 
+public instance [LEM] : WellFoundedRelation Ordinal where
+  rel a b := a < b
+  wf := wf
+
 public instance [LEM] : IsLinearOrder Ordinal where
 
 end
