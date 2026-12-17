@@ -11,6 +11,8 @@ infixr:50 " ↪ " => Embedding
 public class EmbeddingLike (F: Sort*) (α β: outParam Sort*) extends Funlike F α β where
   coeInjective (f: F): Function.Injective f := by intro f; first|exact f.injective|exact f.inj
 
+public theorem inj {F α β: Sort*} [EmbeddingLike F α β] (f: F) : Function.Injective f := EmbeddingLike.coeInjective f
+
 @[coe, expose] public def Embedding.coe [EmbeddingLike F α β] (f: F) : α ↪ β where
   toFun := f
   injective := EmbeddingLike.coeInjective _
