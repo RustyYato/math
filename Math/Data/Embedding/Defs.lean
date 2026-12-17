@@ -40,3 +40,15 @@ public theorem inj (f: α ↪ β) : Function.Injective f := f.injective
 
 @[simp] public theorem apply_comp (f: β ↪ γ) (g: α ↪ β) (x: α) : f.comp g x = f (g x) := rfl
 @[simp] public theorem apply_trans (f: α ↪ β) (g: β ↪ γ) (x: α) : f.trans g x = g (f x) := rfl
+
+public theorem no_embedding_from_powerset (f: (α -> Prop) ↪ α) : False := by
+  let fancy (a: α) : Prop := ¬(∃f', f f' = a ∧ f' a)
+  let x := f fancy
+  suffices ¬fancy x ∧ fancy x by exact this.left this.right
+  apply And.intro
+  · intro h; apply h
+    exists fancy
+  · rintro ⟨f', h, h'⟩
+    cases f.inj h
+    apply h'
+    exists fancy
