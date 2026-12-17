@@ -842,6 +842,7 @@ scoped notation "ω" => omega
 
 public instance : NatCast Ordinal.{u} where
   natCast := ulift ∘ natCast
+public instance : OfNat Ordinal.{u} n := ⟨n⟩
 
 @[simp] public theorem rank_hom_omega₀ : rank_hom (fun a b: ℕ => a < b) n = natCast n := by
   apply sound; exact {
@@ -915,5 +916,19 @@ public theorem lt_omega_iff : ∀{x}, x < ω ↔ ∃n: ℕ, x = n := by
     }
   · intro ⟨n, hn⟩; rw [hn]
     apply natCast_lt_omega
+
+public instance : Bot Ordinal where
+  bot := 0
+public instance : IsLawfulBot Ordinal where
+  bot_le a := by
+    induction a with | @type α r =>
+    change ulift (natCast _) ≤ type _
+    unfold natCast; rw [ulift_type]
+    apply type_le_type.mpr
+    refine ⟨?_⟩; exact {
+      toFun := nofun
+      isInitial := rec_elim_empty
+      map_rel_iff {a} := elim_empty a
+    }
 
 end
