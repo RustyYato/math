@@ -45,6 +45,8 @@ public instance : SetLike (Set α) α where
 
 namespace Set
 
+public theorem mk_mem (P: α -> Prop) : (x ∈ (Set.mk P)) = P x := rfl
+
 @[coe] public abbrev toType (s: Set α) := { x // x ∈ s }
 
 public instance : CoeSort (Set α) (Type u) where

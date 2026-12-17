@@ -3,9 +3,11 @@ module
 public import Math.Data.Ordinal.Basic
 public import Math.Data.Cardinal.Order
 public import Math.Order.Monotone
+public import Math.Order.ConditionallyCompleteLattice.Defs
 
 import Math.Order.WellOrdering
 import Math.Data.Cardinal.Semiring
+import Math.Data.Ordinal.Lattice
 
 namespace Math
 
@@ -183,3 +185,83 @@ public theorem succ_strictMonotone : IsStrictMonotone succ :=
 public instance : WellFoundedRelation Cardinal where
   rel a b := a < b
   wf := wf
+
+noncomputable section
+open Classical.UniqueChoice
+
+public instance : Bot Cardinal where
+  bot := type PEmpty
+public instance : IsLawfulBot Cardinal where
+  bot_le a := by
+    induction a; apply type_le_type
+    exact ⟨⟨elim_empty⟩, rec_elim_empty⟩
+
+public instance : Min Cardinal := minOfLe
+public instance : Max Cardinal := maxOfLe
+
+public instance : InfSet Cardinal where
+  sInf U :=
+    if hU:U.Nonempty then
+      Relation.min (· < ·) ((Set.nonempty_spec _).mp hU)
+    else
+      ⊥
+
+public instance : SupSet Cardinal where
+  sSup U := ⨅ U.upperBounds
+
+public instance : IsLawfulInf Cardinal where
+  sInf_le U := by
+    intro o hu
+    change (if _:_ then _ else _) ≤ _
+    have : U.Nonempty := ⟨_, hu⟩
+    rw [dite_eq_left this]; apply not_lt.mp
+    intro h; exact Relation.not_lt_min (α := Cardinal) (· < ·)
+      (Set.nonempty_spec _ |>.mp this) _ hu h
+
+theorem min_eq (a b: Cardinal) : a ⊓ b = if a ≤ b then a else b := rfl
+theorem max_eq (a b: Cardinal) : a ⊔ b = if a ≤ b then b else a := rfl
+
+instance : IsLattice Cardinal where
+  left_le_max {a b} := by
+    rw [max_eq]; split
+    assumption; rfl
+  right_le_max {a b} := by
+    rw [max_eq]; split
+    rfl; apply le_of_lt
+    apply not_le.mp; assumption
+  max_le {x a b} ha hb := by
+    rw [max_eq]; split <;> assumption
+  min_le_left {a b} := by
+    rw [min_eq]; split
+    rfl; apply le_of_lt
+    apply not_le.mp; assumption
+  min_le_right {a b} := by
+    rw [min_eq]; split
+    assumption; rfl
+  le_min {x a b} ha hb := by
+    rw [min_eq]; split <;> assumption
+
+instance : IsConditionalInfLattice Cardinal where
+  csInf_le U _ := sInf_le U
+  le_csInf U hU := by
+    change (if _:_ then _ else _) ∈ _
+    rw [dite_eq_left hU]
+    intro x hx; apply hx
+    exact Relation.min_spec (α := Cardinal) (· < ·)
+      (Set.nonempty_spec _ |>.mp hU)
+
+public instance : IsConditionallyCompleteLattice Cardinal where
+  le_csSup U hU x hx := by
+    apply le_csInf
+    assumption
+    intro y hy; apply hy
+    assumption
+  csSup_le U hU x hx := by
+    apply csInf_le
+    · exists ⊥; intro x hx
+      apply bot_le
+    · assumption
+
+end
+
+end Cardinal

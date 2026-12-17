@@ -176,6 +176,20 @@ public theorem IsInterval.Ico (a b: α) : IsInterval (Set.Ico a b) := inter (Ici
 public theorem IsInterval.Ioc (a b: α) : IsInterval (Set.Ioc a b) := inter (Ioi _) (Iic _)
 public theorem IsInterval.Ioo (a b: α) : IsInterval (Set.Ioo a b) := inter (Ioi _) (Iio _)
 
+omit [IsPreorder α] in
+public theorem not_bddAbove_iff [LEM] [IsLinearOrder α] {s: Set α} : ¬s.boundedAbove ↔ ∀x, ∃a ∈ s, x < a := by
+  simp only [boundedAbove, upperBounds, not_nonempty, eq_empty_iff, Set.mk_mem, LEM.not_forall]
+  apply Iff.intro
+  · intro h x
+    have ⟨a, ha, h⟩ := h x
+    have := not_le.mp h
+    exists a
+  · intro h x
+    have ⟨a, ha, h⟩ := h x
+    have := not_le.mpr h
+    exists a
+    exists ha
+
 end Set
 
 public class IsLawfulSup (α: Type*) [LE α] [SupSet α] where
