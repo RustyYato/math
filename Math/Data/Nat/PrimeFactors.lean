@@ -566,7 +566,7 @@ theorem of_gt_find_power (n p: ℕ) (hp: IsPrime p) (hn: n ≠ 0) :
       apply Nat.dvd_of_mul_dvd_mul_right (Nat.pos_of_ne_zero (n := p) (fun h => zero_not_prime (h ▸ hp)))
       rwa [Nat.div_mul_cancel p_dvd_n]
 
-def factors_of (n: ℕ) (hn: n ≠ 0) : List (ℕ × ℕ) :=
+@[semireducible] def factors_of (n: ℕ) (hn: n ≠ 0) : List (ℕ × ℕ) :=
   if n_ne_one:n = 1 then
     []
   else
@@ -693,6 +693,74 @@ public def of (n: ℕ) (hn: n ≠ 0) : PrimeFactors where
             exact h.factor
       · assumption
 
+@[expose] public def ι (p: ℕ) (hp: IsPrime p) : PrimeFactors where
+  factors := [(p, 1)]
+  factors_prime := by intro x h; cases h; assumption; contradiction
+  factors_pow_pos := by intro x h; cases h; apply Nat.zero_lt_succ; contradiction
+  factors_sorted := List.pairwise_singleton _ _
+
+public theorem extract_of_step (n: ℕ)
+  (p: ℕ) (hp: IsPrime p) (i: ℕ) (h: p ^ i ∣ n) (hn: n ≠ 0) :
+  of n hn =
+  ι p hp ^ i * of (n / (p ^ i)) (by
+      intro h
+      have := congrArg (fun x => x * p ^ i) h
+      rw [zero_mul, Nat.div_mul_cancel] at this
+      contradiction
+      assumption) := by
+  cases i with
+  | zero => simp; rw [pown_zero, one_mul]
+  | succ i =>
+    ext1; change factors_of _ _ = merge_factors [(p, 1 * (i + 1))] (factors_of _ _)
+    rw [one_mul]
+    induction n, hn using factors_of.induct with
+    | case1 =>
+      rcases Nat.pow_eq_one.mp (Nat.dvd_one.mp h) with h | h
+      subst p; nomatch one_not_prime hp
+      contradiction
+    | case2 n n_ne_zero n_ne_one p' i' ih =>
+      have := Nat.minFactor_min n p (by
+        apply Nat.dvd_trans _ h
+        refine Nat.div_pow_of_pos p (i + 1) ?_
+        apply Nat.zero_lt_succ) (Nat.one_lt_prime p hp)
+      rcases Nat.lt_trichotomy p p' with h₀ | h₀ | h₀
+      · sorry
+      · subst p
+        rcases Nat.lt_trichotomy (i + 1) i' with h₁ | h₁ | h₁
+        · unfold factors_of
+          rw [dite_eq_right n_ne_one]
+          sorry
+        · rw (occs := [1]) [h₁]
+          conv => {
+            lhs; unfold factors_of
+            rw [dite_eq_right n_ne_one]
+          }
+          dsimp
+          sorry
+        · nomatch of_gt_find_power n _ hp n_ne_zero _ h₁ h
+      · sorry
+
+theorem of_step (n: ℕ) (hn: 1 < n) :
+  let p := n.minFactor
+  let hp := Nat.minFactor_prime _ (Nat.ne_of_gt hn)
+  let i := find_power n.minFactor hp n (Nat.ne_zero_of_lt hn)
+  of n (Nat.ne_zero_of_lt hn) =
+  ι p hp ^ i * of (n / (p ^ i)) (by
+      intro h
+      have := congrArg (fun x => x * p ^ i) h
+      rw [zero_mul, Nat.div_mul_cancel] at this
+      rw [this] at hn
+      contradiction
+      exact find_power_spec n p hp (Nat.ne_zero_of_lt hn)) := by
+  ext1; change factors_of _ _ = merge_factors _ (factors_of _ _)
+  conv => { lhs; unfold factors_of }
+  dsimp; rw [dite_eq_right (Nat.ne_of_gt hn)]
+  let p := n.minFactor
+  let hp := Nat.minFactor_prime _ (Nat.ne_of_gt hn)
+  let i := find_power n.minFactor hp n (Nat.ne_zero_of_lt hn)
+  change (p, i)::_ = merge_factors ((ι p hp) ^ i).factors (factors_of (n / (p ^ i)) _)
+  sorry
+
 @[expose] public def equivNonZeroNat : PrimeFactors ≃ { n: ℕ // n ≠ 0 } where
   toFun a := {
     val := eval a
@@ -715,8 +783,11 @@ public def of (n: ℕ) (hn: n ≠ 0) : PrimeFactors where
   }
   invFun n := of n n.property
   leftInv a := by
-    dsimp; congr
-    sorry
+    obtain ⟨a, ha⟩ := a; dsimp; congr
+    induction a, ha using factors_of.induct with
+    | case1 hn => rfl
+    | case2 n n_pos n_ne_one p i ih  =>
+      sorry
   rightInv a := by
     dsimp
     sorry
