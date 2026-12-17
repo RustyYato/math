@@ -1,8 +1,12 @@
 module
 
-public import Math.Data.Bijection.Defs
+public import Math.Data.Equiv.Defs
 public import Math.Data.Embedding.Defs
-public import Math.Data.Equiv.Ext
+
+import Math.Data.Equiv.Ext
+import Math.Data.Bijection.Defs
+
+import Math.Data.Equiv.Ext
 
 import Math.Logic.UniqueChoice
 import Math.Tactic.Basic
@@ -99,4 +103,4 @@ noncomputable def cantor_bernstein_schröder : Bijection α β := by
       apply inj g
       rw [Classical.unique_choose_spec (mem_range_g _ _ h)]
 
-noncomputable def Equiv.antisymm : α ≃ β := Equiv.ofBij (cantor_bernstein_schröder f g)
+public noncomputable def Equiv.antisymm : α ≃ β := Equiv.ofBij (cantor_bernstein_schröder f g)

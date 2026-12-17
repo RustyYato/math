@@ -1,6 +1,7 @@
 module
 
 public import Math.Data.Equiv.Basic
+public import Math.Data.Equiv.Antisymm
 public import Math.Data.Embedding.Basic
 public import Math.Data.Cardinal.Defs
 public import Math.Order.InitialSeg.Defs
@@ -204,3 +205,12 @@ public def plift : Cardinal.{u} →o Cardinal.{u + 1} where
     exact (Equiv.congr_embedding Equiv.plift Equiv.plift).symm f
     intro ⟨f⟩; refine ⟨?_⟩
     exact Equiv.congr_embedding Equiv.plift Equiv.plift f
+
+public instance [LEM] : IsPartialOrder Cardinal where
+  antisymm a b h g := by
+    induction a using ind with | _ A =>
+    induction b using ind with | _ B =>
+    obtain ⟨h⟩ := of_type_le_type h
+    obtain ⟨g⟩ := of_type_le_type g
+    apply sound
+    apply Equiv.antisymm h g
