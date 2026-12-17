@@ -20,6 +20,14 @@ public def Ordinal.card : Ordinal -> Cardinal :=
 @[simp] public theorem Ordinal.type_card {r: α -> α -> Prop} [IsWellOrder r] : card (type r) = Cardinal.type α := by
   apply Ordinal.lift_type
 
+public theorem Ordinal.card_mono : IsMonotone card := by
+  intro a b h
+  induction a with | @type α r =>
+  induction b with | @type β s =>
+  rw [Ordinal.type_card, Ordinal.type_card]
+  have ⟨h⟩ := Ordinal.type_le_type.mp h
+  apply Cardinal.type_le_type h
+
 noncomputable section
 
 open Classical
@@ -179,8 +187,8 @@ public def succ : Cardinal ↪o Cardinal where
   injective := succ'_strictMonotone.inj
   map_rel_iff := succ'_strictMonotone.le_iff_le.symm
 
-public theorem succ_strictMonotone : IsStrictMonotone succ :=
-  succ'_strictMonotone
+public theorem lt_succ_self (c: Cardinal) : c < c.succ := lt_succ'_self _
+public theorem succ_strictMonotone : IsStrictMonotone succ := succ'_strictMonotone
 
 public instance : WellFoundedRelation Cardinal where
   rel a b := a < b
@@ -264,4 +272,37 @@ public instance : IsConditionallyCompleteLattice Cardinal where
 
 end
 
+public theorem lt_ord_of_card_lt {c: Cardinal} {o: Ordinal} : o.card < c -> o < c.ord := by
+  intro h
+  rw [←not_le] at *; intro g; apply h; clear h
+  simpa using Ordinal.card_mono _ _ g
+
+theorem boundedAbove_range {ι: Type u} (f: ι -> Cardinal.{u}) : Set.boundedAbove (Set.range f) := by
+  obtain ⟨α, rfl⟩ : ∃f': ι -> Type u, f = Cardinal.type ∘ f' := ⟨(fun c: Cardinal => c.exists_rep.choose) ∘ f, by
+    ext i; simp; symm
+    apply Classical.choose_spec (f i).exists_rep⟩
+  exists type (Σi, α i)
+  rintro _ ⟨x, rfl⟩
+  dsimp; apply type_le_type
+  exact {
+    toFun := Sigma.mk _
+    injective {a b} h := by
+      cases h; rfl
+  }
+
 end Cardinal
+
+namespace Ordinal
+
+theorem boundedAbove_range {ι: Type u} (f: ι -> Ordinal.{u}) : Set.boundedAbove (Set.range f) := by
+  exists (⨆ i, (f i).card.succ).ord
+  rintro a ⟨i, rfl⟩
+  apply le_of_lt
+  apply Cardinal.lt_ord_of_card_lt
+  apply lt_of_lt_of_le
+  apply Cardinal.lt_succ_self
+  apply  le_csSup
+  · apply Cardinal.boundedAbove_range
+  · apply Set.mem_range'
+
+end Ordinal
