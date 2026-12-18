@@ -2,12 +2,12 @@ module
 
 public import Math.Data.Ordinal.Basic
 public import Math.Data.Cardinal.Order
+public import Math.Data.Cardinal.Semiring
 public import Math.Order.Monotone
 public import Math.Order.ConditionallyCompleteLattice.Defs
 public import Math.Logic.Small
 
 import Math.Order.WellOrdering
-import Math.Data.Cardinal.Semiring
 import Math.Data.Ordinal.Lattice
 import Math.Data.Embedding.Basic
 import Math.Data.Bijection.Basic
@@ -139,7 +139,33 @@ public def ordLtHom : (· < ·: Cardinal -> Cardinal -> Prop) ↪r (· < ·: Ord
 public instance : IsWelFounded (· < ·: Cardinal -> Cardinal -> Prop) :=
   ordLtHom.liftWellOrder.toIsWelFounded
 
-theorem exists_gt (c: Cardinal) : ∃c', c < c' := by
+public theorem lt_two_pow (c: Cardinal.{u}) : c < (2: ℕ) ^ c := by
+  change c < (Cardinal.ulift (type (Fin 2)): Cardinal) ^ c
+  induction c with | _ α =>
+  simp; apply not_le.mp; intro h
+  replace ⟨h⟩ := of_type_le_type h
+  apply Embedding.no_embedding_from_powerset (α := α)
+  apply Embedding.trans _ h
+  let h': Bool ≃ (ULift.{u} (Fin 2)) := ?_
+  apply Embedding.trans _ (Embedding.coe <| Equiv.congr_func (Equiv.id _) h')
+  refine {
+    toFun f a := f a
+    injective {a b} h := by
+      replace h := congrFun h
+      simp at h; ext; apply h
+  }
+  exact {
+    toFun
+    | false => ⟨0⟩
+    | true => ⟨1⟩
+    invFun
+    | ⟨0⟩ => false
+    | ⟨1⟩ => true
+    leftInv | ⟨0⟩ | ⟨1⟩ => rfl
+    rightInv | false | true => rfl
+  }
+
+theorem exists_gt (c: Cardinal.{u}) : ∃c', c < c' := by
   exists (type (Fin 2): Cardinal) ^ c
   apply not_le.mp; intro h
   induction c with | _ α =>
@@ -361,4 +387,30 @@ public instance [LEM] (a: Ordinal.{u}) : Small.{u} (Set.Iic a) := by
   apply lt_of_le_of_lt (α := Ordinal) hx
   exact lt_succ_self a
 
+@[expose] public protected def IsInitial (o: Ordinal) : Prop := o.card.ord = o
+
+@[expose] public protected def initialOrdinals : Set Ordinal := Set.mk Ordinal.IsInitial
+
 end Ordinal
+
+public noncomputable def Cardinal.equiv_initial_ordinals : Cardinal ≃o { o // Ordinal.IsInitial o } where
+  toFun c := {
+    val := c.ord
+    property := by simp [Ordinal.IsInitial]
+  }
+  invFun o := o.val.card
+  leftInv c := by ext; simp; rw [c.property]
+  rightInv c := by simp
+  map_rel_iff {a b} := by
+    change a ≤ b ↔ a.ord ≤ b.ord
+    apply Iff.intro
+    intro h
+    · classical
+      rcases lt_or_eq_of_le h with h | h
+      · apply le_of_lt
+        refine ord_lt_of_lt_card a b.ord ?_
+        rwa [Cardinal.ord_card]
+      · subst b; apply le_refl
+    · intro h
+      rw [←Cardinal.ord_card a, ←Cardinal.ord_card b]
+      apply Ordinal.card_mono; assumption

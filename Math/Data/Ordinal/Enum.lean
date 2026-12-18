@@ -5,10 +5,11 @@ public import Math.Data.Cardinal.Order
 public import Math.Logic.Small
 public import Math.Order.Set
 public import Math.Order.Monotone
+public import Math.Data.Cardinal.Ordinal
+public import Math.Data.Cardinal.Semiring
 
 import Math.Data.Ordinal.Lattice
 import Math.Data.Ordinal.Lattice
-import Math.Data.Cardinal.Ordinal
 
 namespace Math
 
@@ -21,7 +22,7 @@ public instance (s: Set α) (f: α -> β) [Small.{u} s] : Small.{u} (s.image f) 
   rintro ⟨_, a, a_in_s, rfl⟩
   exists ⟨a, a_in_s⟩
 
-variable [LEM]
+open Classical
 
 public noncomputable def enumOrd (U: Set Ordinal.{u}) (o: Ordinal.{u}) : Ordinal.{u} :=
   ⨅ (U ∩ Set.mk fun x => ∀(o': Ordinal), o' < o -> enumOrd U o' < x)
@@ -98,4 +99,32 @@ public theorem range_enumOrd (hs : ¬s.boundedAbove) : Set.range (enumOrd s) = s
 public theorem enumOrd_surj (hs : ¬s.boundedAbove) (hx: x ∈ s) : x ∈ Set.range (enumOrd s) := by
   rwa [range_enumOrd hs]
 
+public protected theorem initialOrdinals_unboundedAbove : ¬Ordinal.initialOrdinals.boundedAbove := by
+  intro ⟨o, ho⟩
+  refine not_lt.mpr (ho ((2: ℕ) ^ o.card: Cardinal).ord ?_) ?_
+  · change Ordinal.IsInitial _; unfold Ordinal.IsInitial
+    simp
+  · refine Cardinal.lt_ord_of_card_lt ?_
+    exact Cardinal.lt_two_pow o.card
+
+public noncomputable def initialOrdinal : Ordinal ≃o { o: Ordinal // o.IsInitial } where
+  toEquiv := Equiv.ofBij {
+    toFun o := {
+      val := enumOrd (Set.mk fun o => o.IsInitial) o
+      property := enumOrd_mem Ordinal.initialOrdinals_unboundedAbove _
+    }
+    injective {a b} h := enumOrd_injective Ordinal.initialOrdinals_unboundedAbove (Subtype.mk.inj h)
+    surjective a := by
+      have ⟨x, hx⟩ := enumOrd_surj Ordinal.initialOrdinals_unboundedAbove a.property
+      exists x; dsimp; ext; assumption
+  }
+  map_rel_iff {a b} := by
+    change _ ↔ enumOrd Ordinal.initialOrdinals a ≤ enumOrd Ordinal.initialOrdinals b
+    symm; apply enumOrd_le_enumOrd
+    exact Ordinal.initialOrdinals_unboundedAbove
+
 end Ordinal
+
+
+public noncomputable def Cardinal.enum : Ordinal.{u} ≃o Cardinal.{u} :=
+  Ordinal.initialOrdinal.trans Cardinal.equiv_initial_ordinals.symm

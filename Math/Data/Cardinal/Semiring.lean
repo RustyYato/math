@@ -8,7 +8,7 @@ import Math.Algebra.AddMonoidWithOne.Defs.Lemmas
 
 namespace Math.Cardinal
 
-public def ofNat : ℕ ↪ Cardinal.{u} :=
+@[expose] public def ofNat : ℕ ↪ Cardinal.{u} :=
   Cardinal.ulift.comp Cardinal.fin
 
 public def zero : Cardinal := type PEmpty
