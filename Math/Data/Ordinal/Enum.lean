@@ -125,6 +125,9 @@ public noncomputable def initialOrdinal : Ordinal ≃o { o: Ordinal // o.IsIniti
 
 end Ordinal
 
-
 public noncomputable def Cardinal.enum : Ordinal.{u} ≃o Cardinal.{u} :=
   Ordinal.initialOrdinal.trans Cardinal.equiv_initial_ordinals.symm
+
+-- the statement of the continuum hypothesis
+open Ordinal in
+example : Prop := Cardinal.enum (ω + 1) = Cardinal.type (ℕ -> Prop)
