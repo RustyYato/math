@@ -2,6 +2,7 @@ module
 
 public import Math.Data.Set.Defs
 public import Math.Data.Set.Nonempty
+public import Math.Data.Bijection.Defs
 public import Math.Logic.LEM
 
 import Math.Tactic.Basic
@@ -196,3 +197,20 @@ public theorem union_distrib_inter_right (a b: Set α) (s: Set α) : (a ∩ b) �
   ext x; simp [and_or_right]
 public theorem union_distrib_inter_left (a b: Set α) (s: Set α) : s ∪ (a ∩ b) = (s ∪ a) ∩ (s ∪ b) := by
   ext x; simp [or_and_left]
+
+end Set
+
+namespace Bijection
+
+@[expose] public def range (f: α ↪ β) : Bijection α (Set.range f) where
+  toFun a := {
+    val := f a
+    property := Set.mem_range'
+  }
+  injective {a b} h := f.inj (Subtype.mk.inj h)
+  surjective
+  | ⟨x, hx⟩ => by
+    obtain ⟨x, rfl⟩ := hx
+    exists x
+
+end Bijection
