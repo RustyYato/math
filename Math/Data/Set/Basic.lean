@@ -4,6 +4,7 @@ public import Math.Data.Set.Defs
 public import Math.Data.Set.Nonempty
 public import Math.Data.Bijection.Defs
 public import Math.Logic.LEM
+public import Math.Logic.Small
 
 import Math.Tactic.Basic
 
@@ -200,17 +201,9 @@ public theorem union_distrib_inter_left (a b: Set α) (s: Set α) : s ∪ (a ∩
 
 end Set
 
-namespace Bijection
-
-@[expose] public def range (f: α ↪ β) : Bijection α (Set.range f) where
-  toFun a := {
-    val := f a
-    property := Set.mem_range'
-  }
-  injective {a b} h := f.inj (Subtype.mk.inj h)
-  surjective
-  | ⟨x, hx⟩ => by
-    obtain ⟨x, rfl⟩ := hx
-    exists x
-
-end Bijection
+public instance (s: Set α) (f: α -> β) [Small.{u} s] : Small.{u} (s.image f) := by
+  apply Small.of_surj (α := s)
+  refine { toFun x := { val := f x, property := ?_ }, surjective := ?_ }
+  apply Set.mem_image'; exact x.property
+  rintro ⟨_, a, a_in_s, rfl⟩
+  exists ⟨a, a_in_s⟩

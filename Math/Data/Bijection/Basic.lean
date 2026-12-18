@@ -1,6 +1,7 @@
 module
 
 public import Math.Data.Bijection.Defs
+public import Math.Data.Set.Defs
 
 import Math.Tactic.Basic
 
@@ -72,3 +73,14 @@ public def congr_sigma {α α': Type*} {β: α-> Type*}   {β': α'-> Type*}
     obtain ⟨a, rfl⟩ := f.surj a
     obtain ⟨b, rfl⟩ := (g _).surj b
     exists ⟨a, b⟩
+
+public def range (f: α ↪ β) : Bijection α (Set.range f) where
+  toFun a := {
+    val := f a
+    property := Set.mem_range'
+  }
+  injective {a b} h := f.inj (Subtype.mk.inj h)
+  surjective
+  | ⟨x, hx⟩ => by
+    obtain ⟨x, rfl⟩ := hx
+    exists x

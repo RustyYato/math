@@ -1,0 +1,98 @@
+module
+
+public import Math.Data.Ordinal.Basic
+public import Math.Data.Cardinal.Order
+public import Math.Logic.Small
+
+import Math.Data.Ordinal.Lattice
+import Math.Data.Cardinal.Ordinal
+
+namespace Math
+
+namespace Ordinal
+
+public instance (s: Set α) (f: α -> β) [Small.{u} s] : Small.{u} (s.image f) := by
+  apply Small.of_surj (α := s)
+  refine { toFun x := { val := f x, property := ?_ }, surjective := ?_ }
+  apply Set.mem_image'; exact x.property
+  rintro ⟨_, a, a_in_s, rfl⟩
+  exists ⟨a, a_in_s⟩
+
+variable [LEM]
+
+noncomputable def enumOrd (U: Set Ordinal.{u}) (o: Ordinal.{u}) : Ordinal.{u} :=
+  ⨅ (U ∩ Set.mk fun x => ∀(o': Ordinal), o' < o -> enumOrd U o' < x)
+termination_by o
+
+theorem enumOrd_le_of_forall_lt (ha : a ∈ s) (H : ∀ b < o, enumOrd s b < a) : enumOrd s o ≤ a := by
+  rw [enumOrd]
+  apply sInf_le
+  exact ⟨ha, H⟩
+
+theorem enumOrd_nonempty.{u} {U: Set Ordinal.{u}} (hU: ¬U.boundedAbove) (x: Ordinal.{u}) :
+  (U ∩ Set.mk fun y => ∀(o': Ordinal), o' < x -> enumOrd U o' < y).Nonempty := by
+  rw [Set.not_bddAbove_iff] at hU
+  have ⟨a, ha⟩ := boundedAbove_of_small <| (Set.Iio x).image (enumOrd U)
+  obtain ⟨b, hb, hba⟩ := hU a
+  refine ⟨b, hb, fun c hc ↦ lt_of_le_of_lt ?_ hba⟩
+  apply ha
+  apply Set.mem_image'
+  assumption
+
+private theorem enumOrd_mem_aux (hs : ¬s.boundedAbove) (o : Ordinal) :
+    enumOrd s o ∈ s ∩ Set.mk fun b => ∀ c, c < o → enumOrd s c < b := by
+  rw [enumOrd]
+  exact csInf_mem (enumOrd_nonempty hs o)
+
+variable {s: Set Ordinal}
+
+theorem enumOrd_mem (hs : ¬s.boundedAbove) (o : Ordinal) : enumOrd s o ∈ s :=
+  (enumOrd_mem_aux hs o).1
+
+theorem enumOrd_strictMono (hs : ¬s.boundedAbove) : IsStrictMonotone (enumOrd s) :=
+  fun a b ↦ (enumOrd_mem_aux hs b).2 a
+
+theorem enumOrd_injective (hs : ¬s.boundedAbove) : Function.Injective (enumOrd s) :=
+  (enumOrd_strictMono hs).inj
+
+theorem enumOrd_inj (hs : ¬s.boundedAbove) {a b : Ordinal} : enumOrd s a = enumOrd s b ↔ a = b :=
+  (enumOrd_injective hs).eq_iff
+
+theorem enumOrd_le_enumOrd (hs : ¬s.boundedAbove) {a b : Ordinal} :
+    enumOrd s a ≤ enumOrd s b ↔ a ≤ b :=
+  (enumOrd_strictMono hs).le_iff_le
+
+theorem enumOrd_lt_enumOrd (hs : ¬s.boundedAbove) {a b : Ordinal} :
+    enumOrd s a < enumOrd s b ↔ a < b :=
+  (enumOrd_strictMono hs).lt_iff_lt
+
+theorem le_enumOrd_self (hs : ¬s.boundedAbove) (o: Ordinal) : o ≤ enumOrd s o := by
+  induction o using wf_induction (α := Ordinal) (· < ·) with
+  | _ o ih =>
+  apply not_lt.mp
+  intro h
+  have := not_lt.mpr ((enumOrd_strictMono hs).le_iff_le.mp (ih _ h))
+  contradiction
+
+theorem range_enumOrd (hs : ¬s.boundedAbove) : Set.range (enumOrd s) = s := by
+  ext o
+  let t := Set.mk fun x => o ≤ enumOrd s x
+  apply Iff.intro
+  · rintro ⟨b, rfl⟩
+    exact enumOrd_mem hs b
+  · intro ha
+    refine ⟨(⨅ t), ?_⟩
+    apply le_antisymm (enumOrd_le_of_forall_lt ha ?_) ?_
+    · intro b hb
+      apply not_le.mp
+      intro hb'
+      exact not_le.mpr hb (sInf_le _ _ hb')
+    · apply csInf_mem (U := t)
+      exists o
+      apply le_enumOrd_self
+      assumption
+
+theorem enumOrd_surj (hs : ¬s.boundedAbove) (hx: x ∈ s) : x ∈ Set.range (enumOrd s) := by
+  rwa [range_enumOrd hs]
+
+end Ordinal

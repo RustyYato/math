@@ -49,6 +49,12 @@ public theorem IsStrictMonotone.le_iff_le
   · nomatch not_ge_of_lt (mono _ _ h) hx
   apply mono.IsMonotone
 
+public theorem IsStrictMonotone.lt_iff_lt
+  [LE α] [LE β] [LT α] [LT β] [IsLinearOrder α] [IsPreorder β]
+  {f: α -> β} (mono: IsStrictMonotone f) : ∀{a b}, f a < f b ↔ a < b := by
+  intro a b
+  simp only [lt_iff_le_and_not_ge, mono.le_iff_le]
+
 public theorem IsStrictMonotone.inj
   [LE α] [LT α] [LE β] [LT β] [IsLinearOrder α] [IsPreorder β]
   {f: α -> β} (hf: IsStrictMonotone f) : Function.Injective f := by

@@ -112,7 +112,7 @@ public instance [LEM] : IsPartialOrder Ordinal where
 
 variable {A B C D: Type*}
 
-def rank_rel (r: A -> A -> Prop) [IsWellOrder r] (a: A) (x y: { x // r x a }) : Prop := r x y
+public def rank_rel (r: A -> A -> Prop) [IsWellOrder r] (a: A) (x y: { x // r x a }) : Prop := r x y
 
 def rank_rel_init {r: A -> A -> Prop} [IsWellOrder r] {a: A} : rank_rel r a ≼i r where
   toFun := Subtype.val
@@ -127,7 +127,7 @@ def rank_rel_emb (r: A -> A -> Prop) [IsWellOrder r] (a: A) : rank_rel r a ↪r 
   toRelHom := (rank_rel_init (r := r) (a := a)).toRelHom
   injective := by intro a b h; ext; assumption
 
-instance {r: α -> α -> Prop} [IsWellOrder r] : IsWellOrder (rank_rel r a) :=
+public instance {r: α -> α -> Prop} [IsWellOrder r] : IsWellOrder (rank_rel r a) :=
   RelEmbedding.liftWellOrder (rank_rel_emb r a)
 
 public def rank (r: A -> A -> Prop) [IsWellOrder r] (a: A) : Ordinal := type (rank_rel r a)
@@ -165,7 +165,7 @@ public theorem of_rank_lt_rank {r: A -> A -> Prop} [IsWellOrder r] :
   replace ⟨g⟩ := type_lt_type.mp (rank_lt_rank g)
   nomatch (h.trans_init g.toInitialSeg).irrefl
 
-public def rank_hom (r: A -> A -> Prop) [IsWellOrder r] : r ↪r (· < ·: Ordinal -> Ordinal -> Prop) where
+@[expose] public def rank_hom (r: A -> A -> Prop) [IsWellOrder r] : r ↪r (· < ·: Ordinal -> Ordinal -> Prop) where
   toFun := rank r
   map_rel_iff {a b} := by
     apply Iff.intro
@@ -930,5 +930,79 @@ public instance : IsLawfulBot Ordinal where
       isInitial := rec_elim_empty
       map_rel_iff {a} := elim_empty a
     }
+
+public inductive succ_rel (r: α -> α -> Prop) : Option α -> Option α -> Prop where
+| none (a: α) : succ_rel r (.some a) .none
+| some (a b: α) : r a b -> succ_rel r (.some a) (.some b)
+
+def succ_rel_eqv {α: Type u} {r: α -> α -> Prop} : succ_rel r ≃r Sum.Lex r (fun a b: ULift.{u} (Fin 1) => a.down < b.down) where
+  toFun
+  | .some a => .inl a
+  | .none => .inr default
+  invFun
+  | .inl a => .some a
+  | .inr _ => .none
+  leftInv a := by cases a; rfl; dsimp; congr; apply Subsingleton.allEq
+  rightInv a := by cases a <;> rfl
+  map_rel_iff := by
+    intro a b; cases a <;> cases b <;> dsimp
+    apply Iff.intro nofun nofun
+    apply Iff.intro nofun nofun
+    apply Iff.intro
+    intro h; apply Sum.Lex.sep
+    intro h; apply succ_rel.none
+    apply Iff.intro
+    intro h; cases h; apply Sum.Lex.inl; assumption
+    intro h; cases h; apply succ_rel.some; assumption
+public instance {r: α -> α -> Prop} [IsWellOrder r] [IsWellOrder (· < ·: Fin 1 -> Fin 1 -> Prop)] : IsWellOrder (succ_rel r) :=
+  (RelEmbedding.mk (Embedding.coe (succ_rel_eqv (r := r))) (map_rel_iff succ_rel_eqv)).liftWellOrder
+
+def congr_succ (h: r ≃r s) : succ_rel r →r₀ succ_rel s where
+  toFun := Option.map h
+  map_rel {a b} h := by
+    cases h; apply succ_rel.none
+    cases h; apply succ_rel.some; apply map_rel; assumption
+
+public def succ : Ordinal -> Ordinal :=
+  lift (fun r => type (succ_rel r)) <| by
+    intro A B r s _ _  h
+    apply sound
+    refine { toEquiv := ?_, map_rel_iff := ?_ }
+    refine Equiv.congr_option h.toEquiv
+    intro a b; dsimp
+    apply Iff.intro
+    apply map_rel (congr_succ h)
+    intro hx
+    cases a <;> cases b
+    any_goals contradiction
+    apply succ_rel.none
+    apply succ_rel.some
+    cases hx; apply map_rel_rev h; assumption
+
+public theorem type_succ (r: α -> α -> Prop) [IsWellOrder r] : succ (type r) = type (succ_rel r) := lift_type _ _ _ _
+
+public theorem add_one_eq_succ (o: Ordinal) : o + 1 = o.succ := by
+  induction o with | @type α r =>
+  change lift₂ _ _ _ (ulift (type _)) = lift _ _ _
+  simp; symm; apply sound
+  apply succ_rel_eqv
+
+public theorem lt_succ_self (o: Ordinal) : o < o + 1 := by
+  rw [add_one_eq_succ]
+  induction o with | @type α r =>
+  change _ < lift _ _ (type _)
+  simp; refine ⟨?_⟩
+  refine {
+    toFun := Option.some
+    map_rel_iff := ?_
+    isPrinciple := ?_
+  }
+  · intro a b; apply Iff.intro
+    apply succ_rel.some
+    intro h; cases h; assumption
+  · exists .none
+    intro a; apply Iff.intro
+    intro h; cases h; apply Set.mem_range'
+    rintro ⟨_, rfl⟩; apply succ_rel.none
 
 end

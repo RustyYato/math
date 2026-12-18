@@ -48,3 +48,14 @@ public theorem of_fin (f: Fin n ↪ Fin m) : n ≤ m := by
       apply ih
       replace f := Equiv.congr_embedding Equiv.fin_succ Equiv.fin_succ f
       exact erase_none f
+
+@[expose] public def subtype_val {P: α -> Prop} : Subtype P ↪ α where
+  toFun := Subtype.val
+  injective a b h := by ext; assumption
+
+@[expose] public def congr_subtype {P Q: α -> Prop} (h: ∀x, P x -> Q x) : Subtype P ↪ Subtype Q where
+  toFun a := {
+    val := a
+    property := h a a.property
+  }
+  injective a b h := by ext; cases a; cases b; cases (Subtype.mk.inj h); rfl

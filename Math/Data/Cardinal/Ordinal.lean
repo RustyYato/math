@@ -4,10 +4,13 @@ public import Math.Data.Ordinal.Basic
 public import Math.Data.Cardinal.Order
 public import Math.Order.Monotone
 public import Math.Order.ConditionallyCompleteLattice.Defs
+public import Math.Logic.Small
 
 import Math.Order.WellOrdering
 import Math.Data.Cardinal.Semiring
 import Math.Data.Ordinal.Lattice
+import Math.Data.Embedding.Basic
+import Math.Data.Bijection.Basic
 
 namespace Math
 
@@ -30,9 +33,9 @@ public theorem Ordinal.card_mono : IsMonotone card := by
 
 noncomputable section
 
-open Classical
-
 namespace Cardinal
+
+open Classical
 
 theorem exists_ord_eq_card (c: Cardinal) : ∃o: Ordinal, o.card = c := by
   induction c with | _ α =>
@@ -290,11 +293,37 @@ theorem boundedAbove_range {ι: Type u} (f: ι -> Cardinal.{u}) : Set.boundedAbo
       cases h; rfl
   }
 
+public instance (a: Cardinal.{u}) : Small.{u} (Set.Iic a) := by
+  obtain ⟨α, rfl⟩ := a.exists_rep
+  apply Small.of_surj (α := Set α)
+  refine { toFun s := ?_, surjective := ?_ }
+  exact {
+    val := type s
+    property := by
+      apply Cardinal.type_le_type
+      exact Embedding.subtype_val
+  }
+  intro ⟨x, hx⟩
+  induction x with | _ β =>
+  replace ⟨hx⟩ := Cardinal.of_type_le_type hx
+  exists Set.range hx
+  dsimp; congr 1; symm; apply sound
+  apply Equiv.ofBij
+  apply Bijection.range hx
+
+public instance (a: Cardinal.{u}) : Small.{u} (Set.Iio a) := by
+  apply Small.of_embed (β := Set.Iic a)
+  apply Embedding.congr_subtype
+  intro x hx
+  apply le_of_lt (α := Cardinal)
+  assumption
+
 end Cardinal
 
 namespace Ordinal
 
 theorem boundedAbove_range {ι: Type u} (f: ι -> Ordinal.{u}) : Set.boundedAbove (Set.range f) := by
+  classical
   exists (⨆ i, (f i).card.succ).ord
   rintro a ⟨i, rfl⟩
   apply le_of_lt
@@ -304,5 +333,32 @@ theorem boundedAbove_range {ι: Type u} (f: ι -> Ordinal.{u}) : Set.boundedAbov
   apply  le_csSup
   · apply Cardinal.boundedAbove_range
   · apply Set.mem_range'
+
+public theorem boundedAbove_of_small (U: Set Ordinal.{u}) [Small.{u} U] : U.boundedAbove := by
+  obtain ⟨β, ⟨eqv⟩⟩ := Small.exists_equiv U
+  have ⟨bound, hbound⟩ := boundedAbove_range fun x => (eqv.symm x).val
+  exists bound; intro u hu
+  apply hbound
+  simp; exists eqv ⟨u, hu⟩
+  simp
+
+public instance (a: Ordinal.{u}) : Small.{u} (Set.Iio a) := by
+  induction a with | @type α r =>
+  apply Small.of_surj (α := α)
+  refine { toFun a := ?_, surjective := ?_ }
+  exact {
+    val := rank r a
+    property := Ordinal.rank_lt_type _ _
+  }
+  intro ⟨x, hx⟩
+  obtain ⟨x, rfl⟩ := (lt_type_iff r _).mp hx
+  exists x
+
+public instance [LEM] (a: Ordinal.{u}) : Small.{u} (Set.Iic a) := by
+  apply Small.of_embed (β := Set.Iio (a + 1))
+  refine Embedding.congr_subtype ?_
+  rintro x hx
+  apply lt_of_le_of_lt (α := Ordinal) hx
+  exact lt_succ_self a
 
 end Ordinal

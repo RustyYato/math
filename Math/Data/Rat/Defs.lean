@@ -8,10 +8,6 @@ public import Math.Algebra.Ring.Defs.Lemmas
 
 namespace Math
 
-theorem Int.natCast_dvd_natCast {m n : ℕ} : (m: ℤ) ∣ ↑n ↔ m ∣ n := by
-  rw (occs := [2]) [←Int.natAbs_natCast m, ←Int.natAbs_natCast n]
-  rw [Int.natAbs_dvd_natAbs]
-
 def Int.gcd (a b: ℤ) : ℕ :=
   Nat.gcd a.natAbs b.natAbs
 theorem Int.dvd_gcd_mul_gcd_iff_dvd_mul {k n m : ℤ} : k ∣ gcd k n * gcd k m ↔ k ∣ n * m := by

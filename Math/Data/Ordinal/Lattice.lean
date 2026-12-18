@@ -17,6 +17,11 @@ public instance : InfSet Ordinal where
     else
       0
 
+public theorem csInf_mem {U: Set Ordinal} (hU: U.Nonempty) : (⨅ U) ∈ U := by
+  change (if _:_ then _ else _) ∈ _
+  rw [dite_eq_left hU]
+  apply Relation.min_spec
+
 public instance : SupSet Ordinal where
   sSup U := ⨅ U.upperBounds
 

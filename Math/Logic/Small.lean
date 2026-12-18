@@ -2,11 +2,12 @@ module
 
 public import Math.Data.Equiv.Defs
 public import Math.Data.Bijection.Defs
+public import Math.Data.Surjection.Defs
 public meta import Math.Tactic.Basic
 
 import Math.Data.Equiv.Basic
+import Math.Data.Bijection.Basic
 import Math.Data.Equiv.Ext
-import Math.Data.Set.Basic
 
 namespace Math
 
@@ -63,6 +64,20 @@ public instance small_plift (α : Type u) [Small.{v} α] : Small.{v} (PLift α) 
 
 public instance small_type : Small.{max (u + 1) v} (Type u) := lift
 
+public theorem of_embed [h: Small.{u} β] (f: α ↪ β) : Small.{u} α := by
+  obtain ⟨γ, h⟩ := h
+  exact .intro γ (f.trans h)
+
+public theorem of_surj [Small.{u} α] (f: Surjection α β) : Small.{u} β := by
+  have ⟨γ, ⟨h⟩⟩ := exists_equiv α
+  exists γ -> Prop
+  refine { toFun b g := f (h.symm g) = b, injective := ?_ }
+  intro a b a_eq_b; dsimp at a_eq_b
+  replace a_eq_b := congrFun a_eq_b
+  obtain ⟨a, rfl⟩ := f.surj a
+  obtain ⟨b, rfl⟩ := f.surj b
+  simpa only [Equiv.apply_symm, eq_iff_iff, true_iff] using a_eq_b (h a)
+
 end Small
 
 namespace UnivLE
@@ -76,7 +91,7 @@ public theorem trans.{u, v, w} [UnivLE.{u, v}] [UnivLE.{v, w}] : UnivLE.{u, w} w
   forall_small _ := Small.trans_univ_le _
 
 public instance : UnivLE.{0, u} := max
-public instance (priority := 500) : UnivLE.{u, u + 1} := max.{u, u + 1}
+-- public instance (priority := 500) : UnivLE.{u, u + 1} := max.{u, u + 1}
 public instance [UnivLE.{max u v, v}] : UnivLE.{u, v} :=
   have := max.{u, v}; trans
 public theorem succ [UnivLE.{u, v}] : UnivLE.{u, v + 1} := trans.{u, v, v + 1}
