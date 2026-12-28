@@ -188,4 +188,17 @@ public theorem ι_inj [DecidableEq α] : Function.Injective (ι (α := α)) := b
   rw [←h] at this; unfold f at this
   simpa using this
 
+@[induction_eliminator]
+public theorem ind
+  {motive: FreeLattice α -> Prop}
+  (ι: ∀a, motive (ι a))
+  (min: ∀a b, motive a -> motive b -> motive (a ⊓ b))
+  (max: ∀a b, motive a -> motive b -> motive (a ⊔ b))
+  (a: FreeLattice α) : motive a := by
+  induction a using Quotient.ind with | _ a =>
+  induction a with
+  | of => apply ι
+  | min => apply min (mk _) (mk _) <;> assumption
+  | max => apply max (mk _) (mk _) <;> assumption
+
 end FreeLattice
