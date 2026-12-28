@@ -369,9 +369,28 @@ public abbrev OrderHom (α β: Type*) [LE α] [LE β] := (· ≤ ·: α -> α ->
 public abbrev OrderEmbedding (α β: Type*) [LE α] [LE β] := (· ≤ ·: α -> α -> Prop) ↪r (· ≤ ·: β -> β -> Prop)
 public abbrev OrderEquiv (α β: Type*) [LE α] [LE β] := (· ≤ ·: α -> α -> Prop) ≃r (· ≤ ·: β -> β -> Prop)
 
+public class IsSupHom (F α β: Type*) [Funlike F α β] [Max α] [Max β] : Prop where
+  map_max (f: F) (a b: α) : f (a ⊔ b) = f a ⊔ f b := by intro f; exact f.map_max
+public class IsInfHom (F α β: Type*) [Funlike F α β] [Min α] [Min β] : Prop where
+  map_min (f: F) (a b: α) : f (a ⊓ b) = f a ⊓ f b := by intro f; exact f.map_min
+
+export IsSupHom (map_max)
+export IsInfHom (map_min)
+
+public structure SupLatticeHom (α β: Type*) [Max α] [Max β] extends Hom α β where
+  map_max (a b: α) : toFun (a ⊔ b) = toFun a ⊔ toFun b
+public structure InfLatticeHom (α β: Type*) [Min α] [Min β] extends Hom α β where
+  map_min (a b: α) : toFun (a ⊓ b) = toFun a ⊓ toFun b
+
+public structure LatticeHom (α β: Type*) [Min α] [Min β] [Max α] [Max β]
+  extends SupLatticeHom α β, InfLatticeHom α β where
+
 infixr:80 " →o " => OrderHom
 infixr:80 " ↪o " => OrderEmbedding
 infixr:80 " ≃o " => OrderEquiv
+infixr:80 " →⊓ " => InfLatticeHom
+infixr:80 " →⊔ " => SupLatticeHom
+infixr:80 " →L " => LatticeHom
 
 public instance
   [LE α] [LT α] [IsPartialOrder α]
@@ -382,6 +401,28 @@ public instance
     rw [h]
     apply map_rel_rev f
     rw [h]
+
+variable [Min α] [Min β] [Max α] [Max β]
+
+public instance : Funlike (α →⊔ β) α β where
+public instance : Funlike (α →⊓ β) α β where
+public instance : Funlike (α →L β) α β where
+public instance : IsSupHom (α →⊔ β) α β where
+public instance : IsInfHom (α →⊓ β) α β where
+public instance : IsSupHom (α →L β) α β where
+public instance : IsInfHom (α →L β) α β where
+
+
+public instance [LE α] [LE β] [LT α] [LT β] [IsInfSemilattice α] [IsInfSemilattice β] [Funlike F α β] [IsInfHom F α β] : IsRelMap (α := α) (β := β) F (· ≤ ·) (· ≤ ·) where
+  map_rel f {a b} h := by
+    rw [←min_eq_left h, map_min]
+    apply min_le_right
+public instance [LE α] [LE β] [LT α] [LT β] [IsSupSemilattice α] [IsSupSemilattice β] [Funlike F α β] [IsSupHom F α β] : IsRelMap (α := α) (β := β) F (· ≤ ·) (· ≤ ·) where
+  map_rel f {a b} h := by
+    rw [←max_eq_right h, map_max]
+    apply left_le_max
+
+@[ext] public theorem LatticeHom.ext (f g: α →L β) (h: ∀a, f a = g a) : f = g := DFunlike.ext _ _ h
 
 end Hom
 
