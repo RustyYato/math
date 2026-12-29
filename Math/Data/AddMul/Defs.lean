@@ -96,10 +96,27 @@ public instance [Inv α] : Inv (αᵐᵒᵖ) where
 public instance [Mul α] [Inv α] : Div (αᵐᵒᵖ) where
   div a b := a * b⁻¹
 
+public instance [Zero α] : Zero (αᵐᵒᵖ) where
+  zero := .mk 0
+public instance [Add α] : Add (αᵐᵒᵖ) where
+  add a b := .mk (a.get + b.get)
+public instance [SMul β α] : SMul β (αᵐᵒᵖ) where
+  smul a x := .mk (a • x.get)
+public instance [Neg α] : Neg (αᵐᵒᵖ) where
+  neg a := .mk (-a.get)
+public instance [Sub α] : Sub (αᵐᵒᵖ) where
+  sub a b := .mk (a.get - b.get)
+
 @[simp] public theorem get_one [One α] : get 1 = (1: α) := rfl
 @[simp] public theorem get_mul [Mul α] (a b: αᵐᵒᵖ) : get (a * b) = b.get * a.get := rfl
 @[simp] public theorem get_pow [Pow α β] (a: αᵐᵒᵖ) (b: β) : get (a ^ b) = a.get ^ b := rfl
 @[simp] public theorem get_inv [Inv α] (a: αᵐᵒᵖ) : get (a⁻¹) = a.get⁻¹ := rfl
+
+@[simp] public theorem get_zero [Zero α] : get 0 = (0: α) := rfl
+@[simp] public theorem get_add [Add α] (a b: αᵐᵒᵖ) : get (a + b) = a.get + b.get := rfl
+@[simp] public theorem get_smul [SMul β α] (a: αᵐᵒᵖ) (b: β) : get (b • a) = b • a.get := rfl
+@[simp] public theorem get_neg [Neg α] (a: αᵐᵒᵖ) : get (-a) = -a.get := rfl
+@[simp] public theorem get_sub [Sub α] (a b: αᵐᵒᵖ) : get (a - b) = a.get - b.get := rfl
 
 end MulOpp
 

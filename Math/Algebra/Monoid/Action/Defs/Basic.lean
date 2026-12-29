@@ -95,4 +95,28 @@ public instance [Mul α] [IsSemigroup α] : IsLawfulMulSMul α α where
 public instance [One α] [Mul α] [IsLawfulOne α] : IsLawfulOneSMul α α where
   one_smul := one_mul
 
+public instance [Mul R] : SMul Rᵐᵒᵖ R where
+  smul a b := b * a.get
+
+public instance [Zero R] [Mul R] [IsLawfulZeroMul R] : IsLawfulSMulZero Rᵐᵒᵖ R where
+  smul_zero := zero_mul (α := R)
+public instance [Zero R] [Mul R] [IsLawfulZeroMul R] : IsLawfulZeroSMul Rᵐᵒᵖ R where
+  zero_smul := mul_zero (α := R)
+public instance [One R] [Mul R] [IsLawfulOne R] : IsLawfulOneSMul Rᵐᵒᵖ R where
+  one_smul := mul_one (α := R)
+public instance [Mul R] [IsSemigroup R] : IsScalarTower Rᵐᵒᵖ Rᵐᵒᵖ R where
+  smul_assoc := mul_assoc (α := Rᵐᵒᵖ)
+public instance [Mul R] [IsSemigroup R] [IsComm R] : IsScalarTower Rᵐᵒᵖ R R where
+  smul_assoc _ _ _ := mul_right_comm (α := R) _ _ _
+public instance [Mul R] [IsSemigroup R] [IsComm R] : IsScalarTower R Rᵐᵒᵖ R where
+  smul_assoc _ _ _ := mul_left_comm (α := R) _ _ _
+public instance [Mul R] [IsSemigroup R] : IsSMulComm R Rᵐᵒᵖ R where
+  smul_comm a b c := by
+    change a * (c * b.get) = a * c * b.get
+    rw [mul_assoc]
+public instance [Mul R] [IsSemigroup R] : IsSMulComm Rᵐᵒᵖ R R where
+  smul_comm _ _ _ := mul_assoc (α := R) _ _ _
+public instance [Mul R] [IsSemigroup R] : IsLawfulMulSMul Rᵐᵒᵖ R where
+  mul_smul _ _ _ := (mul_assoc (α := R) _ _ _).symm
+
 end Basic
