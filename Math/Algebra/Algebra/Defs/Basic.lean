@@ -181,6 +181,13 @@ namespace AlgebraHom
 
 @[simp] public theorem apply_comp (f: β →ₐ[R] γ) (g: α →ₐ[R] β) (x: α) : f.comp g x = f (g x) := rfl
 
+@[expose] public def toLinear (f: α →ₐ[R] β) : α →ₗ[R] β where
+  toFun := f
+  map_add := map_add f
+  map_smul := map_smul f
+
+@[simp] public theorem apply_toLinear (f: α →ₐ[R] β) (a: α) : f.toLinear a = f a := rfl
+
 end AlgebraHom
 
 namespace AlgebraEmbedding
