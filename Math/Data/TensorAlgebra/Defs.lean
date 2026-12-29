@@ -24,7 +24,7 @@ section
 variable (R: Type*) [SemiringOps R] [IsSemiring R] [SMul R V] [Add V]
 
 variable {R} in
-public def eqv : RingQuot (TensorAlgebra.Rel R V) ≃ TensorAlgebra R V where
+@[expose] public def eqv : RingQuot (TensorAlgebra.Rel R V) ≃ TensorAlgebra R V where
   toFun := ofQuot
   invFun := toQuot
   leftInv _ := rfl
@@ -41,7 +41,7 @@ public instance : SemiringOps (TensorAlgebra R V) where
 public instance : IsSemiring (TensorAlgebra R V) := OfEquiv.instIsSemiring eqv
 
 variable {R} in
-public def ringEquiv : RingQuot (TensorAlgebra.Rel R V) ≃+* TensorAlgebra R V where
+@[expose] public def ringEquiv : RingQuot (TensorAlgebra.Rel R V) ≃+* TensorAlgebra R V where
   toFun := ofQuot
   invFun := toQuot
   leftInv _ := rfl
