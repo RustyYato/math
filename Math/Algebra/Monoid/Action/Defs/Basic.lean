@@ -120,3 +120,9 @@ public instance [Mul R] [IsSemigroup R] : IsLawfulMulSMul Rᵐᵒᵖ R where
   mul_smul _ _ _ := (mul_assoc (α := R) _ _ _).symm
 
 end Basic
+
+public theorem mul_lsmul [Mul R] [SMul R A] [IsLawfulMulSMul R A] (r s: R) (a: A) : (r * s) •> a = r •> s •> a := mul_smul _ _ _
+public theorem mul_rsmul [Mul R] [SMul Rᵐᵒᵖ A] [IsLawfulMulSMul Rᵐᵒᵖ A] (r s: R) (a: A) : a <• (r * s) = a <• r <• s := mul_smul (R := Rᵐᵒᵖ) (α := A) _ _ _
+
+public theorem lsmul_add [Mul R] [Add A] [SMul R A] [IsRightDistribSMul R A] (r: R) (a b: A) : r •> (a + b) = r •> a + r •> b := smul_add _ _ _
+public theorem add_rsmul [Mul R] [Add A] [SMul Rᵐᵒᵖ A] [IsRightDistribSMul Rᵐᵒᵖ A] (r: R) (a b: A) : (a + b) <• r = a <• r + b <• r := smul_add (R := Rᵐᵒᵖ) (α := A) _ _ _
