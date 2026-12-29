@@ -31,6 +31,11 @@ end Property
 
 section Basics
 
+public instance [Mul α] [AddGroupOps α] [IsNonUnitalNonAssocRing α] : IsNonUnitalNonAssocRing αᵐᵒᵖ where
+public instance [Mul α] [AddGroupOps α] [IsNonUnitalRing α] : IsNonUnitalRing αᵐᵒᵖ where
+public instance [One α] [Mul α] [NatCast α] [IntCast α] [AddGroupOps α] [IsNonAssocRing α] : IsNonAssocRing αᵐᵒᵖ where
+public instance [RingOps α] [IsRing α] : IsRing αᵐᵒᵖ where
+
 public instance : IsRing ℤ where
   intCast_ofNat _ := rfl
   intCast_negSucc _ := rfl

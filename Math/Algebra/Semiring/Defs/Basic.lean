@@ -47,6 +47,16 @@ public instance (priority := 500) [Mul α] [Add α] [IsComm α] [IsLeftDistrib �
     iterate 3 rw [mul_comm _ k]
     rw [mul_add]
 
+public instance [Mul α] [Add α] [IsLeftDistrib α] : IsRightDistrib αᵐᵒᵖ where
+  add_mul _ _ _ := mul_add (α := α) _ _ _
+public instance [Mul α] [Add α] [IsRightDistrib α] : IsLeftDistrib αᵐᵒᵖ where
+  mul_add _ _ _ := add_mul (α := α) _ _ _
+
+public instance [Mul α] [AddMonoidOps α] [IsNonUnitalNonAssocSemiring α] : IsNonUnitalNonAssocSemiring αᵐᵒᵖ where
+public instance [Mul α] [AddMonoidOps α] [IsNonUnitalSemiring α] : IsNonUnitalSemiring αᵐᵒᵖ where
+public instance [One α] [Mul α] [NatCast α] [AddMonoidOps α] [IsNonAssocSemiring α] : IsNonAssocSemiring αᵐᵒᵖ where
+public instance [SemiringOps α] [IsSemiring α] : IsSemiring αᵐᵒᵖ where
+
 public instance : IsSemiring ℕ where
   mul_add := Nat.mul_add
   add_mul := Nat.add_mul

@@ -19,6 +19,8 @@ end Property
 
 section Basic
 
+public instance [AddGroupOps α] [One α] [NatCast α] [IntCast α] [h: IsAddGroupWithOne α] : IsAddGroupWithOne (αᵐᵒᵖ) := h
+
 public instance : IsAddGroupWithOne ℤ where
   intCast_ofNat _ := rfl
   intCast_negSucc _ := rfl

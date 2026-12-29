@@ -131,6 +131,8 @@ public instance [Mul α] [IsLeftCancel α] : IsRightCancel (αᵐᵒᵖ) where
   of_mul_right := of_mul_left (α := α)
 public instance [Add α] [IsLeftAddCancel α] : IsRightAddCancel (αᵃᵒᵖ) where
   of_add_right := of_add_left (α := α)
+public instance [Add α] [h: IsAddSemigroup α] : IsAddSemigroup (αᵐᵒᵖ) := h
+public instance [Add α] [h: IsAddComm α] : IsAddComm (αᵐᵒᵖ) := h
 
 public instance : IsSemigroup ℕ where
   mul_assoc := Nat.mul_assoc

@@ -145,6 +145,8 @@ public instance [GroupOps α] [IsGroup α] : IsRightCancel α where
 public instance [GroupOps α] [IsGroup α] : IsLeftCancel α where
   of_mul_left := of_mul_right (α := αᵐᵒᵖ)
 
+public instance [AddGroupOps α] [h: IsAddGroup α] : IsAddGroup (αᵐᵒᵖ) := h
+
 public instance : IsAddGroup ℤ where
   sub_eq_add_neg _ _ := Int.sub_eq_add_neg
   neg_add_cancel := Int.add_left_neg

@@ -243,6 +243,10 @@ public instance [AddMonoidOps α] [IsAddMonoid α] : IsLawfulNSMul αᵃᵒᵖ w
   succ_nsmul := succ_nsmul_left (α := α)
 public instance [MonoidOps α] [IsMonoid α] : IsMonoid αᵐᵒᵖ where
 public instance [AddMonoidOps α] [IsAddMonoid α] : IsAddMonoid αᵃᵒᵖ where
+public instance [AddMonoidOps α] [h: IsAddMonoid α] : IsAddMonoid (αᵐᵒᵖ) := h
+public instance [Mul α] [Zero α] [IsLawfulZeroMul α] : IsLawfulZeroMul (αᵐᵒᵖ) where
+  mul_zero := zero_mul (α := α)
+  zero_mul := mul_zero (α := α)
 
 public instance : IsZeroNeOne ℕ := ⟨nofun⟩
 public instance : IsZeroNeOne ℤ := ⟨nofun⟩

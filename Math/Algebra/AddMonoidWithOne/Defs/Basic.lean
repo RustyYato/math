@@ -18,6 +18,8 @@ end Property
 
 section Basic
 
+public instance [AddMonoidOps α] [One α] [NatCast α] [h: IsAddMonoidWithOne α] : IsAddMonoidWithOne (αᵐᵒᵖ) := h
+
 public instance : IsAddMonoidWithOne ℕ where
   natCast_zero := rfl
   natCast_succ _ := rfl

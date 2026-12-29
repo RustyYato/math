@@ -106,6 +106,10 @@ public instance [Neg α] : Neg (αᵐᵒᵖ) where
   neg a := .mk (-a.get)
 public instance [Sub α] : Sub (αᵐᵒᵖ) where
   sub a b := .mk (a.get - b.get)
+public instance [NatCast α] : NatCast (αᵐᵒᵖ) where
+  natCast n := .mk n
+public instance [IntCast α] : IntCast (αᵐᵒᵖ) where
+  intCast n := .mk n
 
 @[simp] public theorem get_one [One α] : get 1 = (1: α) := rfl
 @[simp] public theorem get_mul [Mul α] (a b: αᵐᵒᵖ) : get (a * b) = b.get * a.get := rfl
