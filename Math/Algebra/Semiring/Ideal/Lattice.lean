@@ -43,8 +43,7 @@ namespace Ideal
 
 variable [AddMonoidOps α] [Mul α] [IsNonUnitalSemiring α]
 
-@[instance_reducible]
-public def latticeBuilder : LatticeBuilder (Ideal α) α where
+public abbrev latticeBuilder : LatticeBuilder (Ideal α) α where
   create u hu := {
     toSet := u
     mem_zero := MemZero.copy u hu
@@ -54,5 +53,7 @@ public def latticeBuilder : LatticeBuilder (Ideal α) α where
   }
 
 public instance : LatticeBuilder.CompleteLattice (Ideal α) := latticeBuilder.instCompleteLattice
+public instance : IsCompleteLattice (Ideal α) := (instCompleteLattice (α := α)).toIsCompleteLattice
+public instance : IsLawfulTop (Ideal α) := (instCompleteLattice (α := α)).toIsLawfulTop
 
 end Ideal
