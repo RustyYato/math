@@ -96,44 +96,61 @@ public instance : IsAddComm P[X] where
   map_zero := by ext i; dsimp; split <;> rfl
   map_add a b := by ext i; dsimp; split; rfl; rw [add_zero]
 
-@[simp] theorem apply_monomial (factor: P) (pow i: ℕ) :  monomial pow factor i = if i = pow then factor else 0 := rfl
+@[simp] public theorem apply_monomial (factor: P) (pow i: ℕ) :  monomial pow factor i = if i = pow then factor else 0 := rfl
 
 @[expose] public def X : P[X] := monomial 1 1
+
+@[expose] public def erase (pow: ℕ) : P[X] →+ P[X] where
+  toFun p := {
+    toFun i := if i = pow then 0 else p i
+    toSpec := p.toSpec.lift <| fun hp => Squash.mk {
+      degree_p1 := hp.degree_p1
+      degree_p1_spec := by
+        intro i hi
+        split; rfl
+        apply hp.degree_p1_spec
+        assumption
+    }
+  }
+  map_zero := by
+    ext i; change (if _ then _ else _: P) = 0
+    split <;> rfl
+  map_add a b := by
+    ext i; change (if _ then _ else _: P) = (if _ then _ else _: P) + (if _ then _ else _: P)
+    split; rw [add_zero]; rfl
+
+@[simp] public theorem apply_erase (poly: P[X]) (pow i: ℕ) : poly.erase pow i = if i = pow then 0 else poly i := rfl
+
+public theorem erase_add_monomial (poly: P[X]) (pow: ℕ) : poly.erase pow + monomial pow (poly pow) = poly := by
+  ext i; simp
+  split; rw [zero_add]; symm; congr
+  rw [add_zero]
 
 public theorem list_add_induction
   {motive: P[X] -> Prop}
   (zero: motive 0)
-  (add: ∀a n p, motive a -> motive (a + monomial n p ))
+  (add: ∀a n p, (∀i, n ≤ i -> a i = 0) -> motive a -> motive (a + monomial n p))
   (p: P[X]) : motive p := by
-  obtain ⟨p, hp⟩ := p
-  induction hp using Quotient.ind with | _ hp =>
+  induction p.toSpec using Quotient.ind with | _ hp =>
   obtain ⟨deg, hp⟩ := hp
   induction deg generalizing p with
   | zero =>
     apply cast _ zero
-    suffices p = fun _ => 0 by subst p; congr
+    suffices p = 0 by subst p; congr
     ext i; apply hp; apply Nat.zero_le
   | succ deg ih =>
-    apply cast _ (add {
-      toFun i := if i < deg then p i else 0
-      toSpec := .mk {
-        degree_p1 := deg
-        degree_p1_spec := by
-          intro i hi; rw [ite_eq_right]
-          apply Nat.not_lt_of_le
-          assumption
-      }
-    } deg (p deg) _)
-    show motive (Poly.mk _ _) = _; dsimp
-    suffices p = fun i => (if i < deg then p i else 0) + (monomial deg (p deg)) i by
-      congr 2; symm; apply this
-      apply Subsingleton.helim
-      congr; symm; apply this
-    ext i; dsimp
-    split; rw [ite_eq_right, add_zero]
-    omega; rw [zero_add]; split; congr
-    apply hp; omega
-    apply ih
+    have : ∀ (i : ℕ), deg ≤ i → ((erase deg) p) i = 0 := by
+      intro i hi
+      rcases (Nat.lt_or_eq_of_le hi).symm with rfl | hi
+      rw [apply_erase, ite_eq_left rfl]
+      rw [apply_erase, ite_eq_right]; apply hp
+      apply Nat.succ_le_of_lt; assumption
+      apply Nat.ne_of_gt; assumption
+    apply cast _ (add (p.erase deg) deg (p deg) _ _)
+    · rw [erase_add_monomial]
+    · apply this
+    · apply ih
+      apply this
 
 public theorem add_induction
   {motive: P[X] -> Prop}

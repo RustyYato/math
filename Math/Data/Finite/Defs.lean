@@ -756,6 +756,10 @@ public theorem of_list [ExcludedMiddleEq α] {xs: List α} (h: ∀a, a ∈ xs) :
       exists ⟨i, hi⟩
   }⟩
 
+public theorem exists_fintype (α: Type*) [h: Finite α] : Nonempty (Fintype α) :=
+  match h with
+  | .intro card bij => ⟨card, Squash.mk (.noInv bij)⟩
+
 end Finite
 
 namespace Infinite
