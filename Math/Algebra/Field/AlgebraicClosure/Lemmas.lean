@@ -3,11 +3,16 @@ module
 public import Math.Algebra.Field.AlgebraicClosure.Defs
 
 import Math.Data.Poly.Coeff
+import Math.Data.Poly.Ring
 import Math.Data.Finite.Choice
 import Math.Logic.UniqueChoice
+import Math.Algebra.Ring.Defs.Hom
+import Math.Algebra.Ring.Defs.Lemmas
 import Math.Algebra.Field.Set.Lattice
 
-namespace
+namespace Math
+
+open scoped Poly
 
 @[expose] section
 namespace IsAlgebraicFieldExtension
@@ -50,7 +55,16 @@ instance [FieldOps A] [IsField A] [FieldOps B] [IsField B]
       map_mul _ _ := rfl
     }
 
-public instance id (F: Type*) [FieldOps F] [IsField F] : FieldExtension F F where
+public instance id (F: Type*) [FieldOps F] [IsField F] : IsAlgebraicFieldExtension F F where
+  is_solution_to_some_poly b := by
+    exists Poly.X - Poly.C b
+    apply And.intro
+    · intro h
+      have : 1 - 0 = (0: F) := congrArg (· 1) h
+      rw [sub_zero] at this
+      exact zero_ne_one this.symm
+    · rw [map_sub, Poly.eval_X, Poly.eval_C]
+      apply sub_self
 
 public theorem comp
   [ExcludedMiddleEq B]

@@ -11,9 +11,9 @@ open scoped Poly
 public class IsAlgebraicFieldExtension (A B: Type*) [FieldOps A] [FieldOps B] [IsField A] [IsField B] [ext: FieldExtension A B] where
   is_solution_to_some_poly : ∀b: B, ∃p: A[X], p ≠ 0 ∧ p.eval b = 0
 
-public class AlgebraicallyClosure (P F: Type*)
+public class IsAlgebraicClosure (P F: Type*)
   [FieldOps P] [FieldOps F] [IsField P] [IsField F]
   [FieldExtension P F]
-  [IsAlgebraicFieldExtension P F] where
+  [IsAlgebraicFieldExtension P F] : Prop where
   poly_eq_const_if_no_roots (p: P[X]) :
     (∀i, p.eval i ≠ (0: F)) -> p = Poly.C (p 0)
