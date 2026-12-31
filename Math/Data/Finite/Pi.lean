@@ -57,32 +57,61 @@ public instance : FiniteEncodable (∀i, α i) where
         .noInv bij
     | .has_ne => .noInv bij
 
+public instance {α β: Type*} [DecidableEq α] [fa: FiniteEncodable α] [fb: FiniteEncodable β] : FiniteEncodable (α -> β) where
+  card := card β ^ card α
+  toPre :=
+    have fa := fa.toPre
+    let bij : Bijection (Fin (card β ^ card α)) (α -> β) :=
+      (Equiv.finFunc (card α) (card β)).toBijection
+        |>.trans (congr_pi fa.toEquiv.symm (fun i => cast (by congr 4 <;> simp) fb.toBijection))
+
+    if hinv:fa.HasInv ∧ fb.toPre.HasInv  then
+      .hasInv <|
+          (Equiv.finFunc (card α) (card β))
+          |>.trans (Equiv.congr_func (fa.toEquiv' hinv.left) (fb.toPre.toEquiv' hinv.right))
+    else
+      .noInv bij
+
 end FiniteEncodable
 
 namespace Fintype
 
+section
+
 variable [fi: Fintype ι] [fa: ∀i, Fintype (α i)]
 
-public instance [fi: Fintype ι] [fa: ∀i, Fintype (α i)] : Fintype (∀i, α i) where
-  card := ∏i, card (α i)
-  toPre :=
-    fi.toPre.recOnSubsingleton
-    fun ri => choose_squash (fun i: Fin fi.card => (fa (ri.toEquiv i)).toPre) |>.lift
-    fun ra =>
-      let fa (i) := FiniteEncodable.mk _ (ra i)
-      let f: FiniteEncodable (∀i: Fin _, (α (ri.toEquiv i))) := FiniteEncodable.instForall
-      let fi := FiniteEncodable.mk _ ri
-      Squash.mk <| match f.toPre, f with
-        | .hasInv e, f => .hasInv ((Equiv.fin_cast (by
-            rw [prod_eqv (eqv := ri.toEquiv)]
-            rfl)).trans (Equiv.trans e (Equiv.congr_pi ri.toEquiv <| fun i =>
-            Equiv.id _)))
-        | _, _ =>
-          let e := f.toPre.toBijection
-          .noInv ((Equiv.fin_cast (by
-            rw [prod_eqv (eqv := ri.toEquiv)]
-            rfl)).toBijection.trans (Bijection.trans e (congr_pi ri.toEquiv.symm <| fun i =>
-            (Equiv.cast (by simp)).toBijection)))
+public instance : Fintype (∀i, α i) :=
+  recOnSubsingleton ι
+  fun _fi => choose_squash (fun i => (fa i).encoding) |>.lift
+  fun _fa => Fintype.ofEncoding _
+
+public instance {α β: Type*} [DecidableEq α] [fa: Fintype α] [fb: Fintype β] : Fintype (α -> β) :=
+  recOnSubsingleton α fun _fa =>
+  recOnSubsingleton β fun _fb =>
+  Fintype.ofEncoding _
+
+end
+
+@[simp] public theorem card_pi [fi: Fintype ι] [fa: ∀i, Fintype (α i)] (ft: Fintype (∀i, α i)) : ft.card = ∏i, card (α i) := by
+  rw [Subsingleton.allEq ft instForall]
+  induction fi with | _ card fi =>
+  induction fi using Squash.ind with | _ fi =>
+  conv => {
+    lhs; unfold Fintype.card instForall recOnSubsingleton
+  }
+  dsimp [Squash.mk, Quotient.recOnSubsingleton, Quot.recOnSubsingleton, Quot.rec]
+  let fi' : Fintype ι := ⟨_, Squash.mk fi⟩
+  generalize choose_squash (fun i => encoding (α i)) = S
+  induction S using Squash.ind with | _ S =>
+  change ∏_, _ = _; congr; ext i
+  induction fa i with | _ c' fa' =>
+  induction fa' using Squash.ind with | _ fa' =>
+  apply FiniteEncoder.card_eq
+  exact (S i).toPre
+  exact fa'
+
+@[simp] public theorem card_func {α β: Type*} [DecidableEq α] [Fintype α] [Fintype β] (ft: Fintype (α -> β)) : ft.card = card β ^ card α := by
+  rw [card_pi, prod_const]
 
 end Fintype
 

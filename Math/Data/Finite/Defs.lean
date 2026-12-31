@@ -284,7 +284,7 @@ public def ofEncoding (α: Type*) [f: FiniteEncodable α] : Fintype α where
   card := f.card
   toPre := .mk f.toPre
 
-@[expose]
+@[expose, elab_as_elim]
 public def recOnSubsingleton (α: Type*)
   {motive: Fintype α -> Type*}
   [∀i, Subsingleton (motive i)] [ft: Fintype α]
@@ -295,6 +295,9 @@ public def recOnSubsingleton (α: Type*)
     card := c
     toPre := p
   }
+
+public def encoding (α: Type*) [Fintype α] : Squash (FiniteEncodable α) :=
+  recOnSubsingleton α Squash.mk
 
 @[expose]
 public def lift (α: Type*)
