@@ -139,7 +139,7 @@ public theorem mem_powz?
   | ofNat n => dsimp; rw [powz?_ofNat]; apply mem_pown; assumption
   | negSucc n => rw [powz?_negSucc]; apply mem_pown; apply mem_inv?; assumption; invert_tactic
 
-public theorem mem_div
+public theorem mem_div?
   [Zero α] [CheckedInv? α] [Mul α] [CheckedDiv? α] [IsLawfulDiv? α]
   [IsMemInv? S α] [IsMemMul S α]
   (a b: α) (h: b ≠ 0) (s: S) : a ∈ s -> b ∈ s -> a /? b ∈ s := by
@@ -174,7 +174,7 @@ public instance (s: S) : CheckedZPow? s where
 public instance (s: S) : CheckedDiv? s where
   checked_div a b h := {
     val := a.val /? b.val
-    property := mem_div _ _ _ s a.property b.property
+    property := mem_div? _ _ _ s a.property b.property
   }
 
 public instance (s: S) : GroupWithZeroOps s where
