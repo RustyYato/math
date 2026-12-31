@@ -19,3 +19,5 @@ public def Selection.select (f: Fin n -> ℕ) : Selection f :=
         rfl; apply hf
     else
       .has_ne
+
+end FiniteEncodable

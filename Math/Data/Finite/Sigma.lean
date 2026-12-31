@@ -43,28 +43,47 @@ namespace Fintype
 
 variable [fi: Fintype ι] [fa: ∀i, Fintype (α i)]
 
-public instance [fi: Fintype ι] [fa: ∀i, Fintype (α i)] : Fintype (Σi, α i) where
-  card := ∑i, card (α i)
-  toPre :=
-    fi.toPre.recOnSubsingleton
-    fun ri => choose_squash (fun i: Fin fi.card => (fa (ri.toBijection i)).toPre) |>.lift
-    fun ra =>
-      let fi := FiniteEncodable.mk _ ri
-      let fa (i) := FiniteEncodable.mk _ (ra i)
-      let f: FiniteEncodable (Σi: Fin _, (α (ri.toBijection i))) := inferInstance
-      Squash.mk <| match f.toPre, hri:ri, f with
-        | .hasInv e, .hasInv ri, f => .hasInv ((Equiv.fin_cast (by
-            subst hri
-            rw [sum_bij (bij := ri.toBijection)]
-            rfl)).trans (Equiv.trans e (Equiv.congr_sigma ri <| fun i =>
-            hri ▸ Equiv.id _)))
-        | _, _, _ =>
-          let e := f.toPre.toBijection
-          .noInv ((Equiv.fin_cast (by
-            subst hri
-            rw [sum_bij (bij := ri.toBijection)]
-            rfl)).toBijection.trans (Bijection.trans e (Bijection.congr_sigma ri.toBijection <| fun i =>
-            hri ▸ Bijection.id _)))
+public instance [fi: Fintype ι] [fa: ∀i, Fintype (α i)] : Fintype (Σi, α i) :=
+  recOnSubsingleton ι
+  fun fi => choose_squash (fun i: Fin fi.card => (fa (fi.toBijection _ i)).encoding) |>.lift
+  fun fa =>
+    match fi, fa with
+    | .mk card fi, fa =>
+    match fi, fa with
+    | .noInv fi, fa =>
+      let A := (Σi: Fin card, (α (fi i)))
+      have _fa (i: Fin card) : FiniteEncodable (α (fi i)) := fa i
+      have := Fintype.ofEncoding (Σi: Fin card, (α (fi i)))
+      ofBijection (α := A) (Bijection.congr_sigma fi (fun i => Bijection.id (α (fi i))))
+    | .hasInv fi, fa =>
+      let A := (Σi: Fin card, (α (fi i)))
+      have _fa (i: Fin card) : FiniteEncodable (α (fi i)) := fa i
+      have := Fintype.ofEncoding (Σi: Fin card, (α (fi i)))
+      ofEquiv (α := A) (Equiv.congr_sigma fi (fun i => Equiv.id (α (fi i))))
+
+@[simp] public theorem card_sigma {ft: Fintype (Σi, α i)} : ft.card = ∑i, card (α i) := by
+  induction fi using ind' with | _ enc =>
+  apply Eq.trans
+  change card _ = FiniteEncodable.card (Σi: Fin enc.card, Fin (card (α (enc.toBijection _ i))))
+  · induction ft.2 using Squash.ind with | _ ft' =>
+    have ⟨enc'⟩ := Finite.choose (fun i: Fin enc.card => nonempty_encoding (α (enc.toBijection _ i)))
+    apply FiniteEncoder.card_eq
+    exact ft'
+    let : FiniteEncodable ((i : Fin (FiniteEncodable.card ι)) × Fin (card (α ((FiniteEncodable.toBijection ι) i)))) :=
+      inferInstance
+    apply (this.ofBijection _).toPre
+    refine Bijection.congr_sigma ?_ ?_
+    · exact enc.toBijection _
+    · intro i; clear this
+      apply (enc' i).toBijection.comp
+      apply Equiv.toBijection
+      apply Equiv.fin_cast
+      apply FiniteEncoder.card_eq' (α := (α (enc.toBijection _ i)))
+      · induction fa (enc.toBijection _ i) using ind' with | _ ft =>
+        exact ⟨ft.toPre⟩
+      · exact ⟨(enc' i).toPre⟩
+  · change ∑_, _ = _
+    dsimp; rw [sum_bij _ (enc.toBijection _)]; rfl
 
 end Fintype
 

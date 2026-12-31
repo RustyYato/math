@@ -133,6 +133,10 @@ public theorem card_eq (a: FiniteEncoder α ac) (b: FiniteEncoder α bc) : ac = 
   apply card_le_of_emb b a
   apply Embedding.id
 
+public theorem card_eq' (a: Nonempty (FiniteEncoder α ac)) (b: Nonempty (FiniteEncoder α bc)) : ac = bc := by
+  obtain ⟨a⟩ := a
+  obtain ⟨b⟩ := b; apply card_eq <;> assumption
+
 public inductive HasInv : FiniteEncoder α n -> Prop
 | intro (f) : HasInv (.hasInv f)
 
@@ -157,9 +161,9 @@ end FiniteEncoder
 
 namespace FiniteEncodable
 
-public def toBijection (α: Type*) [f: FiniteEncodable α] : Bijection (Fin (card α)) α :=
+@[expose] public def toBijection (α: Type*) [f: FiniteEncodable α] : Bijection (Fin (card α)) α :=
   f.toPre.toBijection
-public def toEquiv (α: Type*) [DecidableEq α] [f: FiniteEncodable α] : Fin (card α) ≃ α :=
+@[expose] public def toEquiv (α: Type*) [DecidableEq α] [f: FiniteEncodable α] : Fin (card α) ≃ α :=
   f.toPre.toEquiv
 
 @[expose, instance_reducible] public def ofEquivFin (f: Fin n ≃ β) : FiniteEncodable β where
@@ -286,7 +290,7 @@ public def ofEncoding (α: Type*) [f: FiniteEncodable α] : Fintype α where
 
 @[expose, elab_as_elim]
 public def recOnSubsingleton (α: Type*)
-  {motive: Fintype α -> Type*}
+  {motive: Fintype α -> Sort*}
   [∀i, Subsingleton (motive i)] [ft: Fintype α]
   (f: ∀_ft: FiniteEncodable α, motive (ofEncoding α))
   : motive ft :=
@@ -296,8 +300,17 @@ public def recOnSubsingleton (α: Type*)
     toPre := p
   }
 
+@[elab_as_elim]
+public theorem ind' (ft: Fintype α)
+  {motive: Fintype α -> Prop}
+  (f: ∀_ft: FiniteEncodable α, motive (ofEncoding α))
+  : motive ft := recOnSubsingleton (motive := motive) α f
+
 public def encoding (α: Type*) [Fintype α] : Squash (FiniteEncodable α) :=
   recOnSubsingleton α Squash.mk
+
+public theorem nonempty_encoding (α: Type*) [ft: Fintype α] : Nonempty (FiniteEncodable α) := by
+  induction ft using ind'; exact ⟨inferInstance⟩
 
 @[expose]
 public def lift (α: Type*)
