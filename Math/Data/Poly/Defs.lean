@@ -27,7 +27,14 @@ public instance : Funlike P[X] ℕ P where
     intro ⟨a, ha⟩ ⟨b, hb⟩ h
     cases h; congr; apply Subsingleton.allEq
 
-@[ext] theorem ext (a b: P[X]) (h: ∀i, a i = b i) : a = b := DFunlike.ext _ _ h
+@[ext] public theorem ext (a b: P[X]) (h: ∀i, a i = b i) : a = b := DFunlike.ext _ _ h
+
+@[expose, macro_inline] public def copy (f: ℕ -> P) (p: P[X]) (h: ∀i, f i = p i) : P[X] where
+  toFun := f
+  toSpec := (funext h: f = p.toFun) ▸ p.toSpec
+
+public theorem copy_eq (f: ℕ -> P) (p: P[X]) (h: ∀i, f i = p i) : p.copy f h = p := by
+  ext; apply h
 
 public instance : Zero P[X] where
   zero := {
