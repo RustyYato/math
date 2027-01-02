@@ -3,6 +3,8 @@ module
 public import Math.Algebra.Algebra.Defs.Basic
 public import Math.Algebra.Monoid.Action.Defs.Basic
 public import Math.Algebra.Monoid.Hom
+public import Math.Data.WithTopBot.Defs
+public import Math.Data.Nat.Find
 
 import Math.Algebra.Semiring.Defs.Lemmas
 
@@ -12,7 +14,7 @@ public structure Poly.Spec (α: Type*) [Zero α] (toFun: ℕ -> α) where
   degree_p1: ℕ
   degree_p1_spec: ∀i, degree_p1 ≤ i -> toFun i = 0
 
-public structure Poly (α: Type*) [SemiringOps α] [IsSemiring α] where
+public structure Poly (α: Type*) [Zero α] where
   toFun : ℕ -> α
   toSpec: Squash (Poly.Spec α toFun)
 
@@ -20,7 +22,9 @@ namespace Poly
 
 scoped postfix:max "[X]" => Poly
 
-variable [SemiringOps P] [IsSemiring P]
+section
+
+variable [Zero P]
 
 public instance : Funlike P[X] ℕ P where
   coeInj := by
@@ -45,6 +49,89 @@ public instance : Zero P[X] where
     }
   }
 
+def find_degree [Zero P] [DecidableEq P] (p: ℕ -> P) : ℕ -> WithBot ℕ
+| 0 => ⊥
+| i + 1 => if p i = 0 then find_degree p i else i
+
+def FindDegreeSpec [Zero P] (p: ℕ -> P) (n: WithBot ℕ) : Prop :=
+  ∀i: ℕ, n < i -> p i = 0
+
+theorem find_degree_spec [DecidableEq P] (p: ℕ -> P) (n: ℕ) (hn: ∀i, n ≤ i -> p i = 0) : FindDegreeSpec p (find_degree p n) := by
+  intro i hi
+  induction n with
+  | zero => apply hn; apply Nat.zero_le
+  | succ n ih =>
+    rcases Nat.lt_or_ge n i; apply hn; apply Nat.succ_le_of_lt; assumption
+    rename_i h; rcases (Nat.lt_or_eq_of_le h).symm with rfl | h
+    unfold find_degree at hi
+    split at hi; assumption
+    nomatch lt_irrefl hi
+    unfold find_degree at hi; split at hi
+    · apply ih ?_; assumption
+      intro j hj
+      rcases (Nat.lt_or_eq_of_le hj).symm with rfl | hj
+      assumption; apply hn; apply Nat.succ_le_of_lt; assumption
+    · cases hi with | of hi =>
+      exfalso; apply Nat.not_le_of_lt hi; assumption
+
+theorem find_degree_minimal [DecidableEq P] (p: ℕ -> P) (n: ℕ) (hn: ∀i, n ≤ i -> p i = 0) : ∀i, FindDegreeSpec p i -> find_degree p n ≤ i := by
+  intro i hi
+  induction n with
+  | zero => apply bot_le
+  | succ n ih =>
+    unfold find_degree; split
+    · apply ih
+      intro i hi
+      cases Nat.lt_or_eq_of_le hi; apply hn
+      apply Nat.succ_le_of_lt; assumption
+      subst i; assumption
+    · apply not_lt.mp; intro h
+      have := hi _ h
+      contradiction
+
+public def degree [DecidableEq P] (p: P[X]) : WithBot ℕ :=
+  p.toSpec.liftOn (fun s => find_degree p s.degree_p1) <| by
+  intro a b h; apply le_antisymm
+  apply find_degree_minimal
+  apply a.degree_p1_spec
+  apply find_degree_spec
+  apply b.degree_p1_spec
+  apply find_degree_minimal
+  apply b.degree_p1_spec
+  apply find_degree_spec
+  apply a.degree_p1_spec
+
+public instance [SMul α P] [IsLawfulSMulZero α P] : SMul α P[X] where
+  smul b a := {
+    toFun i := b • a.toFun i
+    toSpec :=
+      a.toSpec.recOnSubsingleton fun ha =>
+      Squash.mk {
+        degree_p1 := ha.degree_p1
+        degree_p1_spec i hi := by
+          rw [ha.degree_p1_spec i hi, smul_zero]
+      }
+  }
+
+@[simp] theorem apply_zero (i: ℕ) : (0: P[X]) i = 0 := rfl
+@[simp] theorem apply_smul [SMul α P] [IsLawfulSMulZero α P] (b: α) (a: P[X]) (i: ℕ) : (b • a) i = b • a i := rfl
+
+@[expose] public def monomial' (factor: P) (pow: ℕ) : P[X] where
+  toFun i := if i = pow then factor else 0
+  toSpec := .mk {
+    degree_p1 := pow + 1
+    degree_p1_spec i hi := by
+      rw [ite_eq_right]
+      intro rfl
+      nomatch Nat.not_lt_of_le hi (Nat.lt_succ_self _)
+  }
+
+@[simp] theorem apply_monomial' (factor: P) (pow i: ℕ) :  monomial' factor pow i = if i = pow then factor else 0 := rfl
+
+end
+
+variable [SemiringOps P] [IsSemiring P]
+
 public instance : Add P[X] where
   add a b := {
     toFun i := a.toFun i + b.toFun i
@@ -60,21 +147,7 @@ public instance : Add P[X] where
       }
   }
 
-public instance [SMul α P] [IsLawfulSMulZero α P] : SMul α P[X] where
-  smul b a := {
-    toFun i := b • a.toFun i
-    toSpec :=
-      a.toSpec.recOnSubsingleton fun ha =>
-      Squash.mk {
-        degree_p1 := ha.degree_p1
-        degree_p1_spec i hi := by
-          rw [ha.degree_p1_spec i hi, smul_zero]
-      }
-  }
-
-@[simp] theorem apply_zero (i: ℕ) : (0: P[X]) i = 0 := rfl
 @[simp] theorem apply_add (a b: P[X]) (i: ℕ) : (a + b) i = a i + b i := rfl
-@[simp] theorem apply_smul [SMul α P] [IsLawfulSMulZero α P] (b: α) (a: P[X]) (i: ℕ) : (b • a) i = b • a i := rfl
 
 public instance : IsAddMonoid P[X] where
   add_assoc a b c := by ext; apply add_assoc
@@ -85,18 +158,6 @@ public instance : IsAddMonoid P[X] where
 
 public instance : IsAddComm P[X] where
   add_comm a b := by ext; apply add_comm
-
-@[expose] public def monomial' (factor: P) (pow: ℕ) : P[X] where
-  toFun i := if i = pow then factor else 0
-  toSpec := .mk {
-    degree_p1 := pow + 1
-    degree_p1_spec i hi := by
-      rw [ite_eq_right]
-      intro rfl
-      nomatch Nat.not_lt_of_le hi (Nat.lt_succ_self _)
-  }
-
-@[simp] theorem apply_monomial' (factor: P) (pow i: ℕ) :  monomial' factor pow i = if i = pow then factor else 0 := rfl
 
 @[expose] public def monomial (pow: ℕ) : P →+ P[X] where
   toFun := (monomial' · pow)
