@@ -49,7 +49,7 @@ public instance : Zero P[X] where
     }
   }
 
-def find_degree [Zero P] [DecidableEq P] (p: ℕ -> P) : ℕ -> WithBot ℕ
+@[expose] public def find_degree [Zero P] [DecidableEq P] (p: ℕ -> P) : ℕ -> WithBot ℕ
 | 0 => ⊥
 | i + 1 => if p i = 0 then find_degree p i else i
 
@@ -89,7 +89,7 @@ theorem find_degree_minimal [DecidableEq P] (p: ℕ -> P) (n: ℕ) (hn: ∀i, n 
       have := hi _ h
       contradiction
 
-public def degree [DecidableEq P] (p: P[X]) : WithBot ℕ :=
+@[expose] public def degree [DecidableEq P] (p: P[X]) : WithBot ℕ :=
   p.toSpec.liftOn (fun s => find_degree p s.degree_p1) <| by
   intro a b h; apply le_antisymm
   apply find_degree_minimal
@@ -100,6 +100,30 @@ public def degree [DecidableEq P] (p: P[X]) : WithBot ℕ :=
   apply b.degree_p1_spec
   apply find_degree_spec
   apply a.degree_p1_spec
+
+public instance [DecidableEq P] [Repr P] [One P] : Repr P[X] where
+  reprPrec p n :=
+    match p.degree with
+    | .bot => "0"
+    | (d: ℕ) => Fin.foldl (d + 1) (fun acc i =>
+      if p i = 0 then
+        acc
+      else
+        let mon :=
+          if p i = 1 then
+          match i.val with
+          | 0 => repr (p i)
+          | 1 => "X"
+          | _ => "X ^ " ++ repr i
+          else
+          match i.val with
+          | 0 => repr (p i)
+          | 1 => repr (p i) ++ " X"
+          | _ => repr (p i) ++ " X ^ " ++ repr i
+        if acc.isEmpty then
+          mon
+        else
+          acc ++ " + " ++ mon) ""
 
 public instance [SMul α P] [IsLawfulSMulZero α P] : SMul α P[X] where
   smul b a := {
@@ -237,7 +261,7 @@ section
 
 variable [AddMonoidOps G] [IsAddMonoid G] [IsAddComm G]
 
-def monoid_fold [IsSemiring P] [IsAddMonoid G] [IsAddComm G] (f: ℕ -> P →+ G) (p: ℕ -> P) (deg: ℕ) : G :=
+@[expose] public def monoid_fold [IsSemiring P] [IsAddMonoid G] [IsAddComm G] (f: ℕ -> P →+ G) (p: ℕ -> P) (deg: ℕ) : G :=
   Fin.foldr deg (fun i g => f i (p i) + g) 0
 
 theorem monoid_fold_zero (f: ℕ -> P →+ G) (p: ℕ -> P) : monoid_fold f p 0 = 0 := rfl
@@ -288,7 +312,7 @@ theorem monoid_fold_add (f: ℕ -> P →+ G) (p q: ℕ -> P) (degp degq: ℕ)
         apply Nat.succ_le_succ
         assumption
 
-def preLiftAdd (f: ℕ -> P →+ G) (p: P[X]) : G :=
+@[expose] public def preLiftAdd (f: ℕ -> P →+ G) (p: P[X]) : G :=
   p.toSpec.liftOn (fun s => monoid_fold f p.toFun s.degree_p1) <| by
       intro ha hb h; clear h
       obtain ⟨p, h⟩ := p
@@ -320,7 +344,7 @@ theorem preLiftAdd_monomial (f: ℕ -> P →+ G) (factor: P) (pow: ℕ) : preLif
   rw [monoid_fold_succ_last, monoid_fold_eq_zero', zero_add]
   simp; intro i hi; simp;intro rfl; nomatch Nat.lt_irrefl _ hi
 
-def preLiftAddHom (f: ℕ -> P →+ G) : P[X] →+ G where
+@[expose] public def preLiftAddHom (f: ℕ -> P →+ G) : P[X] →+ G where
   toFun := preLiftAdd f
   map_zero := rfl
   map_add a b := by
@@ -335,7 +359,7 @@ def preLiftAddHom (f: ℕ -> P →+ G) : P[X] →+ G where
 theorem preLiftAddHom_monomial (f: ℕ -> P →+ G) (factor: P) (pow: ℕ) : preLiftAddHom f (monomial pow factor) = f pow factor := by
   apply preLiftAdd_monomial
 
-public def liftAdd : (ℕ -> P →+ G) ≃ (P[X] →+ G) where
+@[expose] public def liftAdd : (ℕ -> P →+ G) ≃ (P[X] →+ G) where
   toFun := preLiftAddHom
   invFun f n := f.comp (monomial n)
   leftInv f := by
