@@ -598,6 +598,8 @@ public theorem lift_total [EmbeddingLike F α β] [IsRelHom F r s] [IsTotal s] (
 
 end Lift
 
+section Impls
+
 public instance : IsWelFounded (α := ℕ) (· < ·) where
   wf := Nat.lt_wfRel.wf
 
@@ -625,3 +627,5 @@ public instance : IsWellOrder (α := Fin n) (· < ·) :=
     injective {_ _} := Fin.val_inj.mp
     map_rel_iff := Iff.rfl
   }
+
+end Impls
